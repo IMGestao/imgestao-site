@@ -68,7 +68,24 @@ jobs:
               assert.ok(await page.locator('footer').count());
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
               assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
+              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.1/);
               const tags = page.locator('#sphere button');
+              const verifyGeometry = async () => {
+                const geometry = await page.locator('#sphere').evaluate(el => {
+                  const bounds = el.getBoundingClientRect();
+                  return Array.from(el.querySelectorAll('button')).map(button => {
+                    const r = button.getBoundingClientRect();
+                    return {name:button.textContent, width:r.width, height:r.height,
+                      inside:r.left >= bounds.left-1 && r.right <= bounds.right+1 &&
+                        r.top >= bounds.top-1 && r.bottom <= bounds.bottom+1,
+                      font:parseFloat(getComputedStyle(button).fontSize)};
+                  });
+                });
+                assert.ok(geometry.every(t => t.width>=24 && t.height>=24 && t.inside),
+                  'Alvos de 24px e palavras dentro da esfera: '+JSON.stringify(geometry));
+                assert.ok(geometry.every(t=>t.font>=13 && t.font<=22));
+                return geometry;
+              };
               assert.equal(await tags.count(),19);
               const left = () => tags.first().evaluate(el => el.style.left);
               const initial = await left();
@@ -78,9 +95,15 @@ jobs:
               const stopped = await left();
               await page.waitForTimeout(160);
               assert.equal(await left(),stopped);
+              const fullGeometry = await verifyGeometry();
+              const fonts = new Map(fullGeometry.map(t=>[t.name,t.font]));
+              assert.ok(fonts.get('Inteligência Artificial')>fonts.get('Process Mining'));
+              assert.notEqual(await page.locator('#sphere button[aria-pressed=true]').evaluate(el=>getComputedStyle(el).boxShadow),'none');
               for (const [index,count] of [[0,6],[1,6],[2,7]]) {
                 await page.locator('#axis').selectOption(String(index));
                 assert.equal(await tags.count(),count);
+                const filtered = await verifyGeometry();
+                assert.ok(filtered.every(t=>t.font===fonts.get(t.name)), 'Escala não muda com filtro');
                 assert.equal(await page.locator('#category').innerText(),await page.locator('#axis option:checked').innerText());
               }
               if (!mobile) {
@@ -130,6 +153,8 @@ jobs:
                 assert.notEqual(await left(),before);
               }
               await page.locator('#axis').selectOption('-1');
+              await verifyGeometry();
+              await page.screenshot({path:'evidencias/esfera-'+name+'.png'});
               await page.locator('summary').click();
               assert.match(await page.locator('#list tr').first().innerText(),/Inteligência Artificial/);
               await page.getByLabel('Ordenar por').selectOption('change');

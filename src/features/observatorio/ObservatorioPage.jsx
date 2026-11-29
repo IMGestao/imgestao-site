@@ -34,6 +34,7 @@ export default function ObservatorioPage() {
     motion.current = handle;
     return () => { handle.dispose(); motion.current = null; };
   }, [items]);
+  useEffect(() => { motion.current?.refresh(); }, [selected]);
   function togglePause() {
     pausedRef.current = !pausedRef.current;
     setPaused(pausedRef.current);
@@ -50,7 +51,7 @@ export default function ObservatorioPage() {
       <section className="obs-dark">
         <div className="rd-shell">
           <nav className="obs-crumb" aria-label="Caminho de navegação"><Link to="/">Início</Link> / <Link to="/insights">Insights</Link> / <span aria-current="page">Observatório IM</span></nav>
-          <p className="obs-version">Beta 0.2 · Dados exclusivamente demonstrativos</p>
+          <p className="obs-version">Beta 0.2.1 · Dados exclusivamente demonstrativos</p>
           <h1>Observatório IM</h1>
           <p className="obs-intro">Selecione um tema para explorar seus indicadores e encontrar leituras da IM.</p>
           <div className="obs-grid">

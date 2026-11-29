@@ -11,8 +11,8 @@
 .obs-legend {margin:.8rem 0 .3rem;gap:.4rem 1rem}.obs-legend i {display:inline-block;width:.55rem;height:.55rem;margin-right:.35rem;border-radius:50%}
 .obs .sphere {container-type:size;position:relative;height:clamp(20rem,38vw,29rem);overflow:hidden;touch-action:pan-y;user-select:none;cursor:grab}
 .obs .sphere::before {content:"";position:absolute;top:50%;left:50%;width:min(calc(100cqw - 8px),calc(100cqh - 8px));aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid rgb(168 201 237 / 15%);border-radius:50%;pointer-events:none}
-.obs .tag {position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:3px 5px;line-height:1.3;cursor:grab;border-radius:3px}
-.obs .tag[aria-pressed=true] {text-decoration:underline;text-underline-offset:.22em;background:#182f46;z-index:195!important}
+.obs .tag {position:absolute;transform:translate(-50%,-50%);box-sizing:border-box;width:max-content;min-width:24px;min-height:24px;max-width:min(56%,16rem);white-space:normal;overflow-wrap:anywhere;text-align:center;padding:3px 6px;line-height:1.25;cursor:grab;border-radius:4px}
+.obs .tag[aria-pressed=true] {text-decoration:underline;text-underline-offset:.22em;background:#182f46;box-shadow:inset 0 0 0 1px currentColor;z-index:195!important}
 .obs .tag:hover,.obs .tag:focus-visible {z-index:220!important;background:#203950}
 .obs .dragging,.obs .dragging .tag {cursor:grabbing}
 .obs :focus-visible {outline:2px solid currentColor;outline-offset:3px}
