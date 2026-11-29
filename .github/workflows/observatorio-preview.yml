@@ -1,0 +1,111 @@
+name: Homologação do Observatório IM
+on:
+  pull_request:
+    paths:
+      - 'public/observatorio/**'
+      - '.github/workflows/observatorio-preview.yml'
+permissions:
+  issues: read
+  pull-requests: read
+jobs:
+  navegador:
+    if: github.head_ref == 'feature/observatorio-im-beta-01' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Localizar o Preview do commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          for attempt in {1..40}; do
+            preview=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" | jq -r --arg sha "${HEAD_SHA:0:7}" '.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body | select(contains($sha) and contains("Deploy successful"))' | grep -Eo 'https://[0-9a-f]{8}\.imgestao-site\.pages\.dev' | head -1 || true)
+            if [[ -n "$preview" ]]; then
+              echo "PREVIEW=$preview" >> "$GITHUB_ENV"
+              echo "$preview/observatorio/"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Validar HTTP, conteúdo e páginas institucionais
+        run: |
+          for path in / /sobre-a-im /insights /observatorio/; do
+            curl --silent --show-error --fail --location --max-redirs 3 --output /tmp/page --write-out "%{response_code} $path\n" "$PREVIEW$path"
+            case "$path" in
+              /observatorio/) grep -q 'id="sphere"' /tmp/page ;;
+              *) grep -q 'IM Estratégia e Gestão' /tmp/page ;;
+            esac
+          done
+      - name: Preparar testes de Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/observatorio-qa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+      - name: Testar a interface publicada e registrar capturas
+        run: |
+          cd "$RUNNER_TEMP/observatorio-qa"
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          import {mkdirSync} from 'node:fs';
+          const browser = await chromium.launch({channel:'chrome'});
+          mkdirSync('evidencias');
+          try {
+            for (const mobile of [false,true]) {
+              const name = mobile ? 'mobile' : 'desktop';
+              const page = await browser.newPage({viewport: mobile ? {width:390,height:844} : {width:1440,height:900},hasTouch:mobile,isMobile:mobile});
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              page.on('console', m => {if (m.type()==='error') errors.push(m.text())});
+              page.on('response', r => {if(r.status()>=400) errors.push(r.status()+' '+r.url())});
+              await page.goto(process.env.PREVIEW+'/observatorio/');
+              assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
+              assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
+              const tags = page.locator('#sphere button');
+              assert.equal(await tags.count(),19);
+              const left = () => tags.first().evaluate(el => el.style.left);
+              const initial = await left();
+              await page.waitForTimeout(160);
+              assert.notEqual(await left(),initial);
+              await page.getByRole('button',{name:'Pausar rotação'}).click();
+              const stopped = await left();
+              await page.waitForTimeout(160);
+              assert.equal(await left(),stopped);
+              for (const [index,count] of [[0,6],[1,6],[2,7]]) {
+                await page.locator('#axis').selectOption(String(index));
+                assert.equal(await tags.count(),count);
+                assert.equal(await page.locator('#category').innerText(),await page.locator('#axis option:checked').innerText());
+              }
+              if (mobile) {
+                const session = await page.context().newCDPSession(page);
+                await page.locator('#sphere').scrollIntoViewIfNeeded();
+                const b=await page.locator('#sphere').boundingBox();
+                const x=b.x+b.width/2,y=b.y+b.height/2;
+                const before=await left();
+                for(const [type,dx] of [['touchStart',0],['touchMove',35],['touchMove',70],['touchEnd',0]]) {
+                  await session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx,y}]});
+                }
+                assert.notEqual(await left(),before);
+              }
+              await page.locator('summary').click();
+              const topic=page.locator('#list button').last();
+              await topic.focus();
+              await page.keyboard.press('Enter');
+              assert.equal(await page.locator('#theme').innerText(),await topic.innerText());
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              await page.emulateMedia({reducedMotion:'reduce'});
+              await page.reload();
+              await page.getByRole('button',{name:'Iniciar rotação'}).waitFor();
+              await page.screenshot({path:'evidencias/'+name+'.png',fullPage:true});
+              assert.deepEqual(errors,[]);
+              console.log(name+' aprovado');
+              await page.close();
+            }
+          } finally { await browser.close(); }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observatorio-preview
+          path: ${{ runner.temp }}/observatorio-qa/evidencias/*.png
+          retention-days: 7
