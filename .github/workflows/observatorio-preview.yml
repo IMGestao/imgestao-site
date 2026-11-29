@@ -140,6 +140,11 @@ jobs:
                 assert.deepEqual(await page.locator('.obs-panel dd').allInnerTexts(),await row.locator('td').allInnerTexts());
                 assert.ok((await page.locator('#theme + p').innerText()).length>20);
                 assert.equal(await page.locator('#sphere button[aria-pressed=true]').count(),1);
+                const related = page.locator('.obs-reading a');
+                if (await related.count()) {
+                  const response = await page.request.get(new URL(await related.getAttribute('href'),page.url()).href);
+                  assert.equal(response.status(),200);
+                }
               }
               const topic=page.locator('#list button').last();
               await topic.focus();
@@ -153,13 +158,20 @@ jobs:
               assert.deepEqual(errors,[]);
               if (mobile) {
                 await page.getByRole('link',{name:'Ver detalhes'}).click();
-                assert.match(page.url(),/#tema-detalhes$/);
+                await page.waitForURL('**/#tema-detalhes');
               }
               await page.locator('.obs-reading a').click();
-              assert.match(page.url(),/\/insights\//);
+              await page.waitForURL('**/insights/*');
               await page.locator('footer').getByRole('link',{name:'Insights',exact:true}).click();
               await page.getByRole('link',{name:'Explorar temas no Observatório'}).click();
-              assert.match(await page.locator('h1').innerText(),/Observatório IM/);
+              await page.getByRole('heading',{level:1,name:'Observatório IM',exact:true}).waitFor();
+              assert.deepEqual(errors,[]);
+              if (!mobile) {
+                await page.setViewportSize({width:720,height:450});
+                await page.locator('summary').click();
+                const compact = await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth);
+                assert.ok(compact,'Refluxo equivalente a 200% em notebook');
+              }
               console.log(name+' aprovado');
               await page.close();
             }
