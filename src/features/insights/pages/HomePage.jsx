@@ -86,6 +86,11 @@ export default function HomePage() {
       <main>
         <Hero />
         <InsightsPreview articles={highlightedInsights} />
+        <section className="rd-shell obs-invite" aria-labelledby="observatorio-home">
+          <div className="obs-mini" aria-hidden="true"><span>Estratégia</span><span>Governança</span><span>Transformação</span></div>
+          <div><h2 id="observatorio-home">Observatório IM</h2><p>Explore os temas de estratégia, governança e transformação em uma nuvem interativa.</p></div>
+          <a className="rd-text-link" href="/observatorio/">Explorar o Observatório</a>
+        </section>
         <Services services={services} />
         <SectionDivider />
 

@@ -2,6 +2,8 @@ name: Homologação do Observatório IM
 on:
   pull_request:
     paths:
+      - 'src/**'
+      - 'scripts/prerender-dist.mjs'
       - 'public/observatorio/**'
       - '.github/workflows/observatorio-preview.yml'
 permissions:
@@ -58,7 +60,12 @@ jobs:
               page.on('pageerror', e => errors.push(e.message));
               page.on('console', m => {if (m.type()==='error') errors.push(m.text())});
               page.on('response', r => {if(r.status()>=400) errors.push(r.status()+' '+r.url())});
-              await page.goto(process.env.PREVIEW+'/observatorio/');
+              await page.goto(process.env.PREVIEW+'/');
+              await page.screenshot({path:'evidencias/home-'+name+'.png',fullPage:true});
+              await page.getByRole('link',{name:'Explorar o Observatório',exact:true}).click();
+              await page.locator('#sphere button').first().waitFor();
+              assert.ok(await page.locator('header .rd-logo img').count());
+              assert.ok(await page.locator('footer').count());
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
               assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
               const tags = page.locator('#sphere button');
@@ -122,7 +129,18 @@ jobs:
                 }
                 assert.notEqual(await left(),before);
               }
+              await page.locator('#axis').selectOption('-1');
               await page.locator('summary').click();
+              assert.match(await page.locator('#list tr').first().innerText(),/Inteligência Artificial/);
+              await page.getByLabel('Ordenar por').selectOption('change');
+              assert.match(await page.locator('#list tr').first().innerText(),/Agentic AI/);
+              for(const row of await page.locator('#list tr').all()){
+                await row.getByRole('button').click();
+                assert.equal(await page.locator('#theme').innerText(),await row.getByRole('button').innerText());
+                assert.deepEqual(await page.locator('.obs-panel dd').allInnerTexts(),await row.locator('td').allInnerTexts());
+                assert.ok((await page.locator('#theme + p').innerText()).length>20);
+                assert.equal(await page.locator('#sphere button[aria-pressed=true]').count(),1);
+              }
               const topic=page.locator('#list button').last();
               await topic.focus();
               await page.keyboard.press('Enter');
@@ -133,6 +151,15 @@ jobs:
               await page.getByRole('button',{name:'Iniciar rotação'}).waitFor();
               await page.screenshot({path:'evidencias/'+name+'.png',fullPage:true});
               assert.deepEqual(errors,[]);
+              if (mobile) {
+                await page.getByRole('link',{name:'Ver detalhes'}).click();
+                assert.match(page.url(),/#tema-detalhes$/);
+              }
+              await page.locator('.obs-reading a').click();
+              assert.match(page.url(),/\/insights\//);
+              await page.locator('footer').getByRole('link',{name:'Insights',exact:true}).click();
+              await page.getByRole('link',{name:'Explorar temas no Observatório'}).click();
+              assert.match(await page.locator('h1').innerText(),/Observatório IM/);
               console.log(name+' aprovado');
               await page.close();
             }
