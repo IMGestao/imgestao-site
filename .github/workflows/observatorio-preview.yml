@@ -76,6 +76,41 @@ jobs:
                 assert.equal(await tags.count(),count);
                 assert.equal(await page.locator('#category').innerText(),await page.locator('#axis option:checked').innerText());
               }
+              if (!mobile) {
+                await tags.last().scrollIntoViewIfNeeded();
+                const point = await tags.evaluateAll(nodes => {
+                  for (const node of nodes.slice(1)) {
+                    const b = node.getBoundingClientRect();
+                    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+                    if (document.elementFromPoint(x, y) === node) return {x,y,name:node.textContent};
+                  }
+                });
+                assert.ok(point);
+                const original = await page.locator('#theme').innerText();
+                const before = await left();
+                await page.mouse.move(point.x, point.y);
+                await page.mouse.down();
+                await page.mouse.move(point.x+65,point.y+25,{steps:8});
+                await page.mouse.up();
+                assert.notEqual(await left(),before);
+                assert.equal(await page.locator('#theme').innerText(),original);
+                assert.equal(await page.evaluate(()=>getSelection().toString()),'');
+                await page.getByRole('button',{name:'Iniciar rotação'}).click();
+                await page.mouse.move(point.x,point.y);
+                await page.mouse.down();
+                await page.mouse.move(point.x+80,point.y+35,{steps:8});
+                await page.mouse.up();
+                const released=await left();
+                await page.waitForTimeout(180);
+                assert.notEqual(await left(),released);
+                await page.getByRole('button',{name:'Pausar rotação'}).click();
+                const target = await tags.evaluateAll(nodes => nodes.map(el => {
+                  const b=el.getBoundingClientRect(), x=b.x+b.width/2, y=b.y+b.height/2;
+                  return {x,y,name:el.textContent,visible:document.elementFromPoint(x,y)===el};
+                }).find(p=>p.visible && p.name!==document.querySelector('#theme').textContent));
+                await page.mouse.click(target.x,target.y);
+                assert.equal(await page.locator('#theme').innerText(),target.name);
+              }
               if (mobile) {
                 const session = await page.context().newCDPSession(page);
                 await page.locator('#sphere').scrollIntoViewIfNeeded();
