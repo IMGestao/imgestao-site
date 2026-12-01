@@ -53,6 +53,30 @@ jobs:
           const browser = await chromium.launch({channel:'chrome'});
           mkdirSync('evidencias');
           try {
+            const sizingPage = await browser.newPage();
+            for (const width of [390, 820, 1440]) {
+              await sizingPage.setViewportSize({width, height:900});
+              let reference;
+              for (const route of ['/', '/insights', '/sobre-a-im', '/glossario', '/temas/estrategia-empresarial', '/insights/planejamento-estrategico-empresas', '/observatorio/']) {
+                const response = await sizingPage.goto(process.env.PREVIEW + route);
+                assert.equal(response.status(), 200);
+                await sizingPage.evaluate(() => document.fonts.ready);
+                const sizes = await sizingPage.locator('header.rd-header').evaluate(header => {
+                  const height = selector => header.querySelector(selector).getBoundingClientRect().height;
+                  return {
+                    barra: header.getBoundingClientRect().height,
+                    logo: height('.rd-logo'),
+                    marca: height('.rd-brand-positioning'),
+                    navegacao: height('.rd-nav'),
+                    menu: height('.rd-menu-toggle')
+                  };
+                });
+                if (route === '/') reference = sizes;
+                assert.deepEqual(sizes, reference, route + ' em ' + width + 'px');
+              }
+              console.log('Cabeçalho padronizado em ' + width + 'px: ' + JSON.stringify(reference));
+            }
+            await sizingPage.close();
             for (const mobile of [false,true]) {
               const name = mobile ? 'mobile' : 'desktop';
               const page = await browser.newPage({viewport: mobile ? {width:390,height:844} : {width:1440,height:900},hasTouch:mobile,isMobile:mobile});
@@ -69,8 +93,6 @@ jobs:
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
               assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
               assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.2/);
-              const header = await page.locator('header').boundingBox();
-              assert.ok(header.height >= 60 && header.height <= 78);
               assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).position),'relative');
               const tags = page.locator('#sphere button');
               const verifyGeometry = async () => {
