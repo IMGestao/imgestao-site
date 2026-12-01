@@ -58,7 +58,7 @@ export default function InsightsPage() {
 
       <main>
         <section className="rd-hub-banner">
-          <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 lg:py-14">
+          <div className="mx-auto max-w-7xl px-6 pt-4 pb-12 lg:px-8 lg:pt-5 lg:pb-14">
             <div className="mb-3">
               <nav className="text-sm text-slate-400">
                 <Link to="/" className="transition hover:text-slate-900">

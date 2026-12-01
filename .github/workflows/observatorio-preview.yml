@@ -68,7 +68,10 @@ jobs:
               assert.ok(await page.locator('footer').count());
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
               assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
-              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.1/);
+              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.2/);
+              const header = await page.locator('header').boundingBox();
+              assert.ok(header.height >= 60 && header.height <= 78);
+              assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).position),'relative');
               const tags = page.locator('#sphere button');
               const verifyGeometry = async () => {
                 const geometry = await page.locator('#sphere').evaluate(el => {
