@@ -127,7 +127,7 @@ jobs:
               for (const [index,count] of [[0,6],[1,6],[2,7]]) {
                 const section = page.locator('.obs-axis-nav a').nth(index+1);
                 await section.click();
-                assert.equal(await section.getAttribute('aria-current'),'page');
+                await page.locator('.obs-axis-nav a[aria-current=page]').filter({hasText:await section.locator('span').innerText()}).waitFor();
                 assert.equal(await tags.count(),count);
                 const filtered = await verifyGeometry();
                 assert.ok(filtered.every(t=>t.font===fonts.get(t.name)), 'Escala não muda com filtro');
@@ -180,7 +180,9 @@ jobs:
                 assert.notEqual(await left(),before);
               }
               await page.locator('.obs-axis-nav a').first().click();
+              await page.waitForFunction(()=>document.querySelectorAll('#sphere button').length===19);
               await page.goBack();
+              await page.waitForFunction(()=>document.querySelectorAll('#sphere button').length===7);
               assert.equal(await tags.count(),7);
               await page.reload();
               await page.locator('.obs-axis-nav a[aria-current=page]').last().waitFor();
