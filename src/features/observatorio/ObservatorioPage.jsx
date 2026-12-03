@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import SiteHeader from "../../shared/layout/SiteHeader";
 import SiteFooter from "../../shared/layout/SiteFooter";
 import SeoHead from "../../shared/seo/SeoHead";
@@ -11,10 +11,18 @@ import "./observatorio.css";
 
 const format = value => value.toLocaleString("pt-BR");
 
-export default function ObservatorioPage() {
-  const [axis, setAxis] = useState("-1");
+const axisSlugs = ["estrategia-e-execucao", "governanca-e-gestao", "transformacao-organizacional-e-digital"];
+// O HTML pré-renderizado representa a visão geral, inclusive ao abrir um link de eixo.
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
-  const [selected, select] = useState(
+export default function ObservatorioPage() {
+  const [params] = useSearchParams();
+  const hydrated = useSyncExternalStore(subscribe, clientReady, serverReady);
+  const axis = hydrated ? axisSlugs.indexOf(params.get("eixo")) : -1;
+
+  const [chosen, select] = useState(
     topics.find(t => t.name === "Inteligência Artificial")
   );
 
@@ -28,11 +36,12 @@ export default function ObservatorioPage() {
   const items = useMemo(
     () =>
       topics.filter(
-        t => axis === "-1" || t.axis === Number(axis)
+        t => axis === -1 || t.axis === axis
       ),
     [axis]
   );
 
+  const selected = items.includes(chosen) ? chosen : items[0];
   const rows = [...items].sort(
     (a, b) =>
       b[order] - a[order] ||
@@ -87,19 +96,6 @@ export default function ObservatorioPage() {
     motion.current?.syncMotion();
   }
 
-  function filter(value) {
-    setAxis(value);
-
-    if (
-      value !== "-1" &&
-      selected.axis !== Number(value)
-    ) {
-      select(
-        topics.find(t => t.axis === Number(value))
-      );
-    }
-  }
-
   return (
     <div className="rd-page obs-page">
       <SeoHead config={getObservatorioSeo()} />
@@ -122,30 +118,13 @@ export default function ObservatorioPage() {
                 </span>
               </nav>
               <p className="obs-version">
-                Beta 0.2.2 · Dados exclusivamente demonstrativos
+                Beta 0.2.3 · Dados exclusivamente demonstrativos
               </p>
             </div>
             {/* 02. Titulo e controles */}
             <div className="obs-heading">
               <h1>Observatório IM</h1>
               <div className="obs-controls">
-                <label htmlFor="axis">
-                  Eixo estratégico
-                </label>
-                <select
-                  id="axis"
-                  value={axis}
-                  onChange={e => filter(e.target.value)}
-                >
-                  <option value="-1">
-                    Todos os eixos
-                  </option>
-                  {axes.map((a, i) => (
-                    <option key={a} value={i}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
                 <button
                   type="button"
                   onClick={togglePause}
@@ -156,31 +135,24 @@ export default function ObservatorioPage() {
                 </button>
               </div>
             </div>
-            {/* 03. Legenda e orientacao */}
-            <div className="obs-toolbar">
-              <div
-                className="obs-legend"
-                aria-label="Legenda dos eixos estratégicos"
-              >
-                {axes.map((a, i) => (
-                  <span key={a}>
-                    <i
-                      aria-hidden="true"
-                      style={{ background: colors[i] }}
-                    />
-                    {a}
-                  </span>
-                ))}
-              </div>
-              <div className="obs-guide">
-                <p>
-                  Tamanho: volume de publicações simuladas.
-                </p>
-                <p>
-                  Cor: eixo estratégico.
-                </p>
-              </div>
-            </div>
+            <nav className="obs-axis-nav" aria-label="Explorar por eixo estratégico">
+              {["Todos os eixos", ...axes].map((label, position) => {
+                const index = position - 1;
+                const count = index < 0 ? topics.length : topics.filter(t => t.axis === index).length;
+                return (
+                  <Link
+                    key={label}
+                    to={index < 0 ? "/observatorio/" : `/observatorio/?eixo=${axisSlugs[index]}`}
+                    aria-current={axis === index ? "page" : undefined}
+                    style={{ "--axis-color": colors[index] || "#edc98e" }}
+                  >
+                    <small>{index < 0 ? "Visão geral" : `Eixo 0${position}`} · {count} temas</small>
+                    <span>{label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+            <p className="obs-map-key">O tamanho indica o volume de publicações simuladas. A cor identifica o eixo.</p>
             {/* 04. Area principal */}
             <div className="obs-grid">
               {/* Visualizacao tridimensional */}

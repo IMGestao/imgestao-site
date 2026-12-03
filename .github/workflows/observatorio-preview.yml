@@ -92,7 +92,7 @@ jobs:
               assert.ok(await page.locator('footer').count());
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
               assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
-              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.2/);
+              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.3/);
               assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).position),'relative');
               const tags = page.locator('#sphere button');
               const verifyGeometry = async () => {
@@ -125,11 +125,13 @@ jobs:
               assert.ok(fonts.get('Inteligência Artificial')>fonts.get('Process Mining'));
               assert.notEqual(await page.locator('#sphere button[aria-pressed=true]').evaluate(el=>getComputedStyle(el).boxShadow),'none');
               for (const [index,count] of [[0,6],[1,6],[2,7]]) {
-                await page.locator('#axis').selectOption(String(index));
+                const section = page.locator('.obs-axis-nav a').nth(index+1);
+                await section.click();
+                assert.equal(await section.getAttribute('aria-current'),'page');
                 assert.equal(await tags.count(),count);
                 const filtered = await verifyGeometry();
                 assert.ok(filtered.every(t=>t.font===fonts.get(t.name)), 'Escala não muda com filtro');
-                assert.equal(await page.locator('#category').innerText(),await page.locator('#axis option:checked').innerText());
+                assert.equal(await page.locator('#category').innerText(),await section.locator('span').innerText());
               }
               if (!mobile) {
                 await tags.last().scrollIntoViewIfNeeded();
@@ -177,7 +179,14 @@ jobs:
                 }
                 assert.notEqual(await left(),before);
               }
-              await page.locator('#axis').selectOption('-1');
+              await page.locator('.obs-axis-nav a').first().click();
+              await page.goBack();
+              assert.equal(await tags.count(),7);
+              await page.reload();
+              await page.locator('.obs-axis-nav a[aria-current=page]').last().waitFor();
+              await page.waitForFunction(()=>document.querySelectorAll('#sphere button').length===7);
+              await page.goForward();
+              await page.waitForFunction(()=>document.querySelectorAll('#sphere button').length===19);
               await verifyGeometry();
               await page.screenshot({path:'evidencias/esfera-'+name+'.png'});
               await page.locator('summary').click();
