@@ -29,6 +29,9 @@ export default function ObservatorioPage() {
   const [order, setOrder] = useState("count");
   const [paused, setPaused] = useState(false);
 
+  const [view, setView] = useState("sphere");
+  const cube = useRef(null);
+  const cubeStage = useRef(null);
   const pausedRef = useRef(false);
   const sphere = useRef(null);
   const motion = useRef(null);
@@ -73,9 +76,10 @@ export default function ObservatorioPage() {
 
   useEffect(() => {
     const handle = rotateSphere(
-      sphere.current,
+      view === "cube" ? cubeStage.current : sphere.current,
       items,
-      () => pausedRef.current
+      () => pausedRef.current,
+      cube.current
     );
 
     motion.current = handle;
@@ -84,7 +88,7 @@ export default function ObservatorioPage() {
       handle.dispose();
       motion.current = null;
     };
-  }, [items]);
+  }, [items, view]);
 
   useEffect(() => {
     motion.current?.refresh();
@@ -118,13 +122,17 @@ export default function ObservatorioPage() {
                 </span>
               </nav>
               <p className="obs-version">
-                Beta 0.2.3 · Dados exclusivamente demonstrativos
+                Beta 0.2.4 · Dados exclusivamente demonstrativos
               </p>
             </div>
             {/* 02. Titulo e controles */}
             <div className="obs-heading">
               <h1>Observatório IM</h1>
               <div className="obs-controls">
+                <div className="obs-view-switch" role="group" aria-label="Visualização">
+                  <button type="button" aria-pressed={view === "sphere"} onClick={() => setView("sphere")}>Esfera</button>
+                  <button type="button" aria-pressed={view === "cube"} onClick={() => setView("cube")}>Cubo</button>
+                </div>
                 <button
                   type="button"
                   onClick={togglePause}
@@ -152,22 +160,29 @@ export default function ObservatorioPage() {
                 );
               })}
             </nav>
-            <p className="obs-map-key">O tamanho indica o volume de publicações simuladas. A cor identifica o eixo.</p>
+            <p className="obs-map-key">{view === "sphere" ? "O tamanho indica o volume de publicações simuladas. A cor identifica o eixo." : "Escolha um tema abaixo do cubo para consultar os indicadores."}</p>
             {/* 04. Area principal */}
             <div className="obs-grid">
               {/* Visualizacao tridimensional */}
               <div className="obs-visualization">
+                {view === "cube" && (
+                  <div className="obs-cube-stage sphere" ref={cubeStage} role="img" aria-label="Cubo modular em tons de azul">
+                    <div className="obs-cube" ref={cube} aria-hidden="true">
+                      {["front", "back", "right", "left", "top", "bottom"].map(face => <div key={face} className={`obs-face obs-face-${face}`} />)}
+                    </div>
+                  </div>
+                )}
                 <div
-                  ref={sphere}
-                  id="sphere"
-                  className="sphere"
+                  ref={view === "sphere" ? sphere : undefined}
+                  id={view === "sphere" ? "sphere" : "cube-topics"}
+                  className={view === "sphere" ? "sphere" : "obs-cube-topics"}
                   role="group"
-                  aria-label="Esfera de temas"
+                  aria-label={view === "sphere" ? "Esfera de temas" : "Temas do cubo"}
                 >
                   {items.map(t => (
                     <button
                       type="button"
-                      key={t.name}
+                      key={view + t.name}
                       className="tag"
                       style={{ color: colors[t.axis] }}
                       aria-pressed={selected === t}

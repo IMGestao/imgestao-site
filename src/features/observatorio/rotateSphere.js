@@ -1,22 +1,16 @@
 import { topics as allTopics } from "./topics";
 
-export function rotateSphere(sphere, items, isPaused) {
+export function rotateSphere(sphere, items, isPaused, cube) {
   const controller = new AbortController();
   const listen = (node, type, fn, options) => node.addEventListener(type, fn, {...options, signal:controller.signal});
-  let frame = 0, previous = 0, horizontal = 0.003, vertical = 0.002;
+  let frame = 0, previous = 0, horizontal = 0.0024, vertical = 0.0012;
   let drag, suppressClick = false;
   let width = 0, height = 0, radius = 0;
   const minCount = Math.min(...allTopics.map(topic => topic.count));
   const maxCount = Math.max(...allTopics.map(topic => topic.count));
-  const offsets = [[0, 0]];
-  for (const distance of [12, 24, 40, 60, 84]) {
-    for (let i = 0; i < 8; i++) {
-      const angle = i * Math.PI / 4;
-      offsets.push([Math.cos(angle) * distance, Math.sin(angle) * distance]);
-    }
-  }
+  let yaw = -0.38, pitch = -0.23;
   const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
-  const points = items.map((topic, i) => {
+  const points = (cube ? [] : items).map((topic, i) => {
     const y = 1 - 2 * (i + 0.5) / items.length;
     const r = Math.sqrt(1 - y*y), a = i * Math.PI * (3 - Math.sqrt(5));
     return {topic, el:sphere.children[i], x:r*Math.cos(a), y, z:r*Math.sin(a)};
@@ -40,45 +34,45 @@ export function rotateSphere(sphere, items, isPaused) {
     draw();
   }
 
-  function overlap(box, other, gap = 3) {
-    const x = Math.max(0, Math.min(box.right + gap, other.right + gap) - Math.max(box.left, other.left));
-    const y = Math.max(0, Math.min(box.bottom + gap, other.bottom + gap) - Math.max(box.top, other.top));
-    return x * y;
-  }
-
+  const priority = [...points].sort((a,b) => b.topic.count - a.topic.count);
   function draw() {
     if (!width || !height) return;
+    if (cube) {
+      cube.style.transform = `rotateX(${pitch}rad) rotateY(${yaw}rad)`;
+      return;
+    }
     const placed = [];
-    // Stable priority prevents depth crossings from reshuffling every label.
-    // The selected label receives first choice of position, even when paused.
-    const ordered = [...points].sort((a, b) =>
-      Number(b.el.getAttribute('aria-pressed') === 'true') - Number(a.el.getAttribute('aria-pressed') === 'true') ||
-      b.topic.count - a.topic.count);
+    // Keep each label on its projected orbit. Fade before its box touches a
+    // higher priority label, using distance rather than a frame-by-frame slot.
+    const active = points.find(p => p.el.matches(':focus-visible')) ||
+      points.find(p => p.el.getAttribute('aria-pressed') === 'true');
+    const ordered = active ? [active, ...priority.filter(p => p !== active)] : priority;
     for (const p of ordered) {
-      const {x, y, z, el, halfWidth, halfHeight} = p;
-      const scale = 1 / (1 - z * 0.22);
-      const projectedX = width / 2 + x * radius * scale;
-      const projectedY = height / 2 + y * radius * scale;
-      let best, bestScore = Infinity;
-      for (const [dx, dy] of offsets) {
-        const cx = clamp(projectedX + dx, halfWidth + 4, width - halfWidth - 4);
-        const cy = clamp(projectedY + dy, halfHeight + 4, height - halfHeight - 4);
-        const box = {cx, cy, left:cx-halfWidth, right:cx+halfWidth, top:cy-halfHeight, bottom:cy+halfHeight};
-        let score = 0;
-        for (const other of placed) score += overlap(box, other) * (other.selected ? 8 : 1);
-        if (score < bestScore) { best = box; bestScore = score; }
-        if (score === 0) break;
+      const scale = 1 / (1 - p.z * 0.22);
+      p.cx = clamp(width/2 + p.x*radius*scale, p.halfWidth+4, width-p.halfWidth-4);
+      p.cy = clamp(height/2 + p.y*radius*scale, p.halfHeight+4, height-p.halfHeight-4);
+      let clearance = Infinity;
+      for (const other of placed) {
+        const horizontalGap = Math.abs(p.cx-other.cx) - p.halfWidth-other.halfWidth;
+        const verticalGap = Math.abs(p.cy-other.cy) - p.halfHeight-other.halfHeight;
+        clearance = Math.min(clearance, Math.max(horizontalGap, verticalGap));
       }
-      // Dense layouts retain the least-overlapping candidate rather than hiding topics.
-      best.selected = el.getAttribute('aria-pressed') === 'true';
-      placed.push(best);
-      el.style.left = best.cx.toFixed(2) + 'px';
-      el.style.top = best.cy.toFixed(2) + 'px';
-      el.style.zIndex = Math.round(100 + z * 90);
+      const fraction = clamp((clearance-2)/16, 0, 1);
+      const visibility = fraction*fraction*(3-2*fraction);
+      p.el.style.transform = `translate3d(${p.cx}px, ${p.cy}px, 0) translate(-50%, -50%)`;
+      p.el.style.opacity = visibility.toFixed(3);
+      p.el.style.pointerEvents = visibility >= 0.5 ? 'auto' : 'none';
+      placed.push(p);
     }
   }
 
 function rotate(a, b) {
+  if (cube) {
+    yaw += a;
+    pitch = clamp(pitch + b, -1, 1);
+    draw();
+    return;
+  }
   const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
   for (const p of points) {
     const x = p.x * ca + p.z * sa;
@@ -104,7 +98,7 @@ function tick(time) {
     if (!controller.signal.aborted && !isPaused() && !document.hidden && !drag && !sphere.querySelector(':focus-visible')) frame = requestAnimationFrame(tick);
   }
   listen(document, 'visibilitychange', syncMotion);
-  listen(sphere, 'focusin', syncMotion);
+  listen(sphere, 'focusin', () => { draw(); syncMotion(); });
   listen(sphere, 'focusout', () => queueMicrotask(syncMotion));
 listen(sphere, 'pointerdown', event => {
   if (event.button !== 0 || !event.isPrimary) return;
@@ -124,8 +118,8 @@ listen(sphere, 'pointermove', event => {
     drag.y = event.clientY;
   } else if (event.pointerType === 'mouse') {
     const box = sphere.getBoundingClientRect();
-    horizontal = ((event.clientX - box.left) / box.width - 0.5) * 0.018;
-    vertical = -((event.clientY - box.top) / box.height - 0.5) * 0.018;
+    horizontal = ((event.clientX - box.left) / box.width - 0.5) * 0.009;
+    vertical = -((event.clientY - box.top) / box.height - 0.5) * 0.009;
   }
 });
 function endDrag(event) {

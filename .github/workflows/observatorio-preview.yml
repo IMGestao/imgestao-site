@@ -92,7 +92,7 @@ jobs:
               assert.ok(await page.locator('footer').count());
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
               assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
-              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.3/);
+              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.4/);
               assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).position),'relative');
               const tags = page.locator('#sphere button');
               const verifyGeometry = async () => {
@@ -112,10 +112,51 @@ jobs:
                 return geometry;
               };
               assert.equal(await tags.count(),19);
-              const left = () => tags.first().evaluate(el => el.style.left);
+              const left = () => tags.first().evaluate(el => el.style.transform);
               const initial = await left();
               await page.waitForTimeout(160);
               assert.notEqual(await left(),initial);
+              await page.getByRole('button',{name:'Pausar rotação'}).click();
+              const selectedTheme = await page.locator('#theme').innerText();
+              await page.getByRole('button',{name:'Cubo',exact:true}).click();
+              assert.equal(await page.locator('#cube-topics button').count(),19);
+              assert.equal(await page.locator('#theme').innerText(),selectedTheme);
+              const cubeTransform = () => page.locator('.obs-cube').evaluate(el=>el.style.transform);
+              const cubeStart = await cubeTransform();
+              await page.getByRole('button',{name:'Iniciar rotação'}).click();
+              await page.waitForTimeout(180);
+              assert.notEqual(await cubeTransform(),cubeStart);
+              await page.getByRole('button',{name:'Pausar rotação'}).click();
+              await page.locator('#cube-topics button').first().click();
+              assert.equal(await page.locator('#theme').innerText(),await page.locator('#cube-topics button').first().innerText());
+              await page.screenshot({path:'evidencias/cubo-'+name+'.png'});
+              await page.getByRole('button',{name:'Esfera',exact:true}).click();
+              await page.getByRole('button',{name:'Iniciar rotação'}).click();
+              const motion = await page.locator('#sphere').evaluate(async el => {
+                const buttons = [...el.querySelectorAll('button')];
+                let collisions=0, greatestStep=0, largestOpacityStep=0, last;
+                for (let i=0;i<100;i++) {
+                  await new Promise(requestAnimationFrame);
+                  const boxes=buttons.map(b=>({r:b.getBoundingClientRect(),alpha:Number(b.style.opacity)}));
+                  boxes.forEach(({r,alpha},j)=>{
+                    if (last) {
+                      greatestStep=Math.max(greatestStep, Math.hypot(r.x-last[j].r.x,r.y-last[j].r.y));
+                      largestOpacityStep=Math.max(largestOpacityStep, Math.abs(alpha-last[j].alpha));
+                    }
+                    if (alpha<0.01) return;
+                    for(const prior of boxes.slice(0,j)) {
+                      const p=prior.r;
+                      if(prior.alpha>=0.01 && r.left<p.right && r.right>p.left && r.top<p.bottom && r.bottom>p.top) collisions++;
+                    }
+                  });
+                  last=boxes;
+                }
+                return {collisions,greatestStep,largestOpacityStep};
+              });
+              console.log(name+' movimento '+JSON.stringify(motion));
+              assert.equal(motion.collisions,0);
+              assert.ok(motion.greatestStep>0 && motion.greatestStep<10);
+              assert.ok(motion.largestOpacityStep<0.5);
               await page.getByRole('button',{name:'Pausar rotação'}).click();
               const stopped = await left();
               await page.waitForTimeout(160);
