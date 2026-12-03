@@ -36,7 +36,7 @@ jobs:
           for path in / /sobre-a-im /insights /observatorio/; do
             curl --silent --show-error --fail --location --max-redirs 3 --output /tmp/page --write-out "%{response_code} $path\n" "$PREVIEW$path"
             case "$path" in
-              /observatorio/) grep -q 'id="sphere"' /tmp/page ;;
+              /observatorio/) grep -q 'id="topic-cube"' /tmp/page ;;
               *) grep -q 'IM Estratégia e Gestão' /tmp/page ;;
             esac
           done
@@ -87,132 +87,64 @@ jobs:
               await page.goto(process.env.PREVIEW+'/');
               await page.screenshot({path:'evidencias/home-'+name+'.png',fullPage:true});
               await page.getByRole('link',{name:'Explorar o Observatório',exact:true}).click();
-              await page.locator('#sphere button').first().waitFor();
+              await page.locator('#topic-cube button').first().waitFor();
               assert.ok(await page.locator('header .rd-logo img').count());
               assert.ok(await page.locator('footer').count());
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
               assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
-              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.4/);
+              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.5/);
               assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).position),'relative');
-              const tags = page.locator('#sphere button');
-              const verifyGeometry = async () => {
-                const geometry = await page.locator('#sphere').evaluate(el => {
-                  const bounds = el.getBoundingClientRect();
-                  return Array.from(el.querySelectorAll('button')).map(button => {
-                    const r = button.getBoundingClientRect();
-                    return {name:button.textContent, width:r.width, height:r.height,
-                      inside:r.left >= bounds.left-1 && r.right <= bounds.right+1 &&
-                        r.top >= bounds.top-1 && r.bottom <= bounds.bottom+1,
-                      font:parseFloat(getComputedStyle(button).fontSize)};
-                  });
-                });
-                assert.ok(geometry.every(t => t.width>=24 && t.height>=24 && t.inside),
-                  'Alvos de 24px e palavras dentro da esfera: '+JSON.stringify(geometry));
-                assert.ok(geometry.every(t=>t.font>=13 && t.font<=22));
-                return geometry;
-              };
+              const tags = page.locator('#topic-cube button');
               assert.equal(await tags.count(),19);
-              const left = () => tags.first().evaluate(el => el.style.transform);
+              assert.equal(await page.getByRole('button',{name:'Esfera',exact:true}).count(),0);
+              const left = () => page.locator('.topic-cube').evaluate(el=>el.style.transform);
               const initial = await left();
               await page.waitForTimeout(160);
               assert.notEqual(await left(),initial);
               await page.getByRole('button',{name:'Pausar rotação'}).click();
-              const selectedTheme = await page.locator('#theme').innerText();
-              await page.getByRole('button',{name:'Cubo',exact:true}).click();
-              assert.equal(await page.locator('#cube-topics button').count(),19);
-              assert.equal(await page.locator('#theme').innerText(),selectedTheme);
-              const cubeTransform = () => page.locator('.obs-cube').evaluate(el=>el.style.transform);
-              const cubeStart = await cubeTransform();
-              await page.getByRole('button',{name:'Iniciar rotação'}).click();
-              await page.waitForTimeout(180);
-              assert.notEqual(await cubeTransform(),cubeStart);
-              await page.getByRole('button',{name:'Pausar rotação'}).click();
-              await page.locator('#cube-topics button').first().click();
-              assert.equal(await page.locator('#theme').innerText(),await page.locator('#cube-topics button').first().innerText());
-              await page.screenshot({path:'evidencias/cubo-'+name+'.png'});
-              await page.getByRole('button',{name:'Esfera',exact:true}).click();
-              await page.getByRole('button',{name:'Iniciar rotação'}).click();
-              const motion = await page.locator('#sphere').evaluate(async el => {
-                const buttons = [...el.querySelectorAll('button')];
-                let collisions=0, greatestStep=0, largestOpacityStep=0, last;
-                for (let i=0;i<100;i++) {
-                  await new Promise(requestAnimationFrame);
-                  const boxes=buttons.map(b=>({r:b.getBoundingClientRect(),alpha:Number(b.style.opacity)}));
-                  boxes.forEach(({r,alpha},j)=>{
-                    if (last) {
-                      greatestStep=Math.max(greatestStep, Math.hypot(r.x-last[j].r.x,r.y-last[j].r.y));
-                      largestOpacityStep=Math.max(largestOpacityStep, Math.abs(alpha-last[j].alpha));
-                    }
-                    if (alpha<0.01) return;
-                    for(const prior of boxes.slice(0,j)) {
-                      const p=prior.r;
-                      if(prior.alpha>=0.01 && r.left<p.right && r.right>p.left && r.top<p.bottom && r.bottom>p.top) collisions++;
-                    }
-                  });
-                  last=boxes;
-                }
-                return {collisions,greatestStep,largestOpacityStep};
-              });
-              console.log(name+' movimento '+JSON.stringify(motion));
-              assert.equal(motion.collisions,0);
-              assert.ok(motion.greatestStep>0 && motion.greatestStep<10);
-              assert.ok(motion.largestOpacityStep<0.5);
-              await page.getByRole('button',{name:'Pausar rotação'}).click();
-              const stopped = await left();
+              const stopped=await left();
               await page.waitForTimeout(160);
               assert.equal(await left(),stopped);
-              const fullGeometry = await verifyGeometry();
-              const fonts = new Map(fullGeometry.map(t=>[t.name,t.font]));
-              assert.ok(fonts.get('Inteligência Artificial')>fonts.get('Process Mining'));
-              assert.notEqual(await page.locator('#sphere button[aria-pressed=true]').evaluate(el=>getComputedStyle(el).boxShadow),'none');
+              // A keyboard user can turn every occupied piece towards the viewer.
+              for (const tag of await tags.all()) {
+                await tag.focus();
+                await tag.press('Enter');
+                assert.equal(await page.locator('#theme').innerText(),await tag.getAttribute('aria-label'));
+              }
               for (const [index,count] of [[0,6],[1,6],[2,7]]) {
                 const section = page.locator('.obs-axis-nav a').nth(index+1);
                 await section.click();
                 await page.locator('.obs-axis-nav a[aria-current=page]').filter({hasText:await section.locator('span').innerText()}).waitFor();
                 assert.equal(await tags.count(),count);
-                const filtered = await verifyGeometry();
-                assert.ok(filtered.every(t=>t.font===fonts.get(t.name)), 'Escala não muda com filtro');
                 assert.equal(await page.locator('#category').innerText(),await section.locator('span').innerText());
               }
+              const stage = page.locator('#topic-cube');
+              await stage.scrollIntoViewIfNeeded();
+              const pickVisible = () => stage.evaluate(el => {
+                for (const face of el.querySelectorAll('button .piece-face')) {
+                  const r=face.getBoundingClientRect(), x=r.x+r.width/2,y=r.y+r.height/2;
+                  if(document.elementFromPoint(x,y)===face && !face.parentElement.matches('[aria-pressed=true]')) return {x,y,name:face.textContent};
+                }
+              });
+              const point = await pickVisible();
+              assert.ok(point,'Peça visível e selecionável');
+              if (mobile) await page.touchscreen.tap(point.x,point.y);
+              else await page.mouse.click(point.x,point.y);
+              assert.equal(await page.locator('#theme').innerText(),point.name);
               if (!mobile) {
-                await tags.last().scrollIntoViewIfNeeded();
-                const point = await tags.evaluateAll(nodes => {
-                  for (const node of nodes.slice(1)) {
-                    const b = node.getBoundingClientRect();
-                    const x = b.x + b.width / 2, y = b.y + b.height / 2;
-                    if (document.elementFromPoint(x, y) === node) return {x,y,name:node.textContent};
-                  }
-                });
-                assert.ok(point);
-                const original = await page.locator('#theme').innerText();
                 const before = await left();
-                await page.mouse.move(point.x, point.y);
+                await page.mouse.move(point.x,point.y);
                 await page.mouse.down();
                 await page.mouse.move(point.x+65,point.y+25,{steps:8});
                 await page.mouse.up();
                 assert.notEqual(await left(),before);
-                assert.equal(await page.locator('#theme').innerText(),original);
+                assert.equal(await page.locator('#theme').innerText(),point.name);
                 assert.equal(await page.evaluate(()=>getSelection().toString()),'');
-                await page.getByRole('button',{name:'Iniciar rotação'}).click();
-                await page.mouse.move(point.x,point.y);
-                await page.mouse.down();
-                await page.mouse.move(point.x+80,point.y+35,{steps:8});
-                await page.mouse.up();
-                const released=await left();
-                await page.waitForTimeout(180);
-                assert.notEqual(await left(),released);
-                await page.getByRole('button',{name:'Pausar rotação'}).click();
-                const target = await tags.evaluateAll(nodes => nodes.map(el => {
-                  const b=el.getBoundingClientRect(), x=b.x+b.width/2, y=b.y+b.height/2;
-                  return {x,y,name:el.textContent,visible:document.elementFromPoint(x,y)===el};
-                }).find(p=>p.visible && p.name!==document.querySelector('#theme').textContent));
-                await page.mouse.click(target.x,target.y);
-                assert.equal(await page.locator('#theme').innerText(),target.name);
               }
               if (mobile) {
                 const session = await page.context().newCDPSession(page);
-                await page.locator('#sphere').scrollIntoViewIfNeeded();
-                const b=await page.locator('#sphere').boundingBox();
+                await page.locator('#topic-cube').scrollIntoViewIfNeeded();
+                const b=await page.locator('#topic-cube').boundingBox();
                 const x=b.x+b.width/2,y=b.y+b.height/2;
                 const before=await left();
                 for(const [type,dx] of [['touchStart',0],['touchMove',35],['touchMove',70],['touchEnd',0]]) {
@@ -221,17 +153,17 @@ jobs:
                 assert.notEqual(await left(),before);
               }
               await page.locator('.obs-axis-nav a').first().click();
-              await page.waitForFunction(()=>document.querySelectorAll('#sphere button').length===19);
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-cube button').length===19);
               await page.goBack();
-              await page.waitForFunction(()=>document.querySelectorAll('#sphere button').length===7);
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-cube button').length===7);
               assert.equal(await tags.count(),7);
               await page.reload();
               await page.locator('.obs-axis-nav a[aria-current=page]').last().waitFor();
-              await page.waitForFunction(()=>document.querySelectorAll('#sphere button').length===7);
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-cube button').length===7);
               await page.goForward();
-              await page.waitForFunction(()=>document.querySelectorAll('#sphere button').length===19);
-              await verifyGeometry();
-              await page.screenshot({path:'evidencias/esfera-'+name+'.png'});
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-cube button').length===19);
+              assert.equal(await tags.count(),19);
+              await page.screenshot({path:'evidencias/cubo-'+name+'.png'});
               await page.locator('summary').click();
               assert.match(await page.locator('#list tr').first().innerText(),/Inteligência Artificial/);
               await page.getByLabel('Ordenar por').selectOption('change');
@@ -241,7 +173,7 @@ jobs:
                 assert.equal(await page.locator('#theme').innerText(),await row.getByRole('button').innerText());
                 assert.deepEqual(await page.locator('.obs-panel dd').allInnerTexts(),await row.locator('td').allInnerTexts());
                 assert.ok((await page.locator('#theme + p').innerText()).length>20);
-                assert.equal(await page.locator('#sphere button[aria-pressed=true]').count(),1);
+                assert.equal(await page.locator('#topic-cube button[aria-pressed=true]').count(),1);
                 const related = page.locator('.obs-reading a');
                 if (await related.count()) {
                   const response = await page.request.get(new URL(await related.getAttribute('href'),page.url()).href);

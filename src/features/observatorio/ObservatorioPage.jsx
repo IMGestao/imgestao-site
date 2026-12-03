@@ -6,7 +6,8 @@ import SeoHead from "../../shared/seo/SeoHead";
 import { getObservatorioSeo } from "../../shared/seo/seoConfig";
 import { publicacoes } from "../insights/data/publicacoes";
 import { axes, colors, topics } from "./topics";
-import { rotateSphere } from "./rotateSphere";
+import { rotateCube } from "./rotateCube";
+import TopicCube from "./TopicCube";
 import "./observatorio.css";
 
 const format = value => value.toLocaleString("pt-BR");
@@ -29,11 +30,9 @@ export default function ObservatorioPage() {
   const [order, setOrder] = useState("count");
   const [paused, setPaused] = useState(false);
 
-  const [view, setView] = useState("sphere");
   const cube = useRef(null);
   const cubeStage = useRef(null);
   const pausedRef = useRef(false);
-  const sphere = useRef(null);
   const motion = useRef(null);
 
   const items = useMemo(
@@ -75,24 +74,14 @@ export default function ObservatorioPage() {
   }, []);
 
   useEffect(() => {
-    const handle = rotateSphere(
-      view === "cube" ? cubeStage.current : sphere.current,
-      items,
-      () => pausedRef.current,
-      cube.current
-    );
-
+    const handle = rotateCube(cubeStage.current, cube.current, () => pausedRef.current);
     motion.current = handle;
 
     return () => {
       handle.dispose();
       motion.current = null;
     };
-  }, [items, view]);
-
-  useEffect(() => {
-    motion.current?.refresh();
-  }, [selected]);
+  }, [items]);
 
   function togglePause() {
     pausedRef.current = !pausedRef.current;
@@ -122,17 +111,13 @@ export default function ObservatorioPage() {
                 </span>
               </nav>
               <p className="obs-version">
-                Beta 0.2.4 · Dados exclusivamente demonstrativos
+                Beta 0.2.5 · Dados exclusivamente demonstrativos
               </p>
             </div>
             {/* 02. Titulo e controles */}
             <div className="obs-heading">
               <h1>Observatório IM</h1>
               <div className="obs-controls">
-                <div className="obs-view-switch" role="group" aria-label="Visualização">
-                  <button type="button" aria-pressed={view === "sphere"} onClick={() => setView("sphere")}>Esfera</button>
-                  <button type="button" aria-pressed={view === "cube"} onClick={() => setView("cube")}>Cubo</button>
-                </div>
                 <button
                   type="button"
                   onClick={togglePause}
@@ -160,38 +145,12 @@ export default function ObservatorioPage() {
                 );
               })}
             </nav>
-            <p className="obs-map-key">{view === "sphere" ? "O tamanho indica o volume de publicações simuladas. A cor identifica o eixo." : "Escolha um tema abaixo do cubo para consultar os indicadores."}</p>
+            <p className="obs-map-key">Cada peça identificada representa um tema. A cor indica o eixo estratégico.</p>
             {/* 04. Area principal */}
             <div className="obs-grid">
               {/* Visualizacao tridimensional */}
               <div className="obs-visualization">
-                {view === "cube" && (
-                  <div className="obs-cube-stage sphere" ref={cubeStage} role="img" aria-label="Cubo modular em tons de azul">
-                    <div className="obs-cube" ref={cube} aria-hidden="true">
-                      {["front", "back", "right", "left", "top", "bottom"].map(face => <div key={face} className={`obs-face obs-face-${face}`} />)}
-                    </div>
-                  </div>
-                )}
-                <div
-                  ref={view === "sphere" ? sphere : undefined}
-                  id={view === "sphere" ? "sphere" : "cube-topics"}
-                  className={view === "sphere" ? "sphere" : "obs-cube-topics"}
-                  role="group"
-                  aria-label={view === "sphere" ? "Esfera de temas" : "Temas do cubo"}
-                >
-                  {items.map(t => (
-                    <button
-                      type="button"
-                      key={view + t.name}
-                      className="tag"
-                      style={{ color: colors[t.axis] }}
-                      aria-pressed={selected === t}
-                      onClick={() => select(t)}
-                    >
-                      {t.name}
-                    </button>
-                  ))}
-                </div>
+                <TopicCube items={items} selected={selected} select={select} stageRef={cubeStage} cubeRef={cube} />
                 <p className="obs-hint obs-interaction">
                   Arraste para girar. Clique ou toque para selecionar.
                 </p>
