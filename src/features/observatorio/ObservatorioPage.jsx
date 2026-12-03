@@ -6,8 +6,8 @@ import SeoHead from "../../shared/seo/SeoHead";
 import { getObservatorioSeo } from "../../shared/seo/seoConfig";
 import { publicacoes } from "../insights/data/publicacoes";
 import { axes, colors, topics } from "./topics";
-import { rotateCube } from "./rotateCube";
-import TopicCube from "./TopicCube";
+import { rotateGlobe } from "./rotateGlobe";
+import TopicGlobe from "./TopicGlobe";
 import "./observatorio.css";
 
 const format = value => value.toLocaleString("pt-BR");
@@ -30,8 +30,8 @@ export default function ObservatorioPage() {
   const [order, setOrder] = useState("count");
   const [paused, setPaused] = useState(false);
 
-  const cube = useRef(null);
-  const cubeStage = useRef(null);
+  const canvas = useRef(null);
+  const globeStage = useRef(null);
   const pausedRef = useRef(false);
   const motion = useRef(null);
 
@@ -74,7 +74,7 @@ export default function ObservatorioPage() {
   }, []);
 
   useEffect(() => {
-    const handle = rotateCube(cubeStage.current, cube.current, () => pausedRef.current);
+    const handle = rotateGlobe(globeStage.current, canvas.current, () => pausedRef.current);
     motion.current = handle;
 
     return () => {
@@ -111,7 +111,7 @@ export default function ObservatorioPage() {
                 </span>
               </nav>
               <p className="obs-version">
-                Beta 0.2.5 · Dados exclusivamente demonstrativos
+                Beta 0.2.6 · Dados exclusivamente demonstrativos
               </p>
             </div>
             {/* 02. Titulo e controles */}
@@ -145,12 +145,12 @@ export default function ObservatorioPage() {
                 );
               })}
             </nav>
-            <p className="obs-map-key">Cada peça identificada representa um tema. A cor indica o eixo estratégico.</p>
+            <p className="obs-map-key">Cada hexágono representa um tema. A cor indica o eixo estratégico.</p>
             {/* 04. Area principal */}
             <div className="obs-grid">
               {/* Visualizacao tridimensional */}
               <div className="obs-visualization">
-                <TopicCube items={items} selected={selected} select={select} stageRef={cubeStage} cubeRef={cube} />
+                <TopicGlobe items={items} selected={selected} select={select} stageRef={globeStage} canvasRef={canvas} />
                 <p className="obs-hint obs-interaction">
                   Arraste para girar. Clique ou toque para selecionar.
                 </p>

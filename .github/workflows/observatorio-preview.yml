@@ -36,7 +36,7 @@ jobs:
           for path in / /sobre-a-im /insights /observatorio/; do
             curl --silent --show-error --fail --location --max-redirs 3 --output /tmp/page --write-out "%{response_code} $path\n" "$PREVIEW$path"
             case "$path" in
-              /observatorio/) grep -q 'id="topic-cube"' /tmp/page ;;
+              /observatorio/) grep -q 'id="topic-globe"' /tmp/page ;;
               *) grep -q 'IM Estratégia e Gestão' /tmp/page ;;
             esac
           done
@@ -87,17 +87,21 @@ jobs:
               await page.goto(process.env.PREVIEW+'/');
               await page.screenshot({path:'evidencias/home-'+name+'.png',fullPage:true});
               await page.getByRole('link',{name:'Explorar o Observatório',exact:true}).click();
-              await page.locator('#topic-cube button').first().waitFor();
+              await page.locator('#topic-globe button').first().waitFor();
               assert.ok(await page.locator('header .rd-logo img').count());
               assert.ok(await page.locator('footer').count());
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
               assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
-              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.5/);
+              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.6/);
               assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).position),'relative');
-              const tags = page.locator('#topic-cube button');
+              const tags = page.locator('#topic-globe button');
               assert.equal(await tags.count(),19);
-              assert.equal(await page.getByRole('button',{name:'Esfera',exact:true}).count(),0);
-              const left = () => page.locator('.topic-cube').evaluate(el=>el.style.transform);
+              assert.equal(await page.locator('#topic-cube').count(),0);
+              assert.ok(await page.locator('#topic-globe canvas').evaluate(canvas=>{
+                const ctx=canvas.getContext('2d');
+                return ctx.getImageData(canvas.width/2,canvas.height/2,1,1).data[3]>0;
+              }));
+              const left = () => tags.first().evaluate(el=>el.style.transform);
               const initial = await left();
               await page.waitForTimeout(160);
               assert.notEqual(await left(),initial);
@@ -105,7 +109,7 @@ jobs:
               const stopped=await left();
               await page.waitForTimeout(160);
               assert.equal(await left(),stopped);
-              // A keyboard user can turn every occupied piece towards the viewer.
+              // A keyboard user can turn every thematic marker towards the viewer.
               for (const tag of await tags.all()) {
                 await tag.focus();
                 await tag.press('Enter');
@@ -118,12 +122,12 @@ jobs:
                 assert.equal(await tags.count(),count);
                 assert.equal(await page.locator('#category').innerText(),await section.locator('span').innerText());
               }
-              const stage = page.locator('#topic-cube');
+              const stage = page.locator('#topic-globe');
               await stage.scrollIntoViewIfNeeded();
               const pickVisible = () => stage.evaluate(el => {
-                for (const face of el.querySelectorAll('button .piece-face')) {
+                for (const face of el.querySelectorAll('button.globe-node')) {
                   const r=face.getBoundingClientRect(), x=r.x+r.width/2,y=r.y+r.height/2;
-                  if(document.elementFromPoint(x,y)===face && !face.parentElement.matches('[aria-pressed=true]')) return {x,y,name:face.textContent};
+                  if(document.elementFromPoint(x,y)===face && !face.matches('[aria-pressed=true]')) return {x,y,name:face.getAttribute('aria-label')};
                 }
               });
               const point = await pickVisible();
@@ -143,8 +147,8 @@ jobs:
               }
               if (mobile) {
                 const session = await page.context().newCDPSession(page);
-                await page.locator('#topic-cube').scrollIntoViewIfNeeded();
-                const b=await page.locator('#topic-cube').boundingBox();
+                await page.locator('#topic-globe').scrollIntoViewIfNeeded();
+                const b=await page.locator('#topic-globe').boundingBox();
                 const x=b.x+b.width/2,y=b.y+b.height/2;
                 const before=await left();
                 for(const [type,dx] of [['touchStart',0],['touchMove',35],['touchMove',70],['touchEnd',0]]) {
@@ -153,17 +157,17 @@ jobs:
                 assert.notEqual(await left(),before);
               }
               await page.locator('.obs-axis-nav a').first().click();
-              await page.waitForFunction(()=>document.querySelectorAll('#topic-cube button').length===19);
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-globe button').length===19);
               await page.goBack();
-              await page.waitForFunction(()=>document.querySelectorAll('#topic-cube button').length===7);
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-globe button').length===7);
               assert.equal(await tags.count(),7);
               await page.reload();
               await page.locator('.obs-axis-nav a[aria-current=page]').last().waitFor();
-              await page.waitForFunction(()=>document.querySelectorAll('#topic-cube button').length===7);
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-globe button').length===7);
               await page.goForward();
-              await page.waitForFunction(()=>document.querySelectorAll('#topic-cube button').length===19);
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-globe button').length===19);
               assert.equal(await tags.count(),19);
-              await page.screenshot({path:'evidencias/cubo-'+name+'.png'});
+              await page.screenshot({path:'evidencias/esfera-'+name+'.png'});
               await page.locator('summary').click();
               assert.match(await page.locator('#list tr').first().innerText(),/Inteligência Artificial/);
               await page.getByLabel('Ordenar por').selectOption('change');
@@ -173,7 +177,7 @@ jobs:
                 assert.equal(await page.locator('#theme').innerText(),await row.getByRole('button').innerText());
                 assert.deepEqual(await page.locator('.obs-panel dd').allInnerTexts(),await row.locator('td').allInnerTexts());
                 assert.ok((await page.locator('#theme + p').innerText()).length>20);
-                assert.equal(await page.locator('#topic-cube button[aria-pressed=true]').count(),1);
+                assert.equal(await page.locator('#topic-globe button[aria-pressed=true]').count(),1);
                 const related = page.locator('.obs-reading a');
                 if (await related.count()) {
                   const response = await page.request.get(new URL(await related.getAttribute('href'),page.url()).href);
