@@ -90,6 +90,8 @@ def collect(db, url, raw):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS rss_runs (
             id INTEGER PRIMARY KEY, url TEXT NOT NULL, collected_at TEXT NOT NULL, sha256 TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS rss_snapshots (
+            run_id INTEGER PRIMARY KEY REFERENCES rss_runs, payload BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS rss_records (
             id TEXT PRIMARY KEY, published TEXT, title TEXT NOT NULL, source TEXT, link TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS rss_seen (
@@ -102,6 +104,7 @@ def collect(db, url, raw):
     with db:
         run = db.execute("INSERT INTO rss_runs(url,collected_at,sha256) VALUES(?,?,?)",
                          (url, stamp, hashlib.sha256(raw).hexdigest())).lastrowid
+        db.execute("INSERT INTO rss_snapshots VALUES(?,?)", (run, raw))
         new = 0
         for row in records:
             added = db.execute("INSERT OR IGNORE INTO rss_records VALUES(?,?,?,?,?)", row).rowcount
