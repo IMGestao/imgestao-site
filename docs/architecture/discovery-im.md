@@ -70,7 +70,7 @@ O desenho lógico da próxima fase já pode usar a janela histórica, os três e
 
 ## Matriz de acompanhamento
 
-A evidência, as decisões e os impedimentos de F01 constam das seções anteriores. A revisão de Git que introduz este arquivo identifica o registro da fase. F02 possui desenho versionado. F03 possui modelo e ensaio de dados versionados. F04 possui conector Crossref, conector RSS e ensaio conjunto com duas execuções reais. F05 possui piloto Bronze–Silver executado. F06 a F11 permanecem pendentes. As entregas abaixo são previstas.
+A evidência, as decisões e os impedimentos de F01 constam das seções anteriores. A revisão de Git que introduz este arquivo identifica o registro da fase. F02 possui desenho versionado. F03 possui modelo e ensaio de dados versionados. F04 possui conector Crossref, conector RSS e ensaio conjunto com duas execuções reais. F05 possui piloto Bronze–Silver executado. F06 possui piloto de classificação executado; F07 a F11 permanecem pendentes. As entregas abaixo são previstas.
 
 | ID e objetivo | Estado | Dependências | Atividade planejada e próxima ação | Entregável e critério de aceite | Risco ou decisão pendente |
 |---|---|---|---|---|---|
@@ -79,7 +79,7 @@ A evidência, as decisões e os impedimentos de F01 constam das seções anterio
 | F03 Modelar dados | Em validação | F02 | [Modelo e contrato v1](../data-model/README.md) implementados e testados em SQLite com a base Crossref. Revisar o contrato antes de integrar coletores. | ERD, dicionário, schema e migrações que representem múltiplas fontes e instituições. | Perder linhagem |
 | F04 Padronizar conectores | Em validação | F02–03 | [Contrato comum, cadastros, testes e resultados do piloto](../integrations/lote-multifonte.md). Código RSS do IM Search conferido. Próxima atividade: ensaiar ETL com os dois lotes. | Execução conjunta confirmada, retomada e falhas isoladas testadas. | IDs institucionais externos pendentes da F07. |
 | F05 Implementar ETL | Em validação | F03–04 | [Piloto multifonte com reprocessamento e recuperação](../etl/piloto-fase-5.md). Histórico de 1.923 DOI e janela sobreposta de 104 DOI reconciliados. Próximo ensaio: classificação sobre a base Silver. | Pipeline e logs com deduplicação verificável e recuperação. | Datas parciais |
-| F06 Validar classificação | Não iniciada | F03, F05 | Confrontar regras piloto com revisão humana. | Taxonomia e métricas medidas sobre amostra rotulada. | Viés linguístico |
+| F06 Validar classificação | Em validação | F03, F05 | [Classificador bilíngue e amostra cega](../taxonomy/fase-6.md). Concluir revisão humana para medir precisão e revocação. | Taxonomia e métricas medidas sobre amostra rotulada. | Viés linguístico |
 | F07 Testar OpenAlex | Não iniciada | F04–06 | Resolver IDs das 12 instituições e usar janela Crossref confirmada. | Coleta real rastreável, comparação e consumo apurado. | Ambiguidade institucional |
 | F08 Derivar indicadores | Não iniciada | F05–07 | Definir denominadores, normalização e tratamento de períodos. | Séries reproduzíveis com evidência por publicação. | Dupla contagem |
 | F09 Integrar aplicações | Não iniciada | F08, D01 | Consumir mesma base no app e Observatório. | Filtros, referências e ordenação por data validados em regressão. | Regressão visual |
