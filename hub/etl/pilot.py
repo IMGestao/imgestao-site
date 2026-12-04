@@ -17,6 +17,8 @@ sys.path.insert(0, str(ROOT / "hub/connectors"))
 from google_news import parse_feed
 from crossref import CollectionError
 
+HISTORICAL_SHA = "e1d100e2e6187c32be1434a3359882b136e8cfc466a561b1408f3607c7be980f"
+
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
@@ -67,7 +69,7 @@ def label_id(db, table, name, known=None):
     return ident
 
 
-def save(db, row, observation):
+def save(db, row, observation, eligible=None, window_status=None):
     # A ordem de reprocessamento das edições não pode reverter a versão atual.
     stored = db.execute("SELECT updated_at FROM publications WHERE publication_id=?", (row[0],)).fetchone()
     if not stored or row[-1] > stored[0]:
@@ -77,9 +79,22 @@ def save(db, row, observation):
             title=excluded.title,publication_date=excluded.publication_date,publication_type=excluded.publication_type,
             language=excluded.language,source_id=excluded.source_id,publisher_id=excluded.publisher_id,
             cited_by_count=excluded.cited_by_count,canonical_url=excluded.canonical_url,updated_at=excluded.updated_at""", row)
-    db.execute("""INSERT INTO observations VALUES(?,?,?,?,?,?,NULL,NULL)
-                  ON CONFLICT(run_id,external_id) DO NOTHING""", observation)
+    db.execute("""INSERT INTO observations VALUES(?,?,?,?,?,?,?,?)
+                  ON CONFLICT(run_id,external_id) DO NOTHING""", (*observation, eligible, window_status))
     return not stored or row[-1] > stored[0]
+
+
+def replace_authors(db, pid, authors):
+    db.execute("DELETE FROM publication_authors WHERE publication_id=?", (pid,))
+    for pos, author in enumerate(authors, 1):
+        name = author.get("name") or " ".join(filter(None,[author.get("given"), author.get("family")]))
+        if not name:
+            continue
+        orcid = (author.get("ORCID") or "").rstrip("/").rsplit("/", 1)[-1] or None
+        aid = "orcid:"+orcid if orcid else "byline:"+stable(pid, pos, name)
+        db.execute("INSERT INTO authors VALUES(?,?,?) ON CONFLICT(id) DO NOTHING", (aid, name, orcid))
+        db.execute("""INSERT INTO publication_authors VALUES(?,?,?)
+                      ON CONFLICT(publication_id,author_id) DO NOTHING""", (pid, aid, pos))
 
 
 def load_crossref(db, origin):
@@ -108,16 +123,28 @@ def load_crossref(db, origin):
                             periodical, publisher, item.get("is-referenced-by-count"), "https://doi.org/"+doi, stamp),
                        (key, doi, pid, stamp, sha, "records/doi/"+doi))
         if changed:
-            db.execute("DELETE FROM publication_authors WHERE publication_id=?", (pid,))
-            for pos, author in enumerate(item.get("author", []), 1):
-                name = author.get("name") or " ".join(filter(None,[author.get("given"), author.get("family")]))
-                if not name:
-                    continue
-                orcid = (author.get("ORCID") or "").rstrip("/").rsplit("/", 1)[-1] or None
-                aid = "orcid:"+orcid if orcid else "byline:"+stable(pid, pos, name)
-                db.execute("INSERT INTO authors VALUES(?,?,?) ON CONFLICT(id) DO NOTHING", (aid, name, orcid))
-                db.execute("""INSERT INTO publication_authors VALUES(?,?,?)
-                              ON CONFLICT(publication_id,author_id) DO NOTHING""", (pid, aid, pos))
+            replace_authors(db, pid, item.get("author", []))
+    return len(rows)
+
+
+def load_history(db, path):
+    raw = path.read_bytes()
+    if digest(raw) != HISTORICAL_SHA:
+        raise ValueError("Arquivo diferente da exportação Crossref v0.3.2 inventariada")
+    rows = json.loads(raw.decode("utf-8-sig"))
+    run_id = "crossref:archive:" + HISTORICAL_SHA
+    stamps = [utc(r["DataColeta"]) for r in rows]
+    register_run(db, "crossref", run_id, stamps, ("2025-11-29", "2026-11-28"))
+    for index, (r, stamp) in enumerate(zip(rows, stamps)):
+        doi = r["DOI"].strip().lower()
+        pid = "doi:" + doi
+        row = (pid, doi, " ".join(r["Titulo"].split()), r["Data"], r["Tipo"],
+               r["Idioma"].strip().lower() or None, label_id(db, "sources", r["Periodico"], r["FonteID"]),
+               label_id(db, "publishers", r["Editor"]), r["Citacoes"], "https://doi.org/" + doi, stamp)
+        observation = (run_id, doi, pid, stamp, HISTORICAL_SHA, "/" + str(index))
+        if save(db, row, observation, r["ElegivelIndicador"], r["SituacaoData"]):
+            authors = [{"name": name.strip()} for name in r["Autores"].split(";") if name.strip()]
+            replace_authors(db, pid, authors)
     return len(rows)
 
 
@@ -154,7 +181,7 @@ def load_rss(db, origin, run):
     return len(rows)
 
 
-def pilot(crossref, rss, target, run=None):
+def pilot(crossref, rss, target, run=None, history=None):
     if target.resolve() in {crossref.resolve(), rss.resolve()}:
         raise ValueError("O destino deve ser distinto das origens")
     with bronze(crossref) as cr, bronze(rss) as news, closing(sqlite3.connect(target)) as db:
@@ -171,13 +198,14 @@ def pilot(crossref, rss, target, run=None):
             if not db.execute("SELECT 1 FROM im_topics LIMIT 1").fetchone():
                 raise ValueError("Taxonomia v1 ausente")
             before = db.execute("SELECT count(*) FROM publications").fetchone()[0]
+            historical_count = load_history(db, history) if history is not None else 0
             cr_count = load_crossref(db, cr)
             rss_count = load_rss(db, news, run)
             if db.execute("PRAGMA foreign_key_check").fetchone():
                 raise ValueError("Integridade relacional divergente")
             count = db.execute("SELECT count(*) FROM publications").fetchone()[0]
             observations = db.execute("SELECT count(*) FROM observations").fetchone()[0]
-        return dict(status="complete", crossref=cr_count, rss=rss_count, total=count,
+        return dict(status="complete", historical=historical_count, crossref=cr_count, rss=rss_count, total=count,
                     inserted=count-before, observations=observations)
 
 
@@ -186,10 +214,11 @@ if __name__ == "__main__":
     for name in ("crossref","rss","silver"):
         cli.add_argument("--"+name, required=True, type=Path)
     cli.add_argument("--rss-run", type=int)
+    cli.add_argument("--history", type=Path, help="Exportação v0.3.2 conferida da Crossref")
     args = cli.parse_args()
     os.umask(0o077)
     try:
-        print(json.dumps(pilot(args.crossref,args.rss,args.silver,args.rss_run)))
+        print(json.dumps(pilot(args.crossref,args.rss,args.silver,args.rss_run,args.history)))
     except (sqlite3.Error, OSError, ValueError, KeyError, IndexError, TypeError, ParseError, CollectionError) as exc:
         print(json.dumps(dict(status="failed", error=str(exc))))
         raise SystemExit(2)

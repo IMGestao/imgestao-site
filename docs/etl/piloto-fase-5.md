@@ -38,3 +38,21 @@ Os bancos temporários da execução anterior estavam indisponíveis. Repetiu-se
 SHA-256 agregado dos documentos e da proveniência neste ensaio: 847fe40e0cf126f576c306a9c149c6d8f966ea596902b8c9e0ad46a0ddafdde2. O hash inclui instantes reais de coleta; uma nova consulta às fontes constitui outra edição.
 
 F05 permanece em execução. A próxima ampliação é reconciliar a carga Silver com o histórico de 1.923 DOI e testar atualizações entre janelas sobrepostas, incluindo alterações de metadados e datas parciais. A recuperação acima valida a transação local; custódia durável e restauração remota da Bronze continuam pendentes em D03.
+
+## Ampliação ao histórico v0.3.2 em 04/12/2026
+
+A opção --history importa a exportação inventariada com SHA-256 e janela conhecidos. Ela verifica os bytes antes da leitura, mantém os marcadores originais de elegibilidade e situação temporal por observação e grava a posição no arquivo para auditoria. Nomes de autores do histórico são recuperados da lista textual e ficam vinculados à publicação. A política de atualização usa o instante de coleta. Uma versão mais recente pode corrigir título ou reduzir a precisão da data. Um mês permanece AAAA-MM. A trilha guarda a origem de cada versão.
+
+O ensaio combinou os 1.923 DOI de dez periódicos do histórico, uma nova coleta anual dos 104 registros de PUB-003 (três chamadas, mesma janela) e a edição RSS com 100 notícias. Os 104 DOI estavam presentes no histórico. O resultado foi de 2.023 publicações e 2.127 observações. No histórico, 1.095 datas tinham precisão mensal, 828 tinham dia, 1.790 registros eram elegíveis pelos critérios documentais e 58 tinham situação temporal incerta.
+
+Na interseção real, houve 12 diferenças no texto do título após uniformizar espaços, cinco diferenças na contagem de citações e zero diferenças de data. A comparação textual pode refletir formatação ou tratamento da exportação. Atribuir cada diferença a uma correção editorial exigiria revisão da fonte.
+
+O reprocessamento inseriu zero publicações. Inverter a ordem de entrada do histórico e da janela recente produziu o mesmo SHA-256 dos documentos exportados e observações: 6f588a701050d67121dbdd395024ba2a0f1cd5cbe94d15db083d205814d439df. Os documentos passaram no JSON Schema e nas verificações de ordenação, chaves estrangeiras e integridade SQLite. Um ensaio separado com título alterado e data mensal em cópia de teste confirmou que a edição mais recente prevalece mesmo após reaplicar a antiga. A cópia de teste não entra nas contagens acima.
+
+```sh
+python -B hub/connectors/crossref.py --source PUB-003 --start 2025-11-29 --end 2026-11-28 --rows 50 --max-calls 5 --database "$JANELA_CROSSREF"
+python -B hub/etl/pilot.py --history "$HISTORICO_JSON" --crossref "$JANELA_CROSSREF" --rss "$RSS_BRONZE" --silver "$SILVER"
+python -B hub/etl/check_history.py "$HISTORICO_JSON" "$JANELA_CROSSREF" "$RSS_BRONZE"
+```
+
+O ensaio cobre deduplicação determinística por identificador e atualização entre janelas. A equivalência entre publicações de provedores distintos sem chave comum e a restauração de cópias remotas seguem pendentes. A base Silver está disponível para o piloto de classificação temática da F06.
