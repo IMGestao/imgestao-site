@@ -75,7 +75,7 @@ A evidência, as decisões e os impedimentos de F01 constam das seções anterio
 | ID e objetivo | Estado | Dependências | Atividade planejada e próxima ação | Entregável e critério de aceite | Risco ou decisão pendente |
 |---|---|---|---|---|---|
 | F01 Inventariar | Em validação | Acesso a fontes | Inventário e conferência de arquivos realizados. Complementar app e Cloudflare. | Inventário, fluxos, riscos e reuso documentados. Validar abrangência com a IM. | D01–D03 |
-| F02 Definir arquitetura | Não iniciada | F01 | Comparar alternativas, custos e responsabilidades antes de selecionar serviços. | C4, ADRs, estimativa e migração que permitam reutilização em nuvem. | Duplicar recursos existentes |
+| F02 Definir arquitetura | Em validação | F01, D01 e D03 para migração | [Desenho, C4, ADRs, custos e migração elaborados](arquitetura-alvo-im.md). Validar custódia, app e orçamento antes da implantação. | C4, ADRs, estimativa e migração que permitam reutilização em nuvem. | Duplicar recursos existentes |
 | F03 Modelar dados | Não iniciada | F02 | Modelar vínculos, proveniência e versões por registro. | ERD, dicionário, schema e migrações que representem múltiplas fontes e instituições. | Perder linhagem |
 | F04 Padronizar conectores | Não iniciada | F02–03, D01 | Mapear contratos, credenciais, paginação e retentativas. | Contrato e registros parametrizáveis com falhas isoladas. | Consumo excessivo |
 | F05 Implementar ETL | Não iniciada | F03–04 | Ensaiar carga idempotente e reprocessamento da base identificada. | Pipeline e logs com deduplicação verificável e recuperação. | Datas parciais |
