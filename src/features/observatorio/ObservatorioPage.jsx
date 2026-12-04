@@ -7,11 +7,14 @@ import { getObservatorioSeo } from "../../shared/seo/seoConfig";
 import { publicacoes } from "../insights/data/publicacoes";
 import { axes, colors, topics } from "./topics";
 import { rotateGlobe } from "./rotateGlobe";
+import edition from "./pilot.json";
 import TopicGlobe from "./TopicGlobe";
 import "./observatorio.css";
 
 const format = value => value.toLocaleString("pt-BR");
 
+const dateLabel = iso => iso.split("-").reverse().join("/");
+const pilotCount = topic => edition.topics[topic.id].crossref + edition.topics[topic.id]["google-news"];
 const axisSlugs = ["estrategia-e-execucao", "governanca-e-gestao", "transformacao-organizacional-e-digital"];
 // O HTML pré-renderizado representa a visão geral, inclusive ao abrir um link de eixo.
 const subscribe = () => () => {};
@@ -22,6 +25,14 @@ export default function ObservatorioPage() {
   const [params] = useSearchParams();
   const hydrated = useSyncExternalStore(subscribe, clientReady, serverReady);
   const axis = hydrated ? axisSlugs.indexOf(params.get("eixo")) : -1;
+
+  const pilot = hydrated && params.get("dados") === "piloto";
+  function viewLink(isPilot, index) {
+    const query = new URLSearchParams();
+    if (isPilot) query.set("dados", "piloto");
+    if (index >= 0) query.set("eixo", axisSlugs[index]);
+    return "/observatorio/" + (query.size ? "?" + query : "");
+  }
 
   const [chosen, select] = useState(
     topics.find(t => t.name === "Inteligência Artificial")
@@ -46,7 +57,7 @@ export default function ObservatorioPage() {
   const selected = items.includes(chosen) ? chosen : items[0];
   const rows = [...items].sort(
     (a, b) =>
-      b[order] - a[order] ||
+      (pilot ? pilotCount(b) - pilotCount(a) : b[order] - a[order]) ||
       a.name.localeCompare(b.name, "pt-BR")
   );
 
@@ -111,7 +122,7 @@ export default function ObservatorioPage() {
                 </span>
               </nav>
               <p className="obs-version">
-                Beta 0.2.6 · Dados exclusivamente demonstrativos
+                {pilot ? "Piloto · Classificação automática" : "Beta 0.2.6 · Dados exclusivamente demonstrativos"}
               </p>
             </div>
             {/* 02. Titulo e controles */}
@@ -128,6 +139,15 @@ export default function ObservatorioPage() {
                 </button>
               </div>
             </div>
+            <nav className="obs-editions" aria-label="Base de dados">
+              <Link to={viewLink(true, axis)} aria-current={pilot ? "page" : undefined}>Dados do piloto</Link>
+              <Link to={viewLink(false, axis)} aria-current={!pilot ? "page" : undefined}>Demonstração</Link>
+            </nav>
+            {pilot && <p className="obs-edition-info">
+              {format(edition.sources.crossref)} artigos da Crossref ({dateLabel(edition.start)} a {dateLabel(edition.end)})
+              {" e "}{format(edition.sources["google-news"])} notícias do Google News coletadas em {dateLabel(edition.newsDate)}.
+              {" "}{format(edition.suggested)} publicações receberam sugestões de tema. Uma publicação pode aparecer em mais de um tema.
+            </p>}
             <nav className="obs-axis-nav" aria-label="Explorar por eixo estratégico">
               {["Todos os eixos", ...axes].map((label, position) => {
                 const index = position - 1;
@@ -135,7 +155,7 @@ export default function ObservatorioPage() {
                 return (
                   <Link
                     key={label}
-                    to={index < 0 ? "/observatorio/" : `/observatorio/?eixo=${axisSlugs[index]}`}
+                    to={viewLink(pilot,index)}
                     aria-current={axis === index ? "page" : undefined}
                     style={{ "--axis-color": colors[index] || "#edc98e" }}
                   >
@@ -183,16 +203,16 @@ export default function ObservatorioPage() {
                 <p>{selected.definition}</p>
                 <dl>
                   <div>
-                    <dt>Publicações em 30 dias</dt>
-                    <dd>{format(selected.count)}</dd>
+                    <dt>{pilot ? "Artigos da Crossref" : "Publicações em 30 dias"}</dt>
+                    <dd>{format(pilot ? edition.topics[selected.id].crossref : selected.count)}</dd>
                   </div>
                   <div>
-                    <dt>Variação mensal</dt>
-                    <dd>+{selected.change}%</dd>
+                    <dt>{pilot ? "Notícias do Google News" : "Variação mensal"}</dt>
+                    <dd>{pilot ? format(edition.topics[selected.id]["google-news"]) : `+${selected.change}%`}</dd>
                   </div>
                 </dl>
                 <small>
-                  Simulação · Contagem e variação ilustrativas.
+                  {pilot ? "Publicações com sugestão automática para este tema." : "Simulação · Contagem e variação ilustrativas."}
                 </small>
                 {article && (
                   <div className="obs-reading">
@@ -210,7 +230,7 @@ export default function ObservatorioPage() {
         <section className="rd-shell obs-comparison">
           <details>
             <summary>Comparar temas</summary>
-            <label>
+            {!pilot && <label>
               Ordenar por
               <select
                 value={order}
@@ -223,17 +243,17 @@ export default function ObservatorioPage() {
                   Crescimento
                 </option>
               </select>
-            </label>
+            </label>}
             <table>
               <caption>
-                Dados simulados · 30 dias ·{" "}
+                {pilot ? "Sugestões por fonte · " : "Dados simulados · 30 dias · "}
                 {axes[Number(axis)] || "Todos os eixos"}
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Tema</th>
-                  <th scope="col">Publicações</th>
-                  <th scope="col">Variação</th>
+                  <th scope="col">{pilot ? "Crossref" : "Publicações"}</th>
+                  <th scope="col">{pilot ? "Google News" : "Variação"}</th>
                 </tr>
               </thead>
               <tbody id="list">
@@ -248,8 +268,8 @@ export default function ObservatorioPage() {
                         {t.name}
                       </button>
                     </th>
-                    <td>{format(t.count)}</td>
-                    <td>+{t.change}%</td>
+                    <td>{format(pilot ? edition.topics[t.id].crossref : t.count)}</td>
+                    <td>{pilot ? format(edition.topics[t.id]["google-news"]) : `+${t.change}%`}</td>
                   </tr>
                 ))}
               </tbody>

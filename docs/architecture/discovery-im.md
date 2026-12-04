@@ -70,6 +70,8 @@ O desenho lógico da próxima fase já pode usar a janela histórica, os três e
 
 ## Matriz de acompanhamento
 
+A partir da F06, o [plano em três entregas](plano-de-entrega.md) orienta a execução. A matriz abaixo preserva o detalhamento e as dependências originais.
+
 A evidência, as decisões e os impedimentos de F01 constam das seções anteriores. A revisão de Git que introduz este arquivo identifica o registro da fase. F02 possui desenho versionado. F03 possui modelo e ensaio de dados versionados. F04 possui conector Crossref, conector RSS e ensaio conjunto com duas execuções reais. F05 possui piloto Bronze–Silver executado. F06 possui piloto de classificação executado; F07 a F11 permanecem pendentes. As entregas abaixo são previstas.
 
 | ID e objetivo | Estado | Dependências | Atividade planejada e próxima ação | Entregável e critério de aceite | Risco ou decisão pendente |

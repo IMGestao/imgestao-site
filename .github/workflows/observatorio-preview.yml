@@ -210,6 +210,21 @@ jobs:
                 const compact = await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth);
                 assert.ok(compact,'Refluxo equivalente a 200% em notebook');
               }
+              await page.getByRole('link',{name:'Dados do piloto',exact:true}).click();
+              await page.getByText('Piloto · Classificação automática',{exact:true}).waitFor();
+              assert.match(await page.locator('.obs-edition-info').innerText(),/410 publicações/);
+              const comparison = page.locator('.obs-comparison details');
+              if (!(await comparison.evaluate(el => el.open))) await comparison.locator('summary').click();
+              assert.equal(await page.locator('#list tr').count(),19);
+              for (const row of await page.locator('#list tr').all()) {
+                await row.getByRole('button').click();
+                assert.deepEqual(await page.locator('.obs-panel dd').allInnerTexts(),await row.locator('td').allInnerTexts());
+              }
+              await page.locator('.obs-axis-nav a').nth(1).click();
+              assert.ok(new URL(page.url()).searchParams.has('dados'));
+              assert.equal(await page.locator('#list tr').count(),6);
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              assert.deepEqual(errors,[]);
               console.log(name+' aprovado');
               await page.close();
             }

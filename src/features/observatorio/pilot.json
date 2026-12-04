@@ -1,0 +1,89 @@
+{
+  "version": "im-f06-v1",
+  "sources": {
+    "crossref": 1923,
+    "google-news": 100
+  },
+  "suggested": 410,
+  "start": "2025-11-29",
+  "end": "2026-11-28",
+  "newsDate": "2026-12-04",
+  "topics": {
+    "TOP-001": {
+      "crossref": 117,
+      "google-news": 0
+    },
+    "TOP-002": {
+      "crossref": 0,
+      "google-news": 0
+    },
+    "TOP-003": {
+      "crossref": 5,
+      "google-news": 0
+    },
+    "TOP-004": {
+      "crossref": 5,
+      "google-news": 0
+    },
+    "TOP-005": {
+      "crossref": 0,
+      "google-news": 0
+    },
+    "TOP-006": {
+      "crossref": 0,
+      "google-news": 0
+    },
+    "TOP-007": {
+      "crossref": 8,
+      "google-news": 5
+    },
+    "TOP-008": {
+      "crossref": 3,
+      "google-news": 4
+    },
+    "TOP-009": {
+      "crossref": 4,
+      "google-news": 1
+    },
+    "TOP-010": {
+      "crossref": 16,
+      "google-news": 2
+    },
+    "TOP-011": {
+      "crossref": 1,
+      "google-news": 0
+    },
+    "TOP-012": {
+      "crossref": 10,
+      "google-news": 5
+    },
+    "TOP-013": {
+      "crossref": 129,
+      "google-news": 6
+    },
+    "TOP-014": {
+      "crossref": 12,
+      "google-news": 0
+    },
+    "TOP-015": {
+      "crossref": 4,
+      "google-news": 1
+    },
+    "TOP-016": {
+      "crossref": 7,
+      "google-news": 0
+    },
+    "TOP-017": {
+      "crossref": 119,
+      "google-news": 5
+    },
+    "TOP-018": {
+      "crossref": 4,
+      "google-news": 0
+    },
+    "TOP-019": {
+      "crossref": 0,
+      "google-news": 0
+    }
+  }
+}

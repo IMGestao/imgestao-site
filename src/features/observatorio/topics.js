@@ -2,6 +2,7 @@ export const axes = ["Estratégia e execução", "Governança e gestão", "Trans
 export const colors = ["#91c7fa", "#78d9c3", "#cab4f7"];
 export const topics = [
   {
+    "id": "TOP-001",
     "name": "Estratégia Empresarial",
     "axis": 0,
     "count": 1017,
@@ -10,6 +11,7 @@ export const topics = [
     "slug": "planejamento-estrategico-empresas"
   },
   {
+    "id": "TOP-002",
     "name": "Planejamento Estratégico",
     "axis": 0,
     "count": 868,
@@ -18,6 +20,7 @@ export const topics = [
     "slug": "planejamento-estrategico-empresas"
   },
   {
+    "id": "TOP-003",
     "name": "Eficiência Operacional",
     "axis": 0,
     "count": 794,
@@ -26,6 +29,7 @@ export const topics = [
     "slug": "eficiencia-operacional"
   },
   {
+    "id": "TOP-004",
     "name": "Produtividade",
     "axis": 0,
     "count": 682,
@@ -34,6 +38,7 @@ export const topics = [
     "slug": "produtividade-modelos-trabalho"
   },
   {
+    "id": "TOP-005",
     "name": "Execução Estratégica",
     "axis": 0,
     "count": 680,
@@ -42,6 +47,7 @@ export const topics = [
     "slug": "planejamento-estrategico-empresas"
   },
   {
+    "id": "TOP-006",
     "name": "Gestão de Portfólio",
     "axis": 0,
     "count": 521,
@@ -50,6 +56,7 @@ export const topics = [
     "slug": "orcamento-priorizacao-investimentos"
   },
   {
+    "id": "TOP-007",
     "name": "Governança Corporativa",
     "axis": 1,
     "count": 967,
@@ -58,6 +65,7 @@ export const topics = [
     "slug": "governanca-corporativa-na-pratica"
   },
   {
+    "id": "TOP-008",
     "name": "Governança de Dados",
     "axis": 1,
     "count": 856,
@@ -66,6 +74,7 @@ export const topics = [
     "slug": "governanca-dados-ia"
   },
   {
+    "id": "TOP-009",
     "name": "Gestão de Riscos",
     "axis": 1,
     "count": 806,
@@ -74,6 +83,7 @@ export const topics = [
     "slug": "riscos-resiliencia-empresarial"
   },
   {
+    "id": "TOP-010",
     "name": "Liderança",
     "axis": 1,
     "count": 769,
@@ -82,6 +92,7 @@ export const topics = [
     "slug": "lideranca-incerteza"
   },
   {
+    "id": "TOP-011",
     "name": "Gestão de Processos",
     "axis": 1,
     "count": 744,
@@ -90,6 +101,7 @@ export const topics = [
     "slug": "automacao-redesenho-processos"
   },
   {
+    "id": "TOP-012",
     "name": "Compliance",
     "axis": 1,
     "count": 570,
@@ -98,6 +110,7 @@ export const topics = [
     "slug": "governanca-corporativa-na-pratica"
   },
   {
+    "id": "TOP-013",
     "name": "Inteligência Artificial",
     "axis": 2,
     "count": 1240,
@@ -106,6 +119,7 @@ export const topics = [
     "slug": "ia-competencias-profissionais"
   },
   {
+    "id": "TOP-014",
     "name": "Transformação Digital",
     "axis": 2,
     "count": 1141,
@@ -114,6 +128,7 @@ export const topics = [
     "slug": "transformacao-digital-origem-e-significado"
   },
   {
+    "id": "TOP-015",
     "name": "Agentic AI",
     "axis": 2,
     "count": 930,
@@ -122,6 +137,7 @@ export const topics = [
     "slug": null
   },
   {
+    "id": "TOP-016",
     "name": "Automação",
     "axis": 2,
     "count": 840,
@@ -130,6 +146,7 @@ export const topics = [
     "slug": "automacao-redesenho-processos"
   },
   {
+    "id": "TOP-017",
     "name": "Inovação",
     "axis": 2,
     "count": 719,
@@ -138,6 +155,7 @@ export const topics = [
     "slug": "transformacao-digital-origem-e-significado"
   },
   {
+    "id": "TOP-018",
     "name": "Gestão da Mudança",
     "axis": 2,
     "count": 620,
@@ -146,6 +164,7 @@ export const topics = [
     "slug": "cultura-gestao-mudanca"
   },
   {
+    "id": "TOP-019",
     "name": "Process Mining",
     "axis": 2,
     "count": 490,

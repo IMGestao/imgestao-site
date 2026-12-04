@@ -561,3 +561,8 @@
 .globe-hex svg {position:relative;width:48%;height:48%;}
 .globe-node[aria-pressed=true] .globe-hex::before, .globe-node:hover .globe-hex::before {background:#325478;inset:2px;}
 .globe-caption {margin:0;text-align:center;padding:0 1rem .85rem;font-weight:600;}
+
+.obs-editions { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-block: 1rem; }
+.obs-editions a { color: #c4d9eb; padding-block: .45rem; }
+.obs-editions a[aria-current="page"] { color: white; font-weight: 700; text-decoration: underline; text-underline-offset: .35rem; }
+.obs-edition-info { color: #d3e0ec; max-width: 78ch; line-height: 1.55; margin-bottom: 1.25rem; }
