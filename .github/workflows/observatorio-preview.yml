@@ -1,0 +1,238 @@
+name: Homologação do Observatório IM
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/prerender-dist.mjs'
+      - 'public/observatorio/**'
+      - '.github/workflows/observatorio-preview.yml'
+permissions:
+  issues: read
+  pull-requests: read
+jobs:
+  navegador:
+    if: github.head_ref == 'feature/observatorio-im-beta-01' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Localizar o Preview do commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          for attempt in {1..40}; do
+            preview=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" | jq -r --arg sha "${HEAD_SHA:0:7}" '.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body | select(contains($sha) and contains("Deploy successful"))' | grep -Eo 'https://[0-9a-f]{8}\.imgestao-site\.pages\.dev' | head -1 || true)
+            if [[ -n "$preview" ]]; then
+              echo "PREVIEW=$preview" >> "$GITHUB_ENV"
+              echo "$preview/observatorio/"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Validar HTTP, conteúdo e páginas institucionais
+        run: |
+          for path in / /sobre-a-im /insights /observatorio/; do
+            curl --silent --show-error --fail --location --max-redirs 3 --output /tmp/page --write-out "%{response_code} $path\n" "$PREVIEW$path"
+            case "$path" in
+              /observatorio/) grep -q 'id="topic-globe"' /tmp/page ;;
+              *) grep -q 'IM Estratégia e Gestão' /tmp/page ;;
+            esac
+          done
+      - name: Preparar testes de Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/observatorio-qa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+      - name: Testar a interface publicada e registrar capturas
+        run: |
+          cd "$RUNNER_TEMP/observatorio-qa"
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          import {mkdirSync} from 'node:fs';
+          const browser = await chromium.launch({channel:'chrome'});
+          mkdirSync('evidencias');
+          try {
+            const sizingPage = await browser.newPage();
+            for (const width of [390, 820, 1440]) {
+              await sizingPage.setViewportSize({width, height:900});
+              let reference;
+              for (const route of ['/', '/insights', '/sobre-a-im', '/glossario', '/temas/estrategia-empresarial', '/insights/planejamento-estrategico-empresas', '/observatorio/']) {
+                const response = await sizingPage.goto(process.env.PREVIEW + route);
+                assert.equal(response.status(), 200);
+                await sizingPage.evaluate(() => document.fonts.ready);
+                const sizes = await sizingPage.locator('header.rd-header').evaluate(header => {
+                  const height = selector => header.querySelector(selector).getBoundingClientRect().height;
+                  return {
+                    barra: header.getBoundingClientRect().height,
+                    logo: height('.rd-logo'),
+                    marca: height('.rd-brand-positioning'),
+                    navegacao: height('.rd-nav'),
+                    menu: height('.rd-menu-toggle')
+                  };
+                });
+                if (route === '/') reference = sizes;
+                assert.deepEqual(sizes, reference, route + ' em ' + width + 'px');
+              }
+              console.log('Cabeçalho padronizado em ' + width + 'px: ' + JSON.stringify(reference));
+            }
+            await sizingPage.close();
+            for (const mobile of [false,true]) {
+              const name = mobile ? 'mobile' : 'desktop';
+              const page = await browser.newPage({viewport: mobile ? {width:390,height:844} : {width:1440,height:900},hasTouch:mobile,isMobile:mobile});
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              page.on('console', m => {if (m.type()==='error') errors.push(m.text())});
+              page.on('response', r => {if(r.status()>=400) errors.push(r.status()+' '+r.url())});
+              await page.goto(process.env.PREVIEW+'/');
+              await page.screenshot({path:'evidencias/home-'+name+'.png',fullPage:true});
+              await page.getByRole('link',{name:'Explorar o Observatório',exact:true}).click();
+              await page.locator('#topic-globe button').first().waitFor();
+              assert.ok(await page.locator('header .rd-logo img').count());
+              assert.ok(await page.locator('footer').count());
+              assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
+              assert.match(await page.locator('main').innerText(),/Dados exclusivamente demonstrativos/);
+              assert.match(await page.locator('.obs-version').innerText(),/Beta 0\.2\.6/);
+              assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).position),'relative');
+              const tags = page.locator('#topic-globe button');
+              assert.equal(await tags.count(),19);
+              assert.equal(await page.locator('#topic-cube').count(),0);
+              assert.ok(await page.locator('#topic-globe canvas').evaluate(canvas=>{
+                const ctx=canvas.getContext('2d');
+                return ctx.getImageData(canvas.width/2,canvas.height/2,1,1).data[3]>0;
+              }));
+              const left = () => tags.first().evaluate(el=>el.style.transform);
+              const initial = await left();
+              await page.waitForTimeout(160);
+              assert.notEqual(await left(),initial);
+              await page.getByRole('button',{name:'Pausar rotação'}).click();
+              const stopped=await left();
+              await page.waitForTimeout(160);
+              assert.equal(await left(),stopped);
+              // A keyboard user can turn every thematic marker towards the viewer.
+              for (const tag of await tags.all()) {
+                await tag.focus();
+                await tag.press('Enter');
+                assert.equal(await page.locator('#theme').innerText(),await tag.getAttribute('aria-label'));
+              }
+              for (const [index,count] of [[0,6],[1,6],[2,7]]) {
+                const section = page.locator('.obs-axis-nav a').nth(index+1);
+                await section.click();
+                await page.locator('.obs-axis-nav a[aria-current=page]').filter({hasText:await section.locator('span').innerText()}).waitFor();
+                assert.equal(await tags.count(),count);
+                assert.equal(await page.locator('#category').innerText(),await section.locator('span').innerText());
+              }
+              const stage = page.locator('#topic-globe');
+              await stage.scrollIntoViewIfNeeded();
+              const pickVisible = () => stage.evaluate(el => {
+                for (const face of el.querySelectorAll('button.globe-node')) {
+                  const r=face.getBoundingClientRect(), x=r.x+r.width/2,y=r.y+r.height/2;
+                  if(document.elementFromPoint(x,y)===face && !face.matches('[aria-pressed=true]')) return {x,y,name:face.getAttribute('aria-label')};
+                }
+              });
+              const point = await pickVisible();
+              assert.ok(point,'Peça visível e selecionável');
+              if (mobile) await page.touchscreen.tap(point.x,point.y);
+              else await page.mouse.click(point.x,point.y);
+              assert.equal(await page.locator('#theme').innerText(),point.name);
+              if (!mobile) {
+                const before = await left();
+                await page.mouse.move(point.x,point.y);
+                await page.mouse.down();
+                await page.mouse.move(point.x+65,point.y+25,{steps:8});
+                await page.mouse.up();
+                assert.notEqual(await left(),before);
+                assert.equal(await page.locator('#theme').innerText(),point.name);
+                assert.equal(await page.evaluate(()=>getSelection().toString()),'');
+              }
+              if (mobile) {
+                const session = await page.context().newCDPSession(page);
+                await page.locator('#topic-globe').scrollIntoViewIfNeeded();
+                const b=await page.locator('#topic-globe').boundingBox();
+                const x=b.x+b.width/2,y=b.y+b.height/2;
+                const before=await left();
+                for(const [type,dx] of [['touchStart',0],['touchMove',35],['touchMove',70],['touchEnd',0]]) {
+                  await session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx,y}]});
+                }
+                assert.notEqual(await left(),before);
+              }
+              await page.locator('.obs-axis-nav a').first().click();
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-globe button').length===19);
+              await page.goBack();
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-globe button').length===7);
+              assert.equal(await tags.count(),7);
+              await page.reload();
+              await page.locator('.obs-axis-nav a[aria-current=page]').last().waitFor();
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-globe button').length===7);
+              await page.goForward();
+              await page.waitForFunction(()=>document.querySelectorAll('#topic-globe button').length===19);
+              assert.equal(await tags.count(),19);
+              await page.screenshot({path:'evidencias/esfera-'+name+'.png'});
+              await page.locator('summary').click();
+              assert.match(await page.locator('#list tr').first().innerText(),/Inteligência Artificial/);
+              await page.getByLabel('Ordenar por').selectOption('change');
+              assert.match(await page.locator('#list tr').first().innerText(),/Agentic AI/);
+              for(const row of await page.locator('#list tr').all()){
+                await row.getByRole('button').click();
+                assert.equal(await page.locator('#theme').innerText(),await row.getByRole('button').innerText());
+                assert.deepEqual(await page.locator('.obs-panel dd').allInnerTexts(),await row.locator('td').allInnerTexts());
+                assert.ok((await page.locator('#theme + p').innerText()).length>20);
+                assert.equal(await page.locator('#topic-globe button[aria-pressed=true]').count(),1);
+                const related = page.locator('.obs-reading a');
+                if (await related.count()) {
+                  const response = await page.request.get(new URL(await related.getAttribute('href'),page.url()).href);
+                  assert.equal(response.status(),200);
+                }
+              }
+              const topic=page.locator('#list button').last();
+              await topic.focus();
+              await page.keyboard.press('Enter');
+              assert.equal(await page.locator('#theme').innerText(),await topic.innerText());
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              await page.emulateMedia({reducedMotion:'reduce'});
+              await page.reload();
+              await page.getByRole('button',{name:'Iniciar rotação'}).waitFor();
+              await page.screenshot({path:'evidencias/'+name+'.png',fullPage:true});
+              assert.deepEqual(errors,[]);
+              if (mobile) {
+                await page.getByRole('link',{name:'Ver detalhes'}).click();
+                await page.waitForURL('**/#tema-detalhes');
+              }
+              await page.locator('.obs-reading a').click();
+              await page.waitForURL('**/insights/*');
+              await page.locator('footer').getByRole('link',{name:'Insights',exact:true}).click();
+              await page.getByRole('link',{name:'Explorar temas no Observatório'}).click();
+              await page.getByRole('heading',{level:1,name:'Observatório IM',exact:true}).waitFor();
+              assert.deepEqual(errors,[]);
+              if (!mobile) {
+                await page.setViewportSize({width:720,height:450});
+                await page.locator('summary').click();
+                const compact = await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth);
+                assert.ok(compact,'Refluxo equivalente a 200% em notebook');
+              }
+              await page.getByRole('link',{name:'Dados do piloto',exact:true}).click();
+              await page.getByText('Piloto · Classificação automática',{exact:true}).waitFor();
+              assert.match(await page.locator('.obs-edition-info').innerText(),/410 publicações/);
+              const comparison = page.locator('.obs-comparison details');
+              if (!(await comparison.evaluate(el => el.open))) await comparison.locator('summary').click();
+              assert.equal(await page.locator('#list tr').count(),19);
+              for (const row of await page.locator('#list tr').all()) {
+                await row.getByRole('button').click();
+                assert.deepEqual(await page.locator('.obs-panel dd').allInnerTexts(),await row.locator('td').allInnerTexts());
+              }
+              await page.locator('.obs-axis-nav a').nth(1).click();
+              assert.ok(new URL(page.url()).searchParams.has('dados'));
+              assert.equal(await page.locator('#list tr').count(),6);
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              assert.deepEqual(errors,[]);
+              console.log(name+' aprovado');
+              await page.close();
+            }
+          } finally { await browser.close(); }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observatorio-preview
+          path: ${{ runner.temp }}/observatorio-qa/evidencias/*.png
+          retention-days: 7
