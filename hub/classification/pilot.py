@@ -41,7 +41,7 @@ def database(path):
     return closing(db)
 
 
-def rules(db):
+def rules(db, experimental=False):
     poc = json.loads((HERE / "poc04.json").read_text())
     terms = json.loads((HERE / "terms-pt.json").read_text())
     labels = dict((i,(t,a)) for i,t,a in db.execute(
@@ -55,6 +55,10 @@ def rules(db):
         patterns[topic] = re.compile(row["regex"] + r"|\b(?:" + pt + r")\b", re.I)
     if set(patterns) != set(labels) or len(labels) != 19 or set(terms) != set(labels):
         raise ValueError("Conjunto de temas divergente")
+    if experimental:
+        supplements = json.loads((HERE / "experimental-v2.json").read_text())
+        for topic, expression in supplements.items():
+            patterns[topic] = re.compile(patterns[topic].pattern + "|" + expression, re.I)
     return patterns, re.compile(poc["revisao_documental_regex"],re.I)
 
 
@@ -100,8 +104,9 @@ def safe_text(value):
     return "'" + value if value.lstrip().startswith(("=","+","-","@")) else value
 
 
-def classify(db, bronze, out, size):
-    patterns, documentary = rules(db)
+def classify(db, bronze, out, size, experimental=False):
+    version = "im-f06-v2-experimental" if experimental else VERSION
+    patterns, documentary = rules(db, experimental)
     extra = supplements(db, bronze)
     groups = defaultdict(list)
     counts = defaultdict(Counter)
@@ -123,7 +128,7 @@ def classify(db, bronze, out, size):
             quality["resumos_disponiveis"] += bool(abstract)
             quality["palavras_chave_disponiveis"] += bool(keywords)
             quality["somente_resumo"] += bool(topics) and all(set(v)=={"resumo"} for v in topics.values())
-            record = dict(id=pid, fonte=provider, estado=status, evidencias=topics, versao=VERSION)
+            record = dict(id=pid, fonte=provider, estado=status, evidencias=topics, versao=version)
             file.write(json.dumps(record,ensure_ascii=False,sort_keys=True)+"\n")
             groups[provider,status].append((pid,provider,safe_text(title),safe_text(url or ""),"",""))
     chosen = []
@@ -133,7 +138,7 @@ def classify(db, bronze, out, size):
         writer = csv.writer(file,delimiter=";")
         writer.writerow(FIELDS)
         writer.writerows(sorted(chosen,key=lambda row: rank("review:"+row[0])))
-    report = dict(versao=VERSION, fontes=counts, qualidade=quality, amostra=len(chosen),
+    report = dict(versao=version, fontes=counts, qualidade=quality, amostra=len(chosen),
                   temas={t:topics_count[t] for t in sorted(patterns)})
     (out / "resumo.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
     return report
@@ -148,6 +153,7 @@ def main():
     cli.add_argument("--silver",required=True,type=Path)
     cli.add_argument("--crossref-bronze",type=Path)
     cli.add_argument("--output",required=True,type=Path)
+    cli.add_argument("--experimental", action="store_true", help="Testar vocabulário v2 em edição separada")
     cli.add_argument("--per-group",default=8,type=int)
     args = cli.parse_args()
     if args.per_group < 1 or args.output.exists():
@@ -156,7 +162,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp, database(args.silver) as db:
         folder = Path(tmp)/"edicao"
         folder.mkdir()
-        report = classify(db,args.crossref_bronze,folder,args.per_group)
+        report = classify(db,args.crossref_bronze,folder,args.per_group,args.experimental)
         folder.rename(args.output)
     print(json.dumps(report,ensure_ascii=False))
 

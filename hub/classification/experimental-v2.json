@@ -1,0 +1,5 @@
+{
+  "TOP-006": "\\b(?:new product development portfolios?|portf[oó]lio de projetos|portfolios? of (?:innovation initiatives|development projects))\\b",
+  "TOP-007": "\\b(?:governança de estatais|governança consultiva|governança climática corporativa)\\b",
+  "TOP-013": "\\b(?-i:IA)\\b"
+}

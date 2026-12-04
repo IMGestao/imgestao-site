@@ -50,3 +50,19 @@ A amostra contém até oito itens por combinação de fonte e estado automático
 | TOP-017 | Inovação | Transformação organizacional e digital |
 | TOP-018 | Gestão da Mudança | Transformação organizacional e digital |
 | TOP-019 | Process Mining | Transformação organizacional e digital |
+
+## Comparação de vocabulário antes da revisão humana
+
+Em 04/12/2026, os 48 campos de revisão da amostra original estavam em branco. Foi realizado um experimento offline sobre as mesmas 2.023 publicações. A opção --experimental, adicionada ao comando acima com nova pasta de saída, acrescenta expressões para governança corporativa, portfólio de iniciativas e a sigla IA em maiúsculas. A correspondência distingue a sigla do verbo “ia”. O vocabulário de portfólio delimita o contexto de projetos e desenvolvimento de produtos. O perfil padrão reproduziu os três arquivos originais byte a byte.
+
+| Verificação | v1 | v2 experimental |
+|---|---:|---:|
+| Publicações com sugestão | 410 | 418 |
+| Crossref com sugestão | 385 | 385 |
+| RSS com sugestão | 25 | 33 |
+| Publicações multitemáticas | 53 | 54 |
+| Temas com pelo menos uma sugestão | 15 | 16 |
+
+Dez publicações tiveram mudança no conjunto de temas. Oito receberam a primeira sugestão. Os acréscimos foram seis associações a Inteligência Artificial, três a Governança Corporativa e uma a Gestão de Portfólio. Os ensaios cobriram também o verbo “ia”, portfólios financeiros e a ocorrência genérica de “governança”. Os seis testes do classificador e os 13 dos conectores passaram.
+
+**Limite de interpretação.** Quatro dos dez registros alterados pertencem à amostra inicial, cujos títulos orientaram a investigação. A revisão original ainda pode estimar a qualidade da v1. Para decidir sobre a v2, usar também uma amostra independente dos casos usados para ajustar o vocabulário. Ganhos de cobertura não medem precisão. Os 58 registros históricos de limite temporal incerto merecem revisão separada de elegibilidade para indicadores e de pertinência temática. Os critérios de inclusão temporal não determinam o assunto de uma publicação.
