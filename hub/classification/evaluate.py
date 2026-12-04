@@ -17,6 +17,16 @@ def evaluate(folder, reviewed):
         row = json.loads(line)
         if row["id"] in expected:
             predictions[row["id"]] = row
+    if set(predictions) != expected:
+        raise ValueError("Edição sem todas as predições")
+    labels = read_labels(reviewed, expected, summary["temas"])
+    strata = Counter((r["fonte"],r["estado"]) for r in predictions.values())
+    weights = {pid: summary["fontes"][r["fonte"]][r["estado"]] / strata[r["fonte"],r["estado"]]
+               for pid,r in predictions.items()}
+    return metrics(labels, {pid:r["evidencias"] for pid,r in predictions.items()}, weights)
+
+
+def read_labels(reviewed, expected, topics):
     with reviewed.open(encoding="utf-8-sig",newline="") as f:
         reader = csv.DictReader(f,delimiter=";")
         if reader.fieldnames != FIELDS:
@@ -26,19 +36,21 @@ def evaluate(folder, reviewed):
             pid = row["publication_id"]
             if pid in labels or pid not in expected:
                 raise ValueError("Amostra incorreta ou duplicada")
-            value = row["temas_revisados"].strip().upper()
+            value = (row["temas_revisados"] or "").strip().upper()
             assigned = set() if value == "SEM_TEMA" else {t.strip() for t in value.split(",")}
-            if not assigned.issubset(summary["temas"]):
+            if not assigned.issubset(topics):
                 raise ValueError("Concluir a revisão com IDs válidos ou SEM_TEMA")
             labels[pid] = assigned
-    if set(labels) != expected or set(predictions) != expected or not labels:
+    if set(labels) != expected or not labels:
         raise ValueError("Amostra incompleta")
-    strata = Counter((r["fonte"],r["estado"]) for r in predictions.values())
+    return labels
+
+
+def metrics(labels, predictions, weights):
     tp = fp = fn = 0.0
     for pid, reference in labels.items():
-        r = predictions[pid]
-        predicted = set(r["evidencias"])
-        weight = summary["fontes"][r["fonte"]][r["estado"]] / strata[r["fonte"],r["estado"]]
+        predicted = set(predictions[pid])
+        weight = weights[pid]
         tp += weight * len(predicted & reference)
         fp += weight * len(predicted - reference)
         fn += weight * len(reference - predicted)

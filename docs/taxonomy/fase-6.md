@@ -66,3 +66,20 @@ Em 04/12/2026, os 48 campos de revisão da amostra original estavam em branco. F
 Dez publicações tiveram mudança no conjunto de temas. Oito receberam a primeira sugestão. Os acréscimos foram seis associações a Inteligência Artificial, três a Governança Corporativa e uma a Gestão de Portfólio. Os ensaios cobriram também o verbo “ia”, portfólios financeiros e a ocorrência genérica de “governança”. Os seis testes do classificador e os 13 dos conectores passaram.
 
 **Limite de interpretação.** Quatro dos dez registros alterados pertencem à amostra inicial, cujos títulos orientaram a investigação. A revisão original ainda pode estimar a qualidade da v1. Para decidir sobre a v2, usar também uma amostra independente dos casos usados para ajustar o vocabulário. Ganhos de cobertura não medem precisão. Os 58 registros históricos de limite temporal incerto merecem revisão separada de elegibilidade para indicadores e de pertinência temática. Os critérios de inclusão temporal não determinam o assunto de uma publicação.
+
+## Ensaio pareado com lote separado, 04/12/2026
+
+As duas versões da revisão e980373 foram aplicadas sem ajustes a uma coleta distinta. Crossref PUB-003 retornou 57 artigos na janela inclusiva de 01/07/2025 a 28/11/2025, imediatamente anterior à janela de desenvolvimento. A edição brasileira do Google News RSS retornou 100 itens para a consulta “gestão empresarial”. Cada provedor usou uma chamada. A escolha de outro termo e de um único periódico limita a generalização dos resultados.
+
+O ensaio excluiu seis registros que coincidiam por ID ou título normalizado com a base anterior e uma repetição de título no lote novo. O critério de título usa Unicode NFKC, caixa e pontuação normalizadas; é uma proteção conservadora da amostragem e não altera o cadastro de publicações. Restaram 150 registros (51 artigos e 99 notícias). As v1 e v2 sugeriram temas para 53 e 56 publicações respectivamente. Os três conjuntos de temas divergentes vieram do RSS. Precisão e revocação dependem dos rótulos humanos.
+
+Foram selecionados até quatro itens por estrato (fonte e concordância). Nos dois provedores o ensaio inclui concordância com sugestão e concordância sem sugestão. Todos os três casos de divergência foram incluídos. A planilha de 19 casos omite o estrato, as sugestões e os pesos. Para comparar as versões, uma única revisão alimenta ambas. O avaliador pondera pela proporção do estrato na população deduplicada deste ensaio. As métricas micro são exploratórias e não medem precisão de cada tema. A v1 mantém a avaliação separada com os 48 itens da edição anterior.
+
+Após coletar as fontes, preparar a Silver via pilot.py e gerar as duas edições de classificação conforme as instruções acima. Preparar a amostra cega e, depois da revisão humana, avaliar:
+
+```sh
+python -B hub/classification/paired.py prepare --previous "$SILVER_DESENVOLVIMENTO" --silver "$SILVER_NOVA" --v1 "$EDICAO_V1" --v2 "$EDICAO_V2" --output "$PASTA_PAREADA"
+python -B hub/classification/paired.py score "$PASTA_PAREADA/manifest.json" "$CSV_REVISADO"
+```
+
+O manifesto privado guarda as duas previsões por ID e os pesos. Apenas revisao.csv é entregue ao avaliador humano. Duas preparações produziram arquivos idênticos. Os testes controlados cobrem ponderação pareada, rótulos em branco e normalização de títulos. O próximo passo é completar a revisão cega antes de promover um vocabulário.
