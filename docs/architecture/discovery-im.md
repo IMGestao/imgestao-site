@@ -70,14 +70,14 @@ O desenho lógico da próxima fase já pode usar a janela histórica, os três e
 
 ## Matriz de acompanhamento
 
-A evidência, as decisões e os impedimentos de F01 constam das seções anteriores. A revisão de Git que introduz este arquivo identifica o registro da fase. F02 possui desenho versionado. F03 possui modelo e ensaio de dados versionados. As execuções de F04 a F11 permanecem pendentes. As entregas abaixo são previstas.
+A evidência, as decisões e os impedimentos de F01 constam das seções anteriores. A revisão de Git que introduz este arquivo identifica o registro da fase. F02 possui desenho versionado. F03 possui modelo e ensaio de dados versionados. F04 tem implementação e testes para Crossref. As execuções de F05 a F11 permanecem pendentes. As entregas abaixo são previstas.
 
 | ID e objetivo | Estado | Dependências | Atividade planejada e próxima ação | Entregável e critério de aceite | Risco ou decisão pendente |
 |---|---|---|---|---|---|
 | F01 Inventariar | Em validação | Acesso a fontes | Inventário e conferência de arquivos realizados. Complementar app e Cloudflare. | Inventário, fluxos, riscos e reuso documentados. Validar abrangência com a IM. | D01–D03 |
 | F02 Definir arquitetura | Em validação | F01, D01 e D03 para migração | [Desenho, C4, ADRs, custos e migração elaborados](arquitetura-alvo-im.md). Validar custódia, app e orçamento antes da implantação. | C4, ADRs, estimativa e migração que permitam reutilização em nuvem. | Duplicar recursos existentes |
 | F03 Modelar dados | Em validação | F02 | [Modelo e contrato v1](../data-model/README.md) implementados e testados em SQLite com a base Crossref. Revisar o contrato antes de integrar coletores. | ERD, dicionário, schema e migrações que representem múltiplas fontes e instituições. | Perder linhagem |
-| F04 Padronizar conectores | Não iniciada | F02–03, D01 | Mapear contratos, credenciais, paginação e retentativas. | Contrato e registros parametrizáveis com falhas isoladas. | Consumo excessivo |
+| F04 Padronizar conectores | Em execução | F02–03, D01 para RSS | [Adaptador Crossref e evidências](../integrations/crossref.md). Validar a extensão do contrato às próximas fontes. | Contrato e registros parametrizáveis com falhas isoladas. | Consumo excessivo |
 | F05 Implementar ETL | Não iniciada | F03–04 | Ensaiar carga idempotente e reprocessamento da base identificada. | Pipeline e logs com deduplicação verificável e recuperação. | Datas parciais |
 | F06 Validar classificação | Não iniciada | F03, F05 | Confrontar regras piloto com revisão humana. | Taxonomia e métricas medidas sobre amostra rotulada. | Viés linguístico |
 | F07 Testar OpenAlex | Não iniciada | F04–06 | Resolver IDs das 12 instituições e usar janela Crossref confirmada. | Coleta real rastreável, comparação e consumo apurado. | Ambiguidade institucional |
