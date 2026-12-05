@@ -221,7 +221,13 @@ jobs:
                 assert.deepEqual(await page.locator('.obs-panel dd').allInnerTexts(),await row.locator('td').allInnerTexts());
               }
               await page.locator('.obs-axis-nav a').nth(1).click();
-              assert.ok(new URL(page.url()).searchParams.has('dados'));
+              await page.waitForFunction(() => {
+                const url = new URL(location.href);
+                return url.searchParams.get('dados') === 'piloto' &&
+                  url.searchParams.get('eixo') === 'estrategia-e-execucao' &&
+                  document.querySelectorAll('#list tr').length === 6;
+              });
+              assert.equal(new URL(page.url()).searchParams.get('dados'),'piloto');
               assert.equal(await page.locator('#list tr').count(),6);
               assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               assert.deepEqual(errors,[]);
