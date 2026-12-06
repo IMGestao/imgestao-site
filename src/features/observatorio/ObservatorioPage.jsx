@@ -175,9 +175,12 @@ export default function ObservatorioPage() {
                   Arraste para girar. Clique ou toque para selecionar.
                 </p>
                 <div className="obs-mobile">
-                  <strong>{selected.name}</strong>
-                  <a href="#tema-detalhes">
-                    Ver detalhes
+                  <span className="obs-mobile-selection">
+                    <small>Tema selecionado</small>
+                    <strong>{selected.name}</strong>
+                  </span>
+                  <a className="obs-mobile-details" href="#tema-detalhes">
+                    Ver detalhes <span aria-hidden="true">↗</span>
                   </a>
                 </div>
               </div>
@@ -188,6 +191,7 @@ export default function ObservatorioPage() {
                 tabIndex="-1"
                 aria-live="polite"
                 aria-labelledby="theme"
+                style={{ "--selected-axis": colors[selected.axis] }}
               >
                 <p
                   id="category"
