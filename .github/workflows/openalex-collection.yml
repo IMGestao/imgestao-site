@@ -2,38 +2,30 @@ name: Coleta controlada OpenAlex
 on:
   workflow_dispatch:
     inputs:
-      start_date:
-        description: Data inicial inclusiva no formato AAAA-MM-DD
-        required: true
-        type: string
-      end_date:
-        description: Data final inclusiva no formato AAAA-MM-DD
-        required: true
-        type: string
       rows:
-        description: Registros por página
+        description: Registros por página e instituição
         required: true
         type: choice
         options: ['25', '50', '100']
-        default: '50'
+        default: '100'
       max_calls:
-        description: Limite de requisições nesta execução
+        description: Limite de requisições por instituição
         required: true
         type: choice
-        options: ['1', '3', '5']
-        default: '3'
+        options: ['1', '3', '5', '10']
+        default: '10'
 permissions:
   contents: read
 concurrency:
-  group: openalex-fgv-collection
+  group: openalex-multisource-collection
   cancel-in-progress: false
 jobs:
   collect:
     if: github.ref == 'refs/heads/feature/observatorio-im-beta-01'
-    name: Coletar FGV em homologação
+    name: Coletar instituições habilitadas em homologação
     runs-on: ubuntu-latest
     environment: openalex-collection
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,31 +33,36 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Validar janela e limites
+      - name: Definir janela móvel de seis meses e limites
+        id: window
         env:
-          START_DATE: ${{ inputs.start_date }}
-          END_DATE: ${{ inputs.end_date }}
           ROWS: ${{ inputs.rows }}
           MAX_CALLS: ${{ inputs.max_calls }}
         run: |
-          python - <<'PY'
-          import os
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import calendar, os
           from datetime import date
-          start = date.fromisoformat(os.environ["START_DATE"])
-          end = date.fromisoformat(os.environ["END_DATE"])
           rows = int(os.environ["ROWS"])
           calls = int(os.environ["MAX_CALLS"])
-          if start > end or rows not in (25, 50, 100) or calls not in (1, 3, 5):
+          if rows not in (25, 50, 100) or calls not in (1, 3, 5, 10):
               raise SystemExit("Parâmetros fora dos limites permitidos.")
+          end = date.today()
+          month_index = end.year * 12 + end.month - 1 - 6
+          year, month_zero = divmod(month_index, 12)
+          month = month_zero + 1
+          start = date(year, month, min(end.day, calendar.monthrange(year, month)[1]))
+          print(f"start_date={start.isoformat()}")
+          print(f"end_date={end.isoformat()}")
+          print(f"rows={rows}")
+          print(f"max_calls={calls}")
           PY
-      - name: Preparar saída
-        run: mkdir -p artifacts
-      - name: Testar conector e integração Bronze-Silver
+      - name: Validar conectores e integração Bronze-Silver
         run: |
           python -B hub/connectors/test_openalex.py -v
           PYTHONPATH=hub/connectors python -B hub/etl/test_openalex_silver.py -v
-      - name: Inicializar Silver temporária
+      - name: Preparar Silver temporária
         run: |
+          mkdir -p artifacts
           python - <<'PY'
           import sqlite3
           from pathlib import Path
@@ -73,56 +70,106 @@ jobs:
               connection.executescript(Path("docs/data-model/001-initial.sql").read_text(encoding="utf-8"))
               connection.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text(encoding="utf-8"))
           PY
-      - name: Coletar publicações reais da FGV
+      - name: Coletar todas as instituições habilitadas
         id: collect
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
-          START_DATE: ${{ inputs.start_date }}
-          END_DATE: ${{ inputs.end_date }}
-          ROWS: ${{ inputs.rows }}
-          MAX_CALLS: ${{ inputs.max_calls }}
+          START_DATE: ${{ steps.window.outputs.start_date }}
+          END_DATE: ${{ steps.window.outputs.end_date }}
+          ROWS: ${{ steps.window.outputs.rows }}
+          MAX_CALLS: ${{ steps.window.outputs.max_calls }}
         run: |
           if [[ -z "${OPENALEX_API_KEY:-}" ]]; then
             echo "OPENALEX_API_KEY não está disponível no ambiente openalex-collection."
             exit 1
           fi
-          set +e
-          python -B hub/connectors/openalex.py \
-            --source INST-001 \
-            --database artifacts/openalex-bronze.sqlite \
-            --start "$START_DATE" \
-            --end "$END_DATE" \
-            --rows "$ROWS" \
-            --max-calls "$MAX_CALLS" > artifacts/collection-result.json
-          result=$?
-          set -e
-          if [[ ! -s artifacts/collection-result.json ]]; then
-            echo "Coletor não produziu relatório."
-            exit "${result:-1}"
+
+          mapfile -t institutions < <(python - <<'PY'
+          import json, re
+          from pathlib import Path
+          catalog = json.loads(Path("hub/catalog/institutions.json").read_text(encoding="utf-8"))
+          enabled = [item for item in catalog if item.get("enabled") is True]
+          if not enabled:
+              raise SystemExit("Nenhuma instituição habilitada no catálogo.")
+          for item in enabled:
+              if item.get("country") != "BR" or not re.fullmatch(r"I\\d+", item.get("openalex_id") or ""):
+                  raise SystemExit(f"Identificador inválido para {item.get('id', 'instituição')}.")
+              print(f"{item['id']}\\t{item['name']}")
+          PY
+          )
+
+          partial=0
+          failed=0
+          complete=0
+          : > artifacts/collection-summary.tsv
+          while IFS=$'\\t' read -r source name; do
+            [[ -z "$source" ]] && continue
+            echo "::group::Coleta $source — $name"
+            db="artifacts/openalex-bronze-$source.sqlite"
+            report="artifacts/collection-$source.json"
+            set +e
+            python -B hub/connectors/openalex.py \
+              --source "$source" \
+              --database "$db" \
+              --start "$START_DATE" \
+              --end "$END_DATE" \
+              --rows "$ROWS" \
+              --max-calls "$MAX_CALLS" > "$report"
+            result=$?
+            set -e
+            if [[ ! -s "$report" ]]; then
+              echo -e "$source\\t$name\\tfailed\\tsem relatório" >> artifacts/collection-summary.tsv
+              failed=1
+              echo "::endgroup::"
+              continue
+            fi
+            cat "$report"
+            status="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("status", "unknown"))' "$report")"
+            records="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("records", 0))' "$report")"
+            echo -e "$source\\t$name\\t$status\\t$records" >> artifacts/collection-summary.tsv
+            if [[ "$status" == "complete" ]]; then
+              python -B hub/etl/openalex_silver.py \
+                --openalex-bronze "$db" \
+                --silver artifacts/openalex-silver.sqlite > "artifacts/silver-$source.json"
+              cat "artifacts/silver-$source.json"
+              complete=$((complete + 1))
+            elif [[ "$status" == "partial" ]]; then
+              partial=1
+            else
+              failed=1
+            fi
+            echo "::endgroup::"
+          done < <(printf '%s\\n' "${institutions[@]}")
+
+          echo "Janela: $START_DATE a $END_DATE (seis meses móveis)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Limite: até $MAX_CALLS chamadas por instituição, com até $ROWS registros por página." >> "$GITHUB_STEP_SUMMARY"
+          echo "Instituições habilitadas: ${#institutions[@]}; coletas completas: $complete." >> "$GITHUB_STEP_SUMMARY"
+          echo "| Código | Instituição | Situação | Registros |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---:|---:|" >> "$GITHUB_STEP_SUMMARY"
+          while IFS=$'\\t' read -r source name status records; do
+            echo "| $source | $name | $status | $records |" >> "$GITHUB_STEP_SUMMARY"
+          done < artifacts/collection-summary.tsv
+
+          unresolved="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          catalog = json.loads(Path("hub/catalog/institutions.json").read_text(encoding="utf-8"))
+          names = [item.get("name", item.get("id", "Instituição")) for item in catalog
+                   if item.get("enabled") is not True and not item.get("openalex_id")]
+          print(", ".join(names) if names else "nenhuma")
+          PY
+          )"
+          echo "Instituições pendentes de identificador OpenAlex: $unresolved." >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$partial" -eq 1 || "$failed" -eq 1 ]]; then
+            echo "Uma ou mais instituições não concluíram a coleta dentro do limite configurado." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
-          cat artifacts/collection-result.json
-          status="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("status", "unknown"))' artifacts/collection-result.json)"
-          echo "status=$status" >> "$GITHUB_OUTPUT"
-          if [[ "$status" != "complete" && "$status" != "partial" ]]; then
-            exit "${result:-1}"
-          fi
-      - name: Importar lote completo para Silver
-        if: steps.collect.outputs.status == 'complete'
-        run: |
-          python -B hub/etl/openalex_silver.py \
-            --openalex-bronze artifacts/openalex-bronze.sqlite \
-            --silver artifacts/openalex-silver.sqlite > artifacts/silver-result.json
-          cat artifacts/silver-result.json
       - name: Disponibilizar artefato temporário
         if: always() && hashFiles('artifacts/**') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: openalex-fgv-${{ github.run_id }}
+          name: openalex-institutions-six-months-${{ github.run_id }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 14
-      - name: Sinalizar coleta incompleta
-        if: steps.collect.outputs.status == 'partial'
-        run: |
-          echo "A coleta atingiu o limite de chamadas antes de concluir. O checkpoint foi preservado no artefato; reduza a janela e execute novamente." >> "$GITHUB_STEP_SUMMARY"
-          exit 1
