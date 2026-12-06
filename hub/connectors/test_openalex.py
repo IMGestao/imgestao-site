@@ -1,0 +1,79 @@
+import io
+import json
+import sqlite3
+import unittest
+from urllib.parse import parse_qs, urlsplit
+
+from openalex import CollectionError, OpenAlexClient, build_query, run
+
+
+class OpenAlexTest(unittest.TestCase):
+    def setUp(self):
+        self.institution = {"id": "INST-002", "name": "Universidade de São Paulo",
+                            "country": "BR", "openalex_id": "I17974374", "enabled": True}
+        self.query = build_query(self.institution, "2025-11-29", "2026-11-28", 1)
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.requests = []
+
+    def client(self, replies, budget=10, key="token-de-test"):
+        def request(req, timeout):
+            self.requests.append((parse_qs(urlsplit(req.full_url).query), req.headers, timeout))
+            reply = next(replies)
+            if isinstance(reply, Exception):
+                raise reply
+            return io.BytesIO(json.dumps(reply).encode())
+        return OpenAlexClient(budget, key, request, lambda _: None)
+
+    @staticmethod
+    def page(*ids, next_cursor=None, count=None):
+        data = [{"id": f"https://openalex.org/{ident}", "doi": "https://doi.org/10.1234/"+ident.lower(),
+                 "title": "Título " + ident, "publication_date": "2026-02-01"} for ident in ids]
+        return {"meta": {"count": len(data) if count is None else count, "next_cursor": next_cursor},
+                "results": data}
+
+    def test_query_uses_institution_lineage_and_window(self):
+        self.assertIn("authorships.institutions.lineage:I17974374", self.query["filter"])
+        self.assertIn("from_publication_date:2025-11-29", self.query["filter"])
+        self.assertIn("to_publication_date:2026-11-28", self.query["filter"])
+
+    def test_paginated_collection_and_checkpoint(self):
+        client = self.client(iter([self.page("W1", next_cursor="c2", count=2),
+                                   self.page("W2", count=2)]))
+        result = run(self.db, self.query, client, "INST-002", "I17974374", "2025-11-29", "2026-11-28")
+        self.assertEqual(result, {"pages": 2, "records": 2, "status": "complete"})
+        self.assertEqual(self.requests[0][0]["cursor"], ["*"])
+        self.assertEqual(self.requests[1][0]["cursor"], ["c2"])
+        self.assertEqual(self.db.execute("select count(*) from openalex_records").fetchone()[0], 2)
+        self.assertEqual(self.db.execute("select doi from openalex_records where openalex_id='W1'").fetchone()[0],
+                         "10.1234/w1")
+
+    def test_completed_query_is_not_refetched(self):
+        first = self.client(iter([self.page("W1")]))
+        run(self.db, self.query, first, "INST-002", "I17974374", "2025-11-29", "2026-11-28")
+        second = self.client(iter([]))
+        result = run(self.db, self.query, second, "INST-002", "I17974374", "2025-11-29", "2026-11-28")
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual(second.calls, 0)
+
+    def test_keyless_collection_stops_after_first_page(self):
+        client = self.client(iter([self.page("W1", next_cursor="c2", count=2)]), key=None)
+        result = run(self.db, self.query, client, "INST-002", "I17974374", "2025-11-29", "2026-11-28")
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["records"], 1)
+        self.assertEqual(client.calls, 1)
+
+    def test_bad_window_item_rolls_back_page(self):
+        with self.assertRaises(CollectionError):
+            run(self.db, self.query, self.client(iter([self.page("W1")])), "INST-002", "I17974374",
+                "2026-03-01", "2026-03-31")
+        self.assertEqual(self.db.execute("select count(*) from openalex_records").fetchone()[0], 0)
+
+    def test_build_query_requires_resolved_openalex_id(self):
+        bad = dict(self.institution, openalex_id=None)
+        with self.assertRaises(ValueError):
+            build_query(bad, "2025-11-29", "2026-11-28", 100)
+
+
+if __name__ == "__main__":
+    unittest.main()

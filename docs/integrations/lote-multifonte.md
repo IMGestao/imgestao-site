@@ -18,7 +18,7 @@ python -B hub/connectors/batch.py --state-dir "$DIRETORIO_BRONZE" --max-calls 4
 python -B -m unittest discover -s hub/connectors -v
 ```
 
-O catálogo `hub/catalog/institutions.json` preserva as 12 instituições prioritárias e IDs internos próprios. As entradas estão desabilitadas e os identificadores externos permanecem nulos até a resolução individual prevista na PoC OpenAlex. O piloto Crossref filtra periódicos por ISSN e o RSS usa termo e edição. Nenhum desses critérios comprova afiliação institucional.
+O catálogo `hub/catalog/institutions.json` preserva as 12 instituições prioritárias e IDs internos próprios. Em 06/12/2026 foram resolvidos 11 pares ROR/OpenAlex; a FIA permanece sem identificador confirmado. Todas as instituições seguem desabilitadas. O conector `openalex.py` usa a linhagem institucional e janela de publicação; seu job permanece desabilitado até configurar uma chave autorizada e aprovar o recorte. O piloto Crossref filtra periódicos por ISSN e o RSS usa termo e edição. Nenhum desses critérios isoladamente comprova afiliação individual.
 
 ## Validação de 04/12/2026
 
