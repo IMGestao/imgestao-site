@@ -684,6 +684,7 @@
   letter-spacing: .09em;
   line-height: 1.4;
   text-transform: uppercase;
+  text-transform: none;
 }
 
 .obs-panel h2 {
