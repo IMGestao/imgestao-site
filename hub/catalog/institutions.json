@@ -4,7 +4,7 @@
     "name": "Fundação Getulio Vargas",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "01evzkn27",
     "enabled": false
   },
   {
@@ -12,7 +12,7 @@
     "name": "Universidade de São Paulo",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "036rp1748",
     "enabled": false
   },
   {
@@ -20,7 +20,7 @@
     "name": "Insper",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "02nmavx05",
     "enabled": false
   },
   {
@@ -28,7 +28,7 @@
     "name": "Fundação Dom Cabral",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "04mz9da58",
     "enabled": false
   },
   {
@@ -36,7 +36,7 @@
     "name": "Instituto de Pesquisa Econômica Aplicada",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "02d3hy418",
     "enabled": false
   },
   {
@@ -44,7 +44,7 @@
     "name": "Universidade Estadual de Campinas",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "04wffgt70",
     "enabled": false
   },
   {
@@ -52,7 +52,7 @@
     "name": "Universidade Federal do Rio de Janeiro",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "03490as77",
     "enabled": false
   },
   {
@@ -60,7 +60,7 @@
     "name": "Universidade Federal de Minas Gerais",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "0176yjw32",
     "enabled": false
   },
   {
@@ -68,7 +68,7 @@
     "name": "Universidade Federal do Rio Grande do Sul",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "041yk2d64",
     "enabled": false
   },
   {
@@ -76,7 +76,7 @@
     "name": "Pontifícia Universidade Católica do Rio de Janeiro",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "01dg47b60",
     "enabled": false
   },
   {
@@ -92,7 +92,7 @@
     "name": "Instituto de Pesquisas Tecnológicas",
     "country": "BR",
     "openalex_id": null,
-    "ror": null,
+    "ror": "041mvdf76",
     "enabled": false
   }
 ]
