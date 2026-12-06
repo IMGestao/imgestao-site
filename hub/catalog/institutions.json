@@ -13,7 +13,7 @@
     "country": "BR",
     "openalex_id": "I17974374",
     "ror": "036rp1748",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-003",
@@ -21,7 +21,7 @@
     "country": "BR",
     "openalex_id": "I52977244",
     "ror": "02nmavx05",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-004",
@@ -29,7 +29,7 @@
     "country": "BR",
     "openalex_id": "I65029402",
     "ror": "04mz9da58",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-005",
@@ -37,7 +37,7 @@
     "country": "BR",
     "openalex_id": "I3131024195",
     "ror": "02d3hy418",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-006",
@@ -45,7 +45,7 @@
     "country": "BR",
     "openalex_id": "I181391015",
     "ror": "04wffgt70",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-007",
@@ -53,7 +53,7 @@
     "country": "BR",
     "openalex_id": "I122140584",
     "ror": "03490as77",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-008",
@@ -61,7 +61,7 @@
     "country": "BR",
     "openalex_id": "I110200422",
     "ror": "0176yjw32",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-009",
@@ -69,7 +69,7 @@
     "country": "BR",
     "openalex_id": "I130442723",
     "ror": "041yk2d64",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-010",
@@ -77,7 +77,7 @@
     "country": "BR",
     "openalex_id": "I2699952",
     "ror": "01dg47b60",
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "INST-011",
@@ -93,6 +93,6 @@
     "country": "BR",
     "openalex_id": "I4210142765",
     "ror": "041mvdf76",
-    "enabled": false
+    "enabled": true
   }
 ]
