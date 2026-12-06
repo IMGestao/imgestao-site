@@ -17,16 +17,16 @@ export function rotateGlobe(stage, canvas, isPaused) {
     button, point: point(Math.asin(1 - 2*(i+0.5)/buttons.length), i*Math.PI*(3-Math.sqrt(5)))
   }));
   const dots = [];
-  for (let row=1; row<50; row++) {
-    const lat = Math.PI*(row/50-0.5);
-    const count = Math.round(102*Math.cos(lat));
+  for (let row=1; row<32; row++) {
+    const lat = Math.PI*(row/32-0.5);
+    const count = Math.round(64*Math.cos(lat));
     for (let i=0; i<count; i++) {
       const lon=tau*i/count + 0.16*Math.sin(3*lat);
       dots.push(point(lat + 0.015*Math.sin(lon*4+lat*2), lon));
     }
   }
-  const threads = Array.from({length:24}, (_, k) => Array.from({length:121}, (_, i) => {
-    const t = tau*i/120;
+  const threads = Array.from({length:12}, (_, k) => Array.from({length:81}, (_, i) => {
+    const t = tau*i/80;
     const lat = 0.65*Math.sin(2*t + k*0.018) + (k-12)*0.014;
     return point(lat,t,1.04+0.10*Math.sin(3*t+k*0.04));
   }));
@@ -39,24 +39,24 @@ export function rotateGlobe(stage, canvas, isPaused) {
     }
     if (ctx) {
       ctx.clearRect(0,0,width,height);
-      const glow=ctx.createRadialGradient(width/2,height/2,0,width/2,height/2,radius*1.25);
-      glow.addColorStop(0,'rgba(30,60,107,.35)');
-      glow.addColorStop(.77,'rgba(44,129,170,.2)');
-      glow.addColorStop(.8,'rgba(109,224,255,.39)');
-      glow.addColorStop(.83,'rgba(65,155,211,.09)');
-      glow.addColorStop(1,'rgba(65,155,211,0)');
+      const glow=ctx.createRadialGradient(width/2,height/2,0,width/2,height/2,radius*1.16);
+      glow.addColorStop(0,'rgba(38,66,98,.23)');
+      glow.addColorStop(.77,'rgba(49,105,139,.12)');
+      glow.addColorStop(.8,'rgba(132,190,215,.17)');
+      glow.addColorStop(.83,'rgba(65,133,170,.05)');
+      glow.addColorStop(1,'rgba(65,133,170,0)');
       ctx.fillStyle=glow;
       ctx.fillRect(0,0,width,height);
-      ctx.fillStyle='#b4f3ff';
+      ctx.fillStyle='#b5d2df';
       for (const dot of dots) {
         const [x,y,z]=project(dot);
-        ctx.globalAlpha=0.12+0.58*Math.max(0,z);
-        const d=0.9+0.72*Math.max(0,z);
+        ctx.globalAlpha=0.06+0.26*Math.max(0,z);
+        const d=0.65+0.42*Math.max(0,z);
         ctx.fillRect(x,y,d,d);
       }
       ctx.globalAlpha=1;
-      ctx.lineWidth=0.75;
-      ctx.strokeStyle='rgba(120,224,255,.28)';
+      ctx.lineWidth=0.65;
+      ctx.strokeStyle='rgba(133,183,210,.13)';
       for (const thread of threads) {
         ctx.beginPath();
         thread.forEach((p,i) => {
