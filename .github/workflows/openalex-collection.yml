@@ -92,9 +92,9 @@ jobs:
           if not enabled:
               raise SystemExit("Nenhuma instituição habilitada no catálogo.")
           for item in enabled:
-              if item.get("country") != "BR" or not re.fullmatch(r"I\\d+", item.get("openalex_id") or ""):
+              if item.get("country") != "BR" or not re.fullmatch(r"I\d+", item.get("openalex_id") or ""):
                   raise SystemExit(f"Identificador inválido para {item.get('id', 'instituição')}.")
-              print(f"{item['id']}\\t{item['name']}")
+              print(f"{item['id']}\t{item['name']}")
           PY
           )
 
@@ -102,7 +102,7 @@ jobs:
           failed=0
           complete=0
           : > artifacts/collection-summary.tsv
-          while IFS=$'\\t' read -r source name; do
+          while IFS=$'\t' read -r source name; do
             [[ -z "$source" ]] && continue
             echo "::group::Coleta $source — $name"
             db="artifacts/openalex-bronze-$source.sqlite"
@@ -118,7 +118,7 @@ jobs:
             result=$?
             set -e
             if [[ ! -s "$report" ]]; then
-              echo -e "$source\\t$name\\tfailed\\tsem relatório" >> artifacts/collection-summary.tsv
+              echo -e "$source\t$name\tfailed\tsem relatório" >> artifacts/collection-summary.tsv
               failed=1
               echo "::endgroup::"
               continue
@@ -126,7 +126,7 @@ jobs:
             cat "$report"
             status="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("status", "unknown"))' "$report")"
             records="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("records", 0))' "$report")"
-            echo -e "$source\\t$name\\t$status\\t$records" >> artifacts/collection-summary.tsv
+            echo -e "$source\t$name\t$status\t$records" >> artifacts/collection-summary.tsv
             if [[ "$status" == "complete" ]]; then
               python -B hub/etl/openalex_silver.py \
                 --openalex-bronze "$db" \
@@ -139,14 +139,14 @@ jobs:
               failed=1
             fi
             echo "::endgroup::"
-          done < <(printf '%s\\n' "${institutions[@]}")
+          done < <(printf '%s\n' "${institutions[@]}")
 
           echo "Janela: $START_DATE a $END_DATE (seis meses móveis)." >> "$GITHUB_STEP_SUMMARY"
           echo "Limite: até $MAX_CALLS chamadas por instituição, com até $ROWS registros por página." >> "$GITHUB_STEP_SUMMARY"
           echo "Instituições habilitadas: ${#institutions[@]}; coletas completas: $complete." >> "$GITHUB_STEP_SUMMARY"
           echo "| Código | Instituição | Situação | Registros |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---|---|---:|---:|" >> "$GITHUB_STEP_SUMMARY"
-          while IFS=$'\\t' read -r source name status records; do
+          while IFS=$'\t' read -r source name status records; do
             echo "| $source | $name | $status | $records |" >> "$GITHUB_STEP_SUMMARY"
           done < artifacts/collection-summary.tsv
 
