@@ -155,12 +155,12 @@ jobs:
               connection.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text(encoding="utf-8"))
           PY
           set +e
-          python -B hub/connectors/openalex.py \\
-            --source INST-001 \\
-            --database artifacts/openalex-bronze-INST-001.sqlite \\
-            --start "$START_DATE" \\
-            --end "$END_DATE" \\
-            --rows 100 \\
+          python -B hub/connectors/openalex.py \
+            --source INST-001 \
+            --database artifacts/openalex-bronze-INST-001.sqlite \
+            --start "$START_DATE" \
+            --end "$END_DATE" \
+            --rows 100 \
             --max-calls 8 > artifacts/collection-INST-001.json
           result=$?
           set -e
@@ -171,8 +171,8 @@ jobs:
           cat artifacts/collection-INST-001.json
           status="$(python -c 'import json; print(json.load(open("artifacts/collection-INST-001.json", encoding="utf-8")).get("status", "unknown"))')"
           if [[ "$status" == "complete" ]]; then
-            python -B hub/etl/openalex_silver.py \\
-              --openalex-bronze artifacts/openalex-bronze-INST-001.sqlite \\
+            python -B hub/etl/openalex_silver.py \
+              --openalex-bronze artifacts/openalex-bronze-INST-001.sqlite \
               --silver artifacts/openalex-silver.sqlite > artifacts/silver-INST-001.json
             cat artifacts/silver-INST-001.json
           fi
