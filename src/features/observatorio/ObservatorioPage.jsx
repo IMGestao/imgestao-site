@@ -8,6 +8,7 @@ import { publicacoes } from "../insights/data/publicacoes";
 import { axes, colors, topics } from "./topics";
 import { rotateGlobe } from "./rotateGlobe";
 import edition from "./pilot.json";
+import InstitutionalEdition from "./InstitutionalEdition";
 import TopicGlobe from "./TopicGlobe";
 import "./observatorio.css";
 
@@ -24,6 +25,11 @@ const serverReady = () => false;
 export default function ObservatorioPage() {
   const [params] = useSearchParams();
   const hydrated = useSyncExternalStore(subscribe, clientReady, serverReady);
+  if (hydrated && params.get("dados") === "instituicoes") return <InstitutionalEdition />;
+  return <ThematicEdition params={params} hydrated={hydrated} />;
+}
+
+function ThematicEdition({ params, hydrated }) {
   const axis = hydrated ? axisSlugs.indexOf(params.get("eixo")) : -1;
 
   const pilot = hydrated && params.get("dados") === "piloto";
@@ -140,6 +146,7 @@ export default function ObservatorioPage() {
               </div>
             </div>
             <nav className="obs-editions" aria-label="Base de dados">
+              <Link to="/observatorio/?dados=instituicoes">Publicações por instituição</Link>
               <Link to={viewLink(true, axis)} aria-current={pilot ? "page" : undefined}>Dados do piloto</Link>
               <Link to={viewLink(false, axis)} aria-current={!pilot ? "page" : undefined}>Demonstração</Link>
             </nav>

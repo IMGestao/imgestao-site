@@ -799,3 +799,6 @@
   .obs-mobile { align-items: flex-start; }
   .obs-mobile-details { padding-inline: .55rem; }
 }
+
+#obs-institution { display: block; max-width: 100%; margin-top: .35rem; }
+.obs-works-count strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
