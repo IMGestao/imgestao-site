@@ -59,7 +59,7 @@ class OpenAlexSilverTest(unittest.TestCase):
             db.executescript((ROOT / "docs/data-model/001-initial.sql").read_text())
             db.executescript((ROOT / "docs/data-model/taxonomy-v1.sql").read_text())
 
-    def write_bronze(self, items, completed=True, corrupt_hash=False):
+    def write_bronze(self, items, completed=True, corrupt_hash=False, expected=None):
         signature = ["openalex-v1", "INST-002", "I17974374", "2025-01-01", "2026-12-31",
                      {"filter": "authorships.institutions.lineage:I17974374,from_publication_date:2025-01-01,to_publication_date:2026-12-31",
                       "sort": "publication_date:desc", "per-page": 100}]
@@ -69,7 +69,7 @@ class OpenAlexSilverTest(unittest.TestCase):
                 CREATE TABLE openalex_records(openalex_id TEXT PRIMARY KEY,doi TEXT,publication_date TEXT,
                     collected_at TEXT,payload TEXT,sha256 TEXT);
             """)
-            db.execute("INSERT INTO openalex_progress VALUES(1,?,?,?)", (json.dumps(signature), len(items), int(completed)))
+            db.execute("INSERT INTO openalex_progress VALUES(1,?,?,?)", (json.dumps(signature), len(items) if expected is None else expected, int(completed)))
             for index, item in enumerate(items):
                 raw = canonical(item)
                 ident = item["id"].rsplit("/", 1)[-1]
@@ -136,6 +136,12 @@ class OpenAlexSilverTest(unittest.TestCase):
         with sqlite3.connect(self.silver) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM collection_runs").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT count(*) FROM observations").fetchone()[0], 0)
+
+    def test_complete_bronze_accepts_total_drift_after_cursor_exhaustion(self):
+        self.write_bronze([work("W600", "2026-01-15")], expected=2)
+        result = import_openalex(self.bronze, self.silver, self.catalog)
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual(result["records"], 1)
 
     def test_incomplete_or_unsorted_bronze_is_rejected(self):
         self.write_bronze([work("W500", "2026-01-01")], completed=False)
