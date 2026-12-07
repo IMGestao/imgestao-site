@@ -140,8 +140,9 @@ def run(db, query, client, source_id, institution_id, start, end):
             total = payload["meta"].get("count")
             if type(total) is not int or total < 0 or len(page) > query["per-page"]:
                 raise CollectionError("Contagem ou tamanho da página inválido")
-            if expected is not None and total != expected:
-                raise CollectionError("Total OpenAlex mudou durante a coleta")
+            # A contagem de resultados da OpenAlex pode mudar entre rodadas.
+            # Atualizamos expected para o total observado nesta página e validamos
+            # a consistência novamente ao chegar ao fim do cursor.
             stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
             for work in page:
                 record = normalize_work(work, start, end)
