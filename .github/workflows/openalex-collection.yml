@@ -2,6 +2,12 @@ name: Coleta controlada OpenAlex
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: Tipo de execução
+        required: true
+        type: choice
+        options: ['collection', 'probe_legacy_200']
+        default: 'collection'
       rows:
         description: Registros por página e instituição
         required: true
@@ -60,7 +66,77 @@ jobs:
         run: |
           python -B hub/connectors/test_openalex.py -v
           PYTHONPATH=hub/connectors python -B hub/etl/test_openalex_silver.py -v
+      - name: Testar per-page 200 para a FGV (uma chamada, sem persistência)
+        if: inputs.mode == 'probe_legacy_200'
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          START_DATE: ${{ steps.window.outputs.start_date }}
+          END_DATE: ${{ steps.window.outputs.end_date }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          from pathlib import Path
+
+          key = os.environ.get("OPENALEX_API_KEY")
+          if not key:
+              raise SystemExit("OPENALEX_API_KEY não está disponível no ambiente de homologação.")
+          catalog = json.loads(Path("hub/catalog/institutions.json").read_text(encoding="utf-8"))
+          fgv = next((row for row in catalog if row.get("id") == "INST-001"), None)
+          if not fgv or fgv.get("openalex_id") != "I44202434":
+              raise SystemExit("Identificador da FGV não corresponde ao catálogo validado.")
+          params = {
+              "filter": ",".join([
+                  f"authorships.institutions.lineage:{fgv['openalex_id']}",
+                  f"from_publication_date:{os.environ['START_DATE']}",
+                  f"to_publication_date:{os.environ['END_DATE']}",
+              ]),
+              "per-page": 200,
+              "select": "id,publication_date,title",
+              "sort": "publication_date:desc",
+              "cursor": "*",
+          }
+          request = Request(
+              "https://api.openalex.org/works?" + urlencode(params),
+              headers={"User-Agent": "IMKnowledgeHub/0.2 legacy-page-size-probe", "Accept": "application/json",
+                       "Authorization": "Bearer " + key},
+          )
+          try:
+              with urlopen(request, timeout=30) as response:
+                  status_code = response.status
+                  payload = json.load(response)
+          except HTTPError as exc:
+              print(json.dumps({"probe": "per_page_200", "http_status": exc.code, "accepted": False}))
+              raise SystemExit(1)
+          except (URLError, TimeoutError, ConnectionError):
+              print(json.dumps({"probe": "per_page_200", "accepted": False, "error": "transport"}))
+              raise SystemExit(1)
+          results = payload.get("results") if isinstance(payload, dict) else None
+          meta = payload.get("meta") if isinstance(payload, dict) else None
+          if not isinstance(results, list) or not isinstance(meta, dict):
+              raise SystemExit("Resposta OpenAlex inválida.")
+          accepted = status_code == 200 and meta.get("per_page") == 200 and len(results) <= 200
+          report = {
+              "probe": "per_page_200",
+              "institution": fgv["name"],
+              "period_start": os.environ["START_DATE"],
+              "period_end": os.environ["END_DATE"],
+              "http_status": status_code,
+              "requested_per_page": 200,
+              "reported_per_page": meta.get("per_page"),
+              "returned_records": len(results),
+              "matching_records_total": meta.get("count"),
+              "accepted": accepted,
+              "persisted": False,
+          }
+          print(json.dumps(report, ensure_ascii=False))
+          if not accepted:
+              raise SystemExit("A OpenAlex não confirmou 200 resultados por página.")
+          PY
       - name: Preparar Silver temporária
+        if: inputs.mode == 'collection'
         run: |
           mkdir -p artifacts
           python - <<'PY'
@@ -71,6 +147,7 @@ jobs:
               connection.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text(encoding="utf-8"))
           PY
       - name: Coletar todas as instituições habilitadas
+        if: inputs.mode == 'collection'
         id: collect
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
@@ -166,7 +243,7 @@ jobs:
             exit 1
           fi
       - name: Disponibilizar artefato temporário
-        if: always() && hashFiles('artifacts/**') != ''
+        if: inputs.mode == 'collection' && always() && hashFiles('artifacts/**') != ''
         uses: actions/upload-artifact@v4
         with:
           name: openalex-institutions-six-months-${{ github.run_id }}
