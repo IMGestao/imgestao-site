@@ -6,7 +6,7 @@ on:
         description: Tipo de execução
         required: true
         type: choice
-        options: ['collection', 'probe_legacy_200']
+        options: ['collection', 'probe_legacy_200', 'fgv_eight_pages']
         default: 'collection'
       rows:
         description: Registros por página e instituição
@@ -135,6 +135,54 @@ jobs:
           if not accepted:
               raise SystemExit("A OpenAlex não confirmou 200 resultados por página.")
           PY
+      - name: Coletar somente a FGV (até oito páginas de 100)
+        if: inputs.mode == 'fgv_eight_pages'
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          START_DATE: ${{ steps.window.outputs.start_date }}
+          END_DATE: ${{ steps.window.outputs.end_date }}
+        run: |
+          if [[ -z "${OPENALEX_API_KEY:-}" ]]; then
+            echo "OPENALEX_API_KEY não está disponível no ambiente openalex-collection."
+            exit 1
+          fi
+          mkdir -p artifacts
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          with sqlite3.connect("artifacts/openalex-silver.sqlite") as connection:
+              connection.executescript(Path("docs/data-model/001-initial.sql").read_text(encoding="utf-8"))
+              connection.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text(encoding="utf-8"))
+          PY
+          set +e
+          python -B hub/connectors/openalex.py \\
+            --source INST-001 \\
+            --database artifacts/openalex-bronze-INST-001.sqlite \\
+            --start "$START_DATE" \\
+            --end "$END_DATE" \\
+            --rows 100 \\
+            --max-calls 8 > artifacts/collection-INST-001.json
+          result=$?
+          set -e
+          if [[ ! -s artifacts/collection-INST-001.json ]]; then
+            echo "A coleta da FGV não gerou relatório."
+            exit 1
+          fi
+          cat artifacts/collection-INST-001.json
+          status="$(python -c 'import json; print(json.load(open("artifacts/collection-INST-001.json", encoding="utf-8")).get("status", "unknown"))')"
+          if [[ "$status" == "complete" ]]; then
+            python -B hub/etl/openalex_silver.py \\
+              --openalex-bronze artifacts/openalex-bronze-INST-001.sqlite \\
+              --silver artifacts/openalex-silver.sqlite > artifacts/silver-INST-001.json
+            cat artifacts/silver-INST-001.json
+          fi
+          echo "Coleta direcionada: Fundação Getulio Vargas (INST-001)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Janela: $START_DATE a $END_DATE; páginas de 100; limite de oito chamadas." >> "$GITHUB_STEP_SUMMARY"
+          cat artifacts/collection-INST-001.json >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$status" != "complete" ]]; then
+            echo "A coleta não foi concluída dentro das oito chamadas configuradas." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: Preparar Silver temporária
         if: inputs.mode == 'collection'
         run: |
@@ -243,7 +291,7 @@ jobs:
             exit 1
           fi
       - name: Disponibilizar artefato temporário
-        if: inputs.mode == 'collection' && always() && hashFiles('artifacts/**') != ''
+        if: (inputs.mode == 'collection' || inputs.mode == 'fgv_eight_pages') && always() && hashFiles('artifacts/**') != ''
         uses: actions/upload-artifact@v4
         with:
           name: openalex-institutions-six-months-${{ github.run_id }}
