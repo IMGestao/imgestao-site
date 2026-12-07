@@ -33,7 +33,7 @@ class CursorKeyRequired(CollectionError):
 def build_query(institution, start, end, rows):
     date.fromisoformat(start)
     date.fromisoformat(end)
-    if start > end or not 1 <= rows <= 100:
+    if start > end or not 1 <= rows <= 200:
         raise ValueError("Janela ou tamanho de página inválido")
     openalex_id = institution.get("openalex_id")
     if not isinstance(openalex_id, str) or not ID.fullmatch(openalex_id):
