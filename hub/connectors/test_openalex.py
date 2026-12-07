@@ -61,6 +61,18 @@ class OpenAlexTest(unittest.TestCase):
                      "2025-11-29", "2026-11-28")
         self.assertEqual(result, {"pages": 3, "records": 3, "status": "complete"})
 
+    def test_cursor_exhaustion_handles_total_drift_below_collected_records(self):
+        client = self.client(iter([
+            self.page("W1", next_cursor="c2", count=3),
+            self.page("W2", next_cursor="c3", count=2),
+            self.page("W3", count=2),
+        ]), budget=3)
+        result = run(self.db, self.query, client, "INST-002", "I17974374",
+                     "2025-11-29", "2026-11-28")
+        self.assertEqual(result, {"pages": 3, "records": 3, "status": "complete"})
+        self.assertEqual(self.db.execute(
+            "select finished from openalex_progress where id=1").fetchone()[0], 1)
+
     def test_completed_query_is_not_refetched(self):
         first = self.client(iter([self.page("W1")]))
         run(self.db, self.query, first, "INST-002", "I17974374", "2025-11-29", "2026-11-28")
