@@ -6,7 +6,7 @@ on:
         description: Tipo de execução
         required: true
         type: choice
-        options: ['collection', 'probe_legacy_200', 'fgv_eight_pages']
+        options: ['collection', 'probe_legacy_200', 'single_institution']
         default: 'collection'
       rows:
         description: Registros por página e instituição
@@ -18,8 +18,13 @@ on:
         description: Limite de requisições por instituição
         required: true
         type: choice
-        options: ['1', '3', '5', '10']
+        options: ['1', '3', '5', '8', '10']
         default: '10'
+      institution_id:
+        description: Código da instituição no catálogo (usado em single_institution)
+        required: true
+        type: string
+        default: 'INST-001'
 permissions:
   contents: read
 concurrency:
@@ -135,52 +140,72 @@ jobs:
           if not accepted:
               raise SystemExit("A OpenAlex não confirmou 200 resultados por página.")
           PY
-      - name: Coletar somente a FGV (até oito páginas de 100)
-        if: inputs.mode == 'fgv_eight_pages'
+      - name: Coletar uma instituição
+        if: inputs.mode == 'single_institution'
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           START_DATE: ${{ steps.window.outputs.start_date }}
           END_DATE: ${{ steps.window.outputs.end_date }}
+          SOURCE_ID: ${{ inputs.institution_id }}
+          MAX_CALLS: ${{ inputs.max_calls }}
         run: |
           if [[ -z "${OPENALEX_API_KEY:-}" ]]; then
             echo "OPENALEX_API_KEY não está disponível no ambiente openalex-collection."
             exit 1
           fi
           mkdir -p artifacts
-          python - <<'PY'
+          readarray -t institution < <(python - <<'PY'
+          import json, re, os
+          from pathlib import Path
+          source = os.environ["SOURCE_ID"].strip()
+          if not re.fullmatch(r"INST-\\d{3}", source):
+              raise SystemExit("Use o código INST-xxx existente no catálogo.")
+          catalog = json.loads(Path("hub/catalog/institutions.json").read_text(encoding="utf-8"))
+          matches = [row for row in catalog if row.get("id") == source and row.get("enabled") is True]
+          if len(matches) != 1 or not re.fullmatch(r"I\\d+", matches[0].get("openalex_id") or ""):
+              raise SystemExit("Instituição ausente, desabilitada ou com ID OpenAlex inválido.")
+          print(matches[0]["id"])
+          print(matches[0]["name"])
+          PY
+          )
+          source="${institution[0]}"
+          name="${institution[1]}"
+          db="artifacts/openalex-bronze-$source.sqlite"
+          report="artifacts/collection-$source.json"
+          set +e
+          python -B hub/connectors/openalex.py \
+            --source "$source" \
+            --database "$db" \
+            --start "$START_DATE" \
+            --end "$END_DATE" \
+            --rows "$ROWS" \
+            --max-calls "$MAX_CALLS" > "$report"
+          result=$?
+          set -e
+          if [[ ! -s "$report" ]]; then
+            echo "A coleta de $name não gerou relatório."
+            exit 1
+          fi
+          cat "$report"
+          status="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("status", "unknown"))' "$report")"
+          if [[ "$status" == "complete" ]]; then
+            python - <<'PY'
           import sqlite3
           from pathlib import Path
           with sqlite3.connect("artifacts/openalex-silver.sqlite") as connection:
               connection.executescript(Path("docs/data-model/001-initial.sql").read_text(encoding="utf-8"))
               connection.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text(encoding="utf-8"))
           PY
-          set +e
-          python -B hub/connectors/openalex.py \
-            --source INST-001 \
-            --database artifacts/openalex-bronze-INST-001.sqlite \
-            --start "$START_DATE" \
-            --end "$END_DATE" \
-            --rows 100 \
-            --max-calls 8 > artifacts/collection-INST-001.json
-          result=$?
-          set -e
-          if [[ ! -s artifacts/collection-INST-001.json ]]; then
-            echo "A coleta da FGV não gerou relatório."
-            exit 1
-          fi
-          cat artifacts/collection-INST-001.json
-          status="$(python -c 'import json; print(json.load(open("artifacts/collection-INST-001.json", encoding="utf-8")).get("status", "unknown"))')"
-          if [[ "$status" == "complete" ]]; then
             python -B hub/etl/openalex_silver.py \
-              --openalex-bronze artifacts/openalex-bronze-INST-001.sqlite \
-              --silver artifacts/openalex-silver.sqlite > artifacts/silver-INST-001.json
-            cat artifacts/silver-INST-001.json
+              --openalex-bronze "$db" \
+              --silver artifacts/openalex-silver.sqlite > "artifacts/silver-$source.json"
+            cat "artifacts/silver-$source.json"
           fi
-          echo "Coleta direcionada: Fundação Getulio Vargas (INST-001)." >> "$GITHUB_STEP_SUMMARY"
-          echo "Janela: $START_DATE a $END_DATE; páginas de 100; limite de oito chamadas." >> "$GITHUB_STEP_SUMMARY"
-          cat artifacts/collection-INST-001.json >> "$GITHUB_STEP_SUMMARY"
+          echo "Instituição: $name ($source)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Janela: $START_DATE a $END_DATE; até $MAX_CALLS chamadas; até $ROWS registros por página." >> "$GITHUB_STEP_SUMMARY"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$status" != "complete" ]]; then
-            echo "A coleta não foi concluída dentro das oito chamadas configuradas." >> "$GITHUB_STEP_SUMMARY"
+            echo "A coleta não foi concluída dentro do limite configurado." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
       - name: Preparar Silver temporária
@@ -291,7 +316,7 @@ jobs:
             exit 1
           fi
       - name: Disponibilizar artefato temporário
-        if: (inputs.mode == 'collection' || inputs.mode == 'fgv_eight_pages') && always() && hashFiles('artifacts/**') != ''
+        if: (inputs.mode == 'collection' || inputs.mode == 'single_institution') && always() && hashFiles('artifacts/**') != ''
         uses: actions/upload-artifact@v4
         with:
           name: openalex-institutions-six-months-${{ github.run_id }}
