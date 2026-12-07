@@ -122,8 +122,11 @@ def verify_bronze(origin):
     rows = origin.execute(
         "SELECT openalex_id,doi,publication_date,collected_at,payload,sha256 "
         "FROM openalex_records ORDER BY rowid").fetchall()
-    if type(progress[1]) is not int or len(rows) != progress[1]:
-        raise ValueError("Contagem OpenAlex diverge do checkpoint")
+    # OpenAlex can update the result total while cursor pagination is in progress.
+    # Cursor exhaustion (finished=1) establishes completeness; expected is retained as
+    # source metadata, not treated as a stable record-count invariant.
+    if type(progress[1]) is not int or progress[1] < 0:
+        raise ValueError("Total OpenAlex inválido no checkpoint")
     stamps, previous_date = [], None
     verified = []
     for oa_id, doi, published, stamp, raw, sha in rows:
