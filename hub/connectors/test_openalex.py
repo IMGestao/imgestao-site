@@ -48,6 +48,19 @@ class OpenAlexTest(unittest.TestCase):
         self.assertEqual(self.db.execute("select doi from openalex_records where openalex_id='W1'").fetchone()[0],
                          "10.1234/w1")
 
+    def test_resume_accepts_changed_total(self):
+        first = self.client(iter([self.page("W1", next_cursor="c2", count=2)]), budget=1)
+        partial = run(self.db, self.query, first, "INST-002", "I17974374",
+                      "2025-11-29", "2026-11-28")
+        self.assertEqual(partial["status"], "partial")
+        self.assertEqual(partial["records"], 1)
+
+        resumed = self.client(iter([self.page("W2", next_cursor="c3", count=3),
+                                    self.page("W3", count=3)]), budget=2)
+        result = run(self.db, self.query, resumed, "INST-002", "I17974374",
+                     "2025-11-29", "2026-11-28")
+        self.assertEqual(result, {"pages": 3, "records": 3, "status": "complete"})
+
     def test_completed_query_is_not_refetched(self):
         first = self.client(iter([self.page("W1")]))
         run(self.db, self.query, first, "INST-002", "I17974374", "2025-11-29", "2026-11-28")
