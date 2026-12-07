@@ -69,6 +69,12 @@ class OpenAlexTest(unittest.TestCase):
                 "2026-03-01", "2026-03-31")
         self.assertEqual(self.db.execute("select count(*) from openalex_records").fetchone()[0], 0)
 
+    def test_build_query_accepts_200_rows_and_rejects_more(self):
+        query = build_query(self.institution, "2025-11-29", "2026-11-28", 200)
+        self.assertEqual(query["per-page"], 200)
+        with self.assertRaises(ValueError):
+            build_query(self.institution, "2025-11-29", "2026-11-28", 201)
+
     def test_build_query_requires_resolved_openalex_id(self):
         bad = dict(self.institution, openalex_id=None)
         with self.assertRaises(ValueError):
