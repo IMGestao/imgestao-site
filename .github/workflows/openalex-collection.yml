@@ -148,6 +148,7 @@ jobs:
           END_DATE: ${{ steps.window.outputs.end_date }}
           SOURCE_ID: ${{ inputs.institution_id }}
           MAX_CALLS: ${{ inputs.max_calls }}
+          ROWS: ${{ steps.window.outputs.rows }}
         run: |
           if [[ -z "${OPENALEX_API_KEY:-}" ]]; then
             echo "OPENALEX_API_KEY não está disponível no ambiente openalex-collection."
@@ -158,11 +159,11 @@ jobs:
           import json, re, os
           from pathlib import Path
           source = os.environ["SOURCE_ID"].strip()
-          if not re.fullmatch(r"INST-\\d{3}", source):
+          if not re.fullmatch(r"INST-\d{3}", source):
               raise SystemExit("Use o código INST-xxx existente no catálogo.")
           catalog = json.loads(Path("hub/catalog/institutions.json").read_text(encoding="utf-8"))
           matches = [row for row in catalog if row.get("id") == source and row.get("enabled") is True]
-          if len(matches) != 1 or not re.fullmatch(r"I\\d+", matches[0].get("openalex_id") or ""):
+          if len(matches) != 1 or not re.fullmatch(r"I\d+", matches[0].get("openalex_id") or ""):
               raise SystemExit("Instituição ausente, desabilitada ou com ID OpenAlex inválido.")
           print(matches[0]["id"])
           print(matches[0]["name"])
