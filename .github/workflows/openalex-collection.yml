@@ -247,7 +247,7 @@ jobs:
             exit 1
           fi
       - name: Preparar Silver temporária
-        if: inputs.mode == 'collection' || inputs.mode == 'resume'
+        if: inputs.mode == 'collection'
         run: |
           mkdir -p artifacts
           python - <<'PY'
