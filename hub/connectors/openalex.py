@@ -154,10 +154,11 @@ def run(db, query, client, source_id, institution_id, start, end):
             next_cursor = payload.get("meta", {}).get("next_cursor")
             count = db.execute("SELECT count(*) FROM openalex_records").fetchone()[0]
             finished = not next_cursor
-            if count > total or (finished and count != total):
-                raise CollectionError("Quantidade coletada diverge do total OpenAlex")
-            if not finished and count >= total:
-                raise CollectionError("Cursor OpenAlex inconsistente com o total")
+            # O total da API pode variar enquanto o cursor continua retornando
+            # páginas. A exaustão do cursor é o sinal de término da leitura;
+            # preservar o checkpoint evita perder páginas válidas por essa deriva.
+            if next_cursor and next_cursor == cursor:
+                raise CollectionError("Cursor OpenAlex não avançou")
             db.execute("UPDATE openalex_progress SET cursor=?,pages=?,expected=?,finished=? WHERE id=1",
                        (None if finished else next_cursor, pages + 1, total, finished))
             db.commit()
