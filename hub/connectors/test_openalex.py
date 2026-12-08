@@ -100,6 +100,27 @@ class OpenAlexTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_query(self.institution, "2025-11-29", "2026-11-28", 201)
 
+    def test_build_query_accepts_international_institutions(self):
+        for country in ("BR", "US", "GB", "DE", "JP"):
+            with self.subTest(country=country):
+                institution = dict(self.institution, country=country, openalex_id="I123")
+                query = build_query(institution, "2025-11-29", "2026-11-28", 100)
+                self.assertEqual(query["filter"],
+                                 "authorships.institutions.lineage:I123,"
+                                 "from_publication_date:2025-11-29,"
+                                 "to_publication_date:2026-11-28")
+
+    def test_build_query_rejects_invalid_country(self):
+        for country in (None, "", "us", "USA", "UK", "ZZ", " US", 123, []):
+            with self.subTest(country=country):
+                with self.assertRaisesRegex(ValueError, "Código de país"):
+                    build_query(dict(self.institution, country=country),
+                                "2025-11-29", "2026-11-28", 100)
+        missing = dict(self.institution)
+        del missing["country"]
+        with self.assertRaisesRegex(ValueError, "Código de país"):
+            build_query(missing, "2025-11-29", "2026-11-28", 100)
+
     def test_build_query_requires_resolved_openalex_id(self):
         bad = dict(self.institution, openalex_id=None)
         with self.assertRaises(ValueError):
