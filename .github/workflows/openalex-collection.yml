@@ -201,20 +201,26 @@ jobs:
             exit 1
           fi
           mkdir -p artifacts
-          readarray -t institution < <(python - <<'PY'
+          institution_data=$(PYTHONPATH=hub/connectors python - <<'PY'
           import json, re, os
           from pathlib import Path
+          from openalex import validate_institution
           source = os.environ["SOURCE_ID"].strip()
           if not re.fullmatch(r"INST-\d{3}", source):
               raise SystemExit("Use o código INST-xxx existente no catálogo.")
           catalog = json.loads(Path("hub/catalog/institutions.json").read_text(encoding="utf-8"))
           matches = [row for row in catalog if row.get("id") == source and row.get("enabled") is True]
-          if len(matches) != 1 or not re.fullmatch(r"I\d+", matches[0].get("openalex_id") or ""):
-              raise SystemExit("Instituição ausente, desabilitada ou com ID OpenAlex inválido.")
+          if len(matches) != 1:
+              raise SystemExit("Instituição ausente, duplicada ou desabilitada.")
+          try:
+              validate_institution(matches[0])
+          except ValueError as exc:
+              raise SystemExit(str(exc)) from None
           print(matches[0]["id"])
           print(matches[0]["name"])
           PY
-          )
+          ) || exit 1
+          readarray -t institution <<< "$institution_data"
           source="${institution[0]}"
           name="${institution[1]}"
           db="artifacts/openalex-bronze-$source.sqlite"
@@ -282,19 +288,23 @@ jobs:
             exit 1
           fi
 
-          mapfile -t institutions < <(python - <<'PY'
-          import json, re
+          institutions_data=$(PYTHONPATH=hub/connectors python - <<'PY'
+          import json
           from pathlib import Path
+          from openalex import validate_institution
           catalog = json.loads(Path("hub/catalog/institutions.json").read_text(encoding="utf-8"))
           enabled = [item for item in catalog if item.get("enabled") is True]
           if not enabled:
               raise SystemExit("Nenhuma instituição habilitada no catálogo.")
           for item in enabled:
-              if item.get("country") != "BR" or not re.fullmatch(r"I\d+", item.get("openalex_id") or ""):
-                  raise SystemExit(f"Identificador inválido para {item.get('id', 'instituição')}.")
+              try:
+                  validate_institution(item)
+              except ValueError as exc:
+                  raise SystemExit(f"{item.get('id', 'instituição')}: {exc}") from None
               print(f"{item['id']}\t{item['name']}")
           PY
-          )
+          ) || exit 1
+          mapfile -t institutions <<< "$institutions_data"
 
           partial=0
           failed=0

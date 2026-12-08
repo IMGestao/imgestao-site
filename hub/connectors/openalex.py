@@ -30,16 +30,38 @@ class CursorKeyRequired(CollectionError):
     pass
 
 
+# ISO 3166-1 alpha-2 codes; country is catalog metadata, not a query filter.
+COUNTRY_CODES = frozenset((
+    "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI "
+    "BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN "
+    "CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK "
+    "FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM "
+    "HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN "
+    "KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK "
+    "ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP "
+    "NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW "
+    "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF "
+    "TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI "
+    "VN VU WF WS YE YT ZA ZM ZW"
+).split())
+
+
+def validate_institution(institution):
+    openalex_id = institution.get("openalex_id")
+    if not isinstance(openalex_id, str) or not ID.fullmatch(openalex_id):
+        raise ValueError("ID OpenAlex da instituição ausente ou inválido")
+    country = institution.get("country")
+    if not isinstance(country, str) or country not in COUNTRY_CODES:
+        raise ValueError("Código de país ISO 3166-1 alpha-2 ausente ou inválido")
+    return openalex_id
+
+
 def build_query(institution, start, end, rows):
     date.fromisoformat(start)
     date.fromisoformat(end)
     if start > end or not 1 <= rows <= 200:
         raise ValueError("Janela ou tamanho de página inválido")
-    openalex_id = institution.get("openalex_id")
-    if not isinstance(openalex_id, str) or not ID.fullmatch(openalex_id):
-        raise ValueError("ID OpenAlex da instituição ausente ou inválido")
-    if institution.get("country") != "BR":
-        raise ValueError("A instituição não está identificada como brasileira")
+    openalex_id = validate_institution(institution)
     filters = [f"authorships.institutions.lineage:{openalex_id}",
                f"from_publication_date:{start}", f"to_publication_date:{end}"]
     return {"filter": ",".join(filters), "per-page": rows, "select": FIELDS,
