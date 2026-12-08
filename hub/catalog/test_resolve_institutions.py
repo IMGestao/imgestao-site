@@ -98,6 +98,36 @@ class InstitutionResolverTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_openalex("03vek6s52", "US")
 
+    @patch("resolve_institutions.resolve_institution")
+    def test_fia_blocked(self, resolve):
+        catalog, report = process("FIA; BR", [])
+        self.assertEqual(catalog, [])
+        self.assertEqual(report[0]["status"], "review")
+        resolve.assert_not_called()
+
+    @patch("resolve_institutions.get_json")
+    def test_openalex_name_mismatch(self, get_json):
+        get_json.return_value = {
+            "country_code": "US", "ror": "https://ror.org/03vek6s52",
+            "id": "https://openalex.org/I136199984", "display_name": "Other University"
+        }
+        with self.assertRaises(ValueError):
+            resolve_openalex("03vek6s52", "US", "Harvard University")
+
+    @patch("resolve_institutions.urlopen")
+    def test_budget_counts_requests(self, opener):
+        from urllib.error import URLError
+        opener.side_effect = URLError("offline")
+        with patch("resolve_institutions.time.sleep"):
+            catalog, report = process("Harvard University; US", [], max_calls=1)
+        self.assertEqual(opener.call_count, 1)
+        self.assertEqual(catalog, [])
+        self.assertEqual(report[0]["status"], "review")
+
+    def test_duplicate_full_url(self):
+        existing = dict(self.institution, ror="https://ror.org/03vek6s52")
+        self.assertTrue(is_duplicate([existing], self.institution))
+
 
 if __name__ == "__main__":
     unittest.main()
