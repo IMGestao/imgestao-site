@@ -1,0 +1,3 @@
+      - name: Testar cadastro institucional
+        run: |
+          python -B -m unittest discover -s hub/catalog -v
