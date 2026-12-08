@@ -1,0 +1,103 @@
+import unittest
+from unittest.mock import patch
+
+from resolve_institutions import (
+    next_id,
+    is_duplicate,
+    process,
+    resolve_ror,
+    resolve_openalex
+)
+
+
+class InstitutionResolverTest(unittest.TestCase):
+
+    def setUp(self):
+        self.institution = {
+            "name": "Harvard University",
+            "country": "US",
+            "ror": "03vek6s52",
+            "openalex_id": "I136199984",
+            "enabled": True
+        }
+
+    def test_next_id(self):
+        catalog = [{"id": "INST-012"}]
+        self.assertEqual(next_id(catalog), "INST-013")
+
+    def test_duplicate_ror(self):
+        self.assertTrue(
+            is_duplicate(
+                [self.institution],
+                self.institution
+            )
+        )
+
+    def test_new_institution(self):
+        self.assertFalse(
+            is_duplicate([], self.institution)
+        )
+
+    @patch("resolve_institutions.resolve_institution")
+    def test_register(self, resolve):
+        resolve.return_value = dict(self.institution)
+
+        catalog, report = process(
+            "Harvard University; US",
+            []
+        )
+
+        self.assertEqual(len(catalog), 1)
+        self.assertEqual(report[0]["status"], "validated")
+
+    @patch("resolve_institutions.resolve_institution")
+    def test_preserve_existing_catalog(self, resolve):
+        resolve.return_value = dict(self.institution)
+
+        existing = [{
+            "id": "INST-011",
+            "name": "FIA",
+            "country": "BR",
+            "ror": None,
+            "openalex_id": None,
+            "enabled": False
+        }]
+
+        catalog, report = process(
+            "Harvard University; US",
+            existing
+        )
+
+        self.assertEqual(catalog[0], existing[0])
+        self.assertFalse(catalog[0]["enabled"])
+        self.assertEqual(len(catalog), 2)
+
+    @patch("resolve_institutions.resolve_institution")
+    def test_repeated_registration(self, resolve):
+        resolve.return_value = dict(self.institution)
+
+        catalog, report = process(
+            "Harvard University; US\nHarvard University; US",
+            []
+        )
+
+        self.assertEqual(len(catalog), 1)
+        self.assertEqual(report[1]["status"], "duplicate")
+
+    @patch("resolve_institutions.get_json")
+    def test_ambiguous_ror(self, get_json):
+        get_json.return_value = {"items": []}
+
+        with self.assertRaises(ValueError):
+            resolve_ror("Unknown University", "US")
+
+    @patch("resolve_institutions.get_json")
+    def test_wrong_openalex_country(self, get_json):
+        get_json.return_value = {"country_code": "GB"}
+
+        with self.assertRaises(ValueError):
+            resolve_openalex("03vek6s52", "US")
+
+
+if __name__ == "__main__":
+    unittest.main()
