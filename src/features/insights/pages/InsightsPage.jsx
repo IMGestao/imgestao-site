@@ -58,7 +58,7 @@ export default function InsightsPage() {
 
       <main>
         <section className="rd-hub-banner">
-          <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 lg:py-14">
+          <div className="mx-auto max-w-7xl px-6 pt-4 pb-12 lg:px-8 lg:pt-5 lg:pb-14">
             <div className="mb-3">
               <nav className="text-sm text-slate-400">
                 <Link to="/" className="transition hover:text-slate-900">
@@ -85,7 +85,7 @@ export default function InsightsPage() {
 
         <section id="temas" className="mx-auto max-w-7xl scroll-mt-28 px-6 pt-14 lg:px-8" aria-labelledby="knowledge-themes">
           <div className="rd-section-heading"><div><p className="rd-kicker">Biblioteca de conhecimento</p><h2 id="knowledge-themes">Explore por área de conhecimento</h2></div><p>Encontre conceitos, aplicações práticas e artigos relacionados a cinco grandes temas de gestão empresarial.</p></div>
-          <div className="mt-8"><ThemeDirectory /></div>
+          <div className="mt-8"><ThemeDirectory /><Link className="rd-text-link mt-4 inline-block" to="/observatorio/">Explorar temas no Observatório</Link></div>
         </section>
         <section className="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-20" aria-labelledby="all-insights">
           <h2 id="all-insights" className="mb-6 text-2xl font-semibold text-[#0b2038]">Todos os Insights</h2>

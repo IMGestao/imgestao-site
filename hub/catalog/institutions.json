@@ -1,0 +1,98 @@
+[
+  {
+    "id": "INST-001",
+    "name": "Fundação Getulio Vargas",
+    "country": "BR",
+    "openalex_id": "I44202434",
+    "ror": "01evzkn27",
+    "enabled": true
+  },
+  {
+    "id": "INST-002",
+    "name": "Universidade de São Paulo",
+    "country": "BR",
+    "openalex_id": "I17974374",
+    "ror": "036rp1748",
+    "enabled": true
+  },
+  {
+    "id": "INST-003",
+    "name": "Insper",
+    "country": "BR",
+    "openalex_id": "I52977244",
+    "ror": "02nmavx05",
+    "enabled": true
+  },
+  {
+    "id": "INST-004",
+    "name": "Fundação Dom Cabral",
+    "country": "BR",
+    "openalex_id": "I65029402",
+    "ror": "04mz9da58",
+    "enabled": true
+  },
+  {
+    "id": "INST-005",
+    "name": "Instituto de Pesquisa Econômica Aplicada",
+    "country": "BR",
+    "openalex_id": "I3131024195",
+    "ror": "02d3hy418",
+    "enabled": true
+  },
+  {
+    "id": "INST-006",
+    "name": "Universidade Estadual de Campinas",
+    "country": "BR",
+    "openalex_id": "I181391015",
+    "ror": "04wffgt70",
+    "enabled": true
+  },
+  {
+    "id": "INST-007",
+    "name": "Universidade Federal do Rio de Janeiro",
+    "country": "BR",
+    "openalex_id": "I122140584",
+    "ror": "03490as77",
+    "enabled": true
+  },
+  {
+    "id": "INST-008",
+    "name": "Universidade Federal de Minas Gerais",
+    "country": "BR",
+    "openalex_id": "I110200422",
+    "ror": "0176yjw32",
+    "enabled": true
+  },
+  {
+    "id": "INST-009",
+    "name": "Universidade Federal do Rio Grande do Sul",
+    "country": "BR",
+    "openalex_id": "I130442723",
+    "ror": "041yk2d64",
+    "enabled": true
+  },
+  {
+    "id": "INST-010",
+    "name": "Pontifícia Universidade Católica do Rio de Janeiro",
+    "country": "BR",
+    "openalex_id": "I2699952",
+    "ror": "01dg47b60",
+    "enabled": true
+  },
+  {
+    "id": "INST-011",
+    "name": "Fundação Instituto de Administração",
+    "country": "BR",
+    "openalex_id": null,
+    "ror": null,
+    "enabled": false
+  },
+  {
+    "id": "INST-012",
+    "name": "Instituto de Pesquisas Tecnológicas",
+    "country": "BR",
+    "openalex_id": "I4210142765",
+    "ror": "041mvdf76",
+    "enabled": true
+  }
+]

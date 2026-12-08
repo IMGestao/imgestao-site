@@ -1,0 +1,52 @@
+{
+  "start": "2025-12-07",
+  "end": "2026-12-07",
+  "source": "https://github.com/IMGestao/imgestao-site/blob/e2a9e9aef17511e3049e1be6f5d2ab2c7fec02b8/docs/etl/openalex-coleta-anual-2026.md",
+  "uniqueWorks": 81243,
+  "institutions": [
+    {
+      "name": "Fundação Getulio Vargas",
+      "works": 1736
+    },
+    {
+      "name": "Universidade de São Paulo",
+      "works": 35511
+    },
+    {
+      "name": "Insper",
+      "works": 287
+    },
+    {
+      "name": "Fundação Dom Cabral",
+      "works": 166
+    },
+    {
+      "name": "Instituto de Pesquisa Econômica Aplicada",
+      "works": 196
+    },
+    {
+      "name": "Universidade Estadual de Campinas",
+      "works": 12787
+    },
+    {
+      "name": "Universidade Federal do Rio de Janeiro",
+      "works": 11265
+    },
+    {
+      "name": "Universidade Federal de Minas Gerais",
+      "works": 10369
+    },
+    {
+      "name": "Universidade Federal do Rio Grande do Sul",
+      "works": 11517
+    },
+    {
+      "name": "Pontifícia Universidade Católica do Rio de Janeiro",
+      "works": 2708
+    },
+    {
+      "name": "Instituto de Pesquisas Tecnológicas",
+      "works": 130
+    }
+  ]
+}
