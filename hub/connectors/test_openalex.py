@@ -94,6 +94,24 @@ class OpenAlexTest(unittest.TestCase):
                 "2026-03-01", "2026-03-31")
         self.assertEqual(self.db.execute("select count(*) from openalex_records").fetchone()[0], 0)
 
+    def test_quarantine_missing_title_preserves_cursor_and_payload(self):
+        bad = self.page("W1", next_cursor="c2", count=2)
+        bad["results"][0]["title"] = None
+        client = self.client(iter([bad,self.page("W2",count=2)]))
+        result = run(self.db,self.query,client,"INST-002","I17974374","2025-11-29","2026-11-28")
+        self.assertEqual(result,{"pages":2,"records":1,"status":"complete","quarantined":1})
+        reason, payload = self.db.execute("SELECT reason,payload FROM openalex_quarantine").fetchone()
+        self.assertIn("Título",reason)
+        self.assertEqual(json.loads(payload),bad["results"][0])
+        replay=run(self.db,self.query,self.client(iter([])),"INST-002","I17974374","2025-11-29","2026-11-28")
+        self.assertEqual(replay,result)
+
+    def test_quarantine_invalid_id_and_keep_strict_window(self):
+        bad=self.page("invalid")
+        result=run(self.db,self.query,self.client(iter([bad])),"INST-002","I17974374","2025-11-29","2026-11-28")
+        self.assertEqual(result,{"pages":1,"records":0,"status":"complete","quarantined":1})
+        self.assertIn("ID",self.db.execute("SELECT reason FROM openalex_quarantine").fetchone()[0])
+
     def test_build_query_accepts_200_rows_and_rejects_more(self):
         query = build_query(self.institution, "2025-11-29", "2026-11-28", 200)
         self.assertEqual(query["per-page"], 200)
