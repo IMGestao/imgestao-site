@@ -46,6 +46,8 @@ def validate_scope(db, manifest, catalog):
         if (report.get("status"), report.get("source"), report.get("institution"), report.get("records")) != (
                 "complete", source, enabled[source]["openalex_id"], item.get("records")):
             raise ValueError("Silver incompatível para " + source)
+        if item.get("quarantined",0)!=report.get("quarantined",0):
+            raise ValueError("Quarentena não reconciliada para " + source)
         run_id = report.get("run_id")
         if not run_id or run_id in runs:
             raise ValueError("ID de execução inválido")
@@ -75,7 +77,7 @@ def months():
     return ["2025-12"] + [f"2026-{month:02d}" for month in range(1, 12)]
 
 
-def generate(db, folder, sample_size=8):
+def generate(db, folder, sample_size=8, quarantined=0):
     patterns, documentary = rules(db)
     series = {month: dict(total=0, candidates=0, topics={topic:0 for topic in patterns})
               for month in months()}
@@ -137,6 +139,7 @@ def generate(db, folder, sample_size=8):
         writer.writerows(sorted(reviewed.values(),key=lambda row:rank(row[0])))
     report=dict(version=VERSION,status="experimental",start=START,end=END,source="openalex",
                 institutions=48,uniqueWorks=expected,candidates=counts["candidato"],
+                quarantinedObservations=quarantined,
                 classificationStatus=dict(counts),documentTypes=dict(types),
                 candidateTypes=sorted(CANDIDATE_TYPES),reviewSample=len(reviewed),
                 monthly=series,topics={topic:sum(row["topics"][topic] for row in series.values()) for topic in patterns})
@@ -161,7 +164,7 @@ def main():
         with tempfile.TemporaryDirectory(dir=args.output.parent) as temporary:
             folder=Path(temporary)/"edition"
             folder.mkdir()
-            result=generate(db,folder)
+            result=generate(db,folder,quarantined=sum(x.get('quarantined',0) for x in manifest['sources'].values()))
             folder.rename(args.output)
     print(json.dumps({k:v for k,v in result.items() if k!="monthly"},ensure_ascii=False))
 
