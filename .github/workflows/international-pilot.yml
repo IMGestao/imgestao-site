@@ -1,7 +1,7 @@
 name: OpenAlex - International collection pilot
 on:
   push:
-    branches: [collection/international-pilot]
+    branches: [feature/observatorio-im-beta-01]
     paths: ['.github/workflows/international-pilot.yml']
 permissions:
   contents: read
