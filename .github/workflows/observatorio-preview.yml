@@ -126,6 +126,16 @@ jobs:
               }
               await page.locator('.obs-axis-nav a').first().click();
               await page.waitForFunction(()=>document.querySelector('.obs-axis-nav a[aria-current="page"] strong')?.textContent==='Todos os eixos');
+              const selectContrast = await page.getByLabel('Ordenar por').evaluate(select => {
+                const style = el => {
+                  const c = getComputedStyle(el);
+                  return { background: c.backgroundColor, color: c.color };
+                };
+                return { control: style(select), options: [...select.options].map(style), selected: select.selectedOptions[0].text };
+              });
+              assert.deepEqual(selectContrast.control,{background:'rgb(246, 248, 251)',color:'rgb(23, 36, 56)'});
+              assert.equal(selectContrast.options.length,2);
+              assert.equal(selectContrast.options[1].color,'rgb(23, 36, 56)');
               await page.getByLabel('Ordenar por').selectOption('name');
               assert.equal(await bars.first().getAttribute('aria-label'),'Agentic AI');
               await page.getByLabel('Ordenar por').selectOption('count');
