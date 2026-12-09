@@ -1,0 +1,165 @@
+name: OpenAlex - Carga anual calendario
+on:
+  push:
+    branches: [feature/observatorio-im-beta-01]
+    paths: ['.github/workflows/openalex-annual-calendar.yml']
+  workflow_dispatch:
+    inputs:
+      resume_run_id:
+        description: ID da rodada anual anterior para retomar
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: openalex-multisource-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/feature/observatorio-im-beta-01'
+    runs-on: ubuntu-latest
+    environment: openalex-collection
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testes de regressao
+        run: |
+          python -B -m unittest discover -s hub/connectors -v
+          PYTHONPATH=hub/connectors python -B -m unittest discover -s hub/etl -v
+          python -B -m unittest discover -s hub/classification -v
+      - name: Restaurar base nacional aprovada
+        if: inputs.resume_run_id == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: openalex-institutions-12-months-47795501380
+          path: baseline/
+          run-id: 47795501380
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restaurar rodada anterior
+        if: inputs.resume_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: openalex-annual-calendar
+          path: artifacts/
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Completar janela anual e consolidar Silver
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          PYTHONPATH: hub/connectors:hub/etl
+        run: |
+          python -B - <<'PY'
+          import json, os, sqlite3, shutil
+          from pathlib import Path
+          from contextlib import closing
+          from openalex import build_query, run, OpenAlexClient, CollectionError, validate_institution
+          from openalex_silver import import_openalex
+
+          START, END = '2025-12-01', '2026-11-30'
+          OLD_START, OLD_END = '2025-12-07', '2026-12-07'
+          GAP_END = '2025-12-06'
+          ROWS, ROUND_BUDGET, SLICE = 100, 400, 5
+          key = os.environ.get('OPENALEX_API_KEY')
+          if not key:
+              raise SystemExit('Credencial OpenAlex ausente')
+          out = Path('artifacts')
+          out.mkdir(exist_ok=True)
+          catalog = json.loads(Path('hub/catalog/institutions.json').read_text())
+          enabled = {x['id']: x for x in catalog if x.get('enabled') is True}
+          national = {k for k,v in enabled.items() if v['country']=='BR'}
+          if len(enabled)!=48 or len(national)!=11 or 'INST-011' in enabled:
+              raise SystemExit('Catalogo diverge do escopo aprovado')
+          for inst in enabled.values():
+              validate_institution(inst)
+          silver = out / 'openalex-silver.sqlite'
+          manifest = out / 'annual-manifest.json'
+          if not manifest.exists():
+              baseline = Path('baseline')
+              for source in sorted(national):
+                  path = baseline / f'openalex-bronze-{source}.sqlite'
+                  with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)) as db:
+                      signature, finished = db.execute('SELECT signature,finished FROM openalex_progress WHERE id=1').fetchone()
+                  sig = json.loads(signature)
+                  if sig[:5] != ['openalex-v1',source,enabled[source]['openalex_id'],OLD_START,OLD_END] or finished!=1:
+                      raise SystemExit(f'Baseline nacional incompatível: {source}')
+              shutil.copy2(baseline/'openalex-silver.sqlite',silver)
+              with closing(sqlite3.connect(silver)) as db:
+                  if db.execute('PRAGMA quick_check').fetchone()!=('ok',) or db.execute('PRAGMA foreign_key_check').fetchone():
+                      raise SystemExit('Silver nacional invalida')
+                  if db.execute('SELECT count(*) FROM publications').fetchone()[0]!=81243:
+                      raise SystemExit('Contagem da baseline nacional divergente')
+              state = dict(start=START,end=END,baseline_run=47795501380,rows=ROWS,sources={},rounds=[])
+          else:
+              state = json.loads(manifest.read_text())
+              if (state['start'],state['end'],state['baseline_run'],state['rows'])!=(START,END,47795501380,ROWS):
+                  raise SystemExit('Checkpoint incompatível')
+              if not silver.is_file() or set(state['sources'])-set(enabled):
+                  raise SystemExit('Checkpoint Silver ou catálogo inválido')
+          def save():
+              tmp=manifest.with_suffix('.tmp')
+              tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2))
+              tmp.replace(manifest)
+          save()
+          # Cada fonte nacional recebe apenas a lacuna inicial. O excesso de dezembro
+          # de 2026 permanece na Silver de origem, mas jamais integra a janela analítica.
+          budget=ROUND_BUDGET
+          halted=False
+          while budget>0 and not halted:
+              pending=[s for s in sorted(enabled) if state['sources'].get(s,{}).get('status')!='complete']
+              if not pending:
+                  break
+              for source in pending:
+                  if budget<=0:
+                      break
+                  inst=enabled[source]
+                  end=GAP_END if source in national else END
+                  path=out/f'openalex-bronze-{source}.sqlite'
+                  client=OpenAlexClient(min(SLICE,budget),key)
+                  try:
+                      with closing(sqlite3.connect(path)) as db:
+                          result=run(db,build_query(inst,START,end,ROWS),client,source,inst['openalex_id'],START,end)
+                      report=dict(result,source=source,start=START,end=end,reused_baseline=source in national)
+                      if result['status']=='complete':
+                          report['silver']=import_openalex(path,silver)
+                  except (CollectionError,ValueError,KeyError,OSError,sqlite3.Error) as exc:
+                      report=dict(source=source,start=START,end=end,status='failed',reason=str(exc))
+                      halted=True
+                  budget-=client.calls
+                  report['calls_this_slice']=client.calls
+                  state['sources'][source]=report
+                  save()
+                  print(json.dumps(report,ensure_ascii=False),flush=True)
+                  if halted:
+                      break
+                  if client.calls==0 and report['status']!='complete':
+                      halted=True
+                      break
+          complete=sum(x.get('status')=='complete' for x in state['sources'].values())
+          with closing(sqlite3.connect(silver)) as db:
+              if db.execute('PRAGMA quick_check').fetchone()!=('ok',) or db.execute('PRAGMA foreign_key_check').fetchone():
+                  raise SystemExit('Silver invalida')
+              unique=db.execute('SELECT count(*) FROM publications WHERE publication_date BETWEEN ? AND ?',(START,END)).fetchone()[0]
+          state['rounds'].append(dict(run_id=os.environ['GITHUB_RUN_ID'],calls=ROUND_BUDGET-budget,complete=complete,unique_in_window=unique))
+          state['status']='complete' if complete==48 else 'partial'
+          save()
+          print(json.dumps(state['rounds'][-1]),flush=True)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as stream:
+              stream.write(f'Janela: {START} a {END}; instituições completas: {complete}/48; obras únicas na janela: {unique}; chamadas nesta rodada: {ROUND_BUDGET-budget}.\n')
+          if complete!=48:
+              raise SystemExit('Carga parcial; retomar artefato desta rodada')
+          PY
+      - name: Preservar resultados e checkpoints
+        if: always() && hashFiles('artifacts/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: openalex-annual-calendar
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: error
