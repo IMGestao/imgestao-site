@@ -1,36 +1,78 @@
-*** Begin Patch
-*** Update File: .github/workflows/international-pilot.yml
-@@
-       - uses: actions/setup-python@v5
-         with:
-           python-version: '3.12'
-+      - name: Resume preserved pilot checkpoint
-+        uses: actions/download-artifact@v4
-+        with:
-+          name: international-pilot
-+          path: artifacts/
-+        continue-on-error: true
-@@
--          with sqlite3.connect(silver) as db:
--              db.executescript(Path("docs/data-model/001-initial.sql").read_text())
--              db.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text())
-+          with sqlite3.connect(silver) as db:
-+              db.executescript(Path("docs/data-model/001-initial.sql").read_text())
-+              db.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text())
-           catalog = json.loads(Path("hub/catalog/institutions.json").read_text())
-           summary = []
-           for source in ("INST-013", "INST-020", "INST-029"):
-@@
--              with report.open("w") as stream:
--                  result = subprocess.run([sys.executable, "-B", "hub/connectors/openalex.py", "--source", source, "--database", str(bronze), "--start", str(start), "--end", str(end), "--rows", "100", "--max-calls", "3"], stdout=stream)
-+              with report.open("w") as stream:
-+                  result = subprocess.run([sys.executable, "-B", "hub/connectors/openalex.py", "--source", source, "--database", str(bronze), "--start", str(start), "--end", str(end), "--rows", "100", "--max-calls", "20"], stdout=stream)
-@@
--              if data.get("status") == "complete":
-+              if data.get("status") == "complete":
-@@
--          if any(x["collection"].get("status") != "complete" for x in summary):
--              raise SystemExit("Pilot incomplete; checkpoints preserved")
-+          if any(x["collection"].get("status") != "complete" for x in summary):
-+              raise SystemExit("Pilot incomplete; checkpoints preserved")
-*** End Patch
+name: OpenAlex - International collection pilot
+on:
+  push:
+    branches: [feature/observatorio-im-beta-01]
+    paths: ['.github/workflows/international-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: openalex-multisource-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    environment: openalex-collection
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Resume preserved pilot checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: international-pilot
+          path: artifacts/
+        continue-on-error: true
+      - name: Test existing pipeline
+        run: |
+          python -B hub/connectors/test_openalex.py -v
+          PYTHONPATH=hub/connectors python -B hub/etl/test_openalex_silver.py -v
+      - name: Collect international sample and transform
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: |
+          mkdir -p artifacts
+          python - <<'PY'
+          import json, sqlite3, subprocess, sys, os
+          from pathlib import Path
+          from datetime import date, timedelta
+          if not os.environ.get("OPENALEX_API_KEY"):
+              raise SystemExit("Missing OpenAlex credential")
+          end = date.today()
+          start = end - timedelta(days=6)
+          out = Path("artifacts")
+          silver = out / "openalex-silver.sqlite"
+          with sqlite3.connect(silver) as db:
+              db.executescript(Path("docs/data-model/001-initial.sql").read_text())
+              db.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text())
+          catalog = json.loads(Path("hub/catalog/institutions.json").read_text())
+          summary = []
+          for source in ("INST-013", "INST-020", "INST-029"):
+              row = next(x for x in catalog if x["id"] == source and x["enabled"])
+              bronze = out / f"openalex-bronze-{source}.sqlite"
+              report = out / f"collection-{source}.json"
+              with report.open("w") as stream:
+                  result = subprocess.run([sys.executable, "-B", "hub/connectors/openalex.py", "--source", source, "--database", str(bronze), "--start", str(start), "--end", str(end), "--rows", "100", "--max-calls", "20"], stdout=stream)
+              data = json.loads(report.read_text())
+              print(json.dumps({"institution": row["name"], "collection": data}, ensure_ascii=False), flush=True)
+              item = {"institution": row["name"], "collection": data, "returncode": result.returncode}
+              if data.get("status") == "complete":
+                  with (out / f"silver-{source}.json").open("w") as stream:
+                      subprocess.run([sys.executable, "-B", "hub/etl/openalex_silver.py", "--openalex-bronze", str(bronze), "--silver", str(silver)], stdout=stream, check=True)
+                  item["silver"] = json.loads((out / f"silver-{source}.json").read_text())
+                  print(json.dumps(item["silver"], ensure_ascii=False), flush=True)
+              summary.append(item)
+          (out / "pilot-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
+          if any(x["collection"].get("status") != "complete" for x in summary):
+              raise SystemExit("Pilot incomplete; checkpoints preserved")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('artifacts/**') != ''
+        with:
+          name: international-pilot
+          path: artifacts/
+          retention-days: 14
