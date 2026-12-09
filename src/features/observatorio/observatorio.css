@@ -1040,3 +1040,61 @@
   outline: 3px solid #9ecbff;
   outline-offset: 2px;
 }
+
+/* Beta 0.4 — hierarquia e alinhamento do cartão de Total de Publicações.
+   O número usa exatamente 1,63 vez a fonte do título do tema. */
+.obs-dashboard-v4 .obs-detail {
+  --obs-topic-title-size: clamp(1.35rem, 2.2vw, 1.8rem);
+}
+.obs-dashboard-v4 .obs-detail h2 {
+  font-size: var(--obs-topic-title-size);
+}
+.obs-dashboard-v4 .obs-detail-highlight {
+  padding: 1.35rem 1.15rem 1.25rem;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: .65rem;
+}
+.obs-dashboard-v4 .obs-detail-highlight > small {
+  font-size: .76rem;
+  letter-spacing: .035em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  font-weight: 750;
+  text-align: center;
+}
+.obs-dashboard-v4 .obs-detail-highlight > strong {
+  font-size: calc(var(--obs-topic-title-size) * 1.63);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.05;
+  margin: .2rem 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.obs-dashboard-v4 .obs-detail-highlight > div {
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: .7rem;
+  row-gap: .2rem;
+  width: 100%;
+  text-align: center;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+.obs-dashboard-v4 .obs-detail-highlight > div b {
+  font-size: 1.06em;
+  font-weight: 750;
+}
+@media (max-width: 600px) {
+  .obs-dashboard-v4 .obs-detail {
+    --obs-topic-title-size: clamp(1.35rem, 5.2vw, 1.8rem);
+  }
+  .obs-dashboard-v4 .obs-detail-highlight {
+    padding: 1.1rem .8rem;
+  }
+}
