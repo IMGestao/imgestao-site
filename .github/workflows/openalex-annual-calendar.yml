@@ -205,7 +205,7 @@ jobs:
         env:
           PYTHONPATH: hub/connectors:hub/etl:hub/classification
         run: |
-          python -B hub/etl/audit_openalex_annual.py --artifacts artifacts --baseline audit-baseline --output artifacts/audit
+          python -B hub/classification/audit_openalex_annual.py --artifacts artifacts --baseline audit-baseline --output artifacts/audit
       - name: Preservar resultados e checkpoints
         if: always() && hashFiles('artifacts/**') != ''
         uses: actions/upload-artifact@v4
