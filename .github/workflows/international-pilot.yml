@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: openalex-multisource-collection
   cancel-in-progress: false
@@ -26,6 +27,8 @@ jobs:
         with:
           name: international-pilot
           path: artifacts/
+          run-id: 48226446651
+          github-token: ${{ secrets.GITHUB_TOKEN }}
         continue-on-error: true
       - name: Test existing pipeline
         run: |
