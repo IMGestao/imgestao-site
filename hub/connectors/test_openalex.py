@@ -145,5 +145,31 @@ class OpenAlexTest(unittest.TestCase):
             build_query(bad, "2025-11-29", "2026-11-28", 100)
 
 
+
+    def test_resume_deduplicates_repeated_work(self):
+        first = self.client(iter([self.page("W1", next_cursor="c2", count=2)]), budget=1)
+        run(self.db, self.query, first, "INST-002", "I17974374", "2025-11-29", "2026-11-28")
+        resumed = self.client(iter([self.page("W1", next_cursor="c3", count=2),
+                                    self.page("W2", count=2)]), budget=2)
+        result = run(self.db, self.query, resumed, "INST-002", "I17974374",
+                     "2025-11-29", "2026-11-28")
+        self.assertEqual(result, {"pages": 3, "records": 2, "status": "complete"})
+        self.assertEqual(self.db.execute("SELECT count(*) FROM openalex_revisions").fetchone()[0], 0)
+
+    def test_resume_preserves_changed_work_revision(self):
+        original = self.page("W1", next_cursor="c2", count=1)
+        run(self.db, self.query, self.client(iter([original]), budget=1),
+            "INST-002", "I17974374", "2025-11-29", "2026-11-28")
+        updated = self.page("W1", count=1)
+        updated["results"][0]["title"] = "Titulo corrigido"
+        result = run(self.db, self.query, self.client(iter([updated]), budget=1),
+                     "INST-002", "I17974374", "2025-11-29", "2026-11-28")
+        self.assertEqual(result["records"], 1)
+        current = json.loads(self.db.execute("SELECT payload FROM openalex_records").fetchone()[0])
+        prior = json.loads(self.db.execute("SELECT payload FROM openalex_revisions").fetchone()[0])
+        self.assertEqual(current["title"], "Titulo corrigido")
+        self.assertEqual(prior, original["results"][0])
+
+
 if __name__ == "__main__":
     unittest.main()
