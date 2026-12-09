@@ -148,6 +148,10 @@ def run(db, query, client, source_id, institution_id, start, end):
         CREATE TABLE IF NOT EXISTS openalex_records (
             openalex_id TEXT PRIMARY KEY NOT NULL, doi TEXT, publication_date TEXT NOT NULL,
             collected_at TEXT NOT NULL, payload TEXT NOT NULL, sha256 TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS openalex_revisions (
+            openalex_id TEXT NOT NULL, doi TEXT, publication_date TEXT NOT NULL,
+            collected_at TEXT NOT NULL, payload TEXT NOT NULL, sha256 TEXT NOT NULL,
+            PRIMARY KEY(openalex_id,sha256));
         CREATE TABLE IF NOT EXISTS openalex_quarantine (
             page INTEGER NOT NULL, position INTEGER NOT NULL,
             publication_date TEXT NOT NULL, collected_at TEXT NOT NULL,
@@ -195,11 +199,17 @@ def run(db, query, client, source_id, institution_id, start, end):
                                (pages + 1, position, work["publication_date"], stamp, str(exc), raw,
                                 hashlib.sha256(raw.encode()).hexdigest()))
                     continue
-                try:
-                    db.execute("INSERT INTO openalex_records VALUES(?,?,?,?,?,?)",
-                               (*record[:3], stamp, *record[3:]))
-                except sqlite3.IntegrityError:
-                    raise CollectionError("ID OpenAlex repetido na consulta") from None
+                # Uma consulta retomada pode repetir obras quando o indice da API muda.
+                # Preservar a versao anterior permite reconciliar a atualizacao da Bronze.
+                db.execute("""INSERT OR IGNORE INTO openalex_revisions
+                    SELECT * FROM openalex_records WHERE openalex_id=? AND sha256<>?""",
+                    (record[0], record[4]))
+                db.execute("""INSERT INTO openalex_records VALUES(?,?,?,?,?,?)
+                    ON CONFLICT(openalex_id) DO UPDATE SET doi=excluded.doi,
+                    publication_date=excluded.publication_date, collected_at=excluded.collected_at,
+                    payload=excluded.payload, sha256=excluded.sha256
+                    WHERE openalex_records.sha256<>excluded.sha256""",
+                    (*record[:3], stamp, *record[3:]))
             next_cursor = payload.get("meta", {}).get("next_cursor")
             count = db.execute("SELECT count(*) FROM openalex_records").fetchone()[0]
             finished = not next_cursor
