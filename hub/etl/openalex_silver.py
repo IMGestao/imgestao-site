@@ -119,9 +119,14 @@ def verify_bronze(origin):
             f"to_publication_date:{end}" not in filters or
             query.get("sort") != "publication_date:desc"):
         raise ValueError("Consulta OpenAlex diverge da instituição, janela ou ordenação declaradas")
+    # Checkpoints com revisoes preservam a ordem de chegada da API, que pode
+    # mudar entre rodadas. A leitura canonica ordena os registros atuais por data.
+    revised = origin.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='openalex_revisions'").fetchone()
+    order = "publication_date DESC,openalex_id" if revised else "rowid"
     rows = origin.execute(
         "SELECT openalex_id,doi,publication_date,collected_at,payload,sha256 "
-        "FROM openalex_records ORDER BY rowid").fetchall()
+        "FROM openalex_records ORDER BY " + order).fetchall()
     # OpenAlex can update the result total while cursor pagination is in progress.
     # Cursor exhaustion (finished=1) establishes completeness; expected is retained as
     # source metadata, not treated as a stable record-count invariant.
