@@ -156,6 +156,24 @@ def verify_bronze(origin):
     return source_id, institution_id, start, end, key, stamps, verified
 
 
+def verify_quarantine(origin, start, end):
+    if not origin.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='openalex_quarantine'").fetchone():
+        return 0
+    count = 0
+    for published, stamp, reason, raw, sha in origin.execute(
+            "SELECT publication_date,collected_at,reason,payload,sha256 FROM openalex_quarantine"):
+        utc(stamp)
+        if digest(raw.encode()) != sha:
+            raise ValueError("Hash do registro em quarentena divergente")
+        item = json.loads(raw)
+        if item.get("publication_date") != published or not start <= published <= end:
+            raise ValueError("Registro em quarentena fora da janela")
+        if reason not in ("ID OpenAlex inválido", "Título ausente ou inválido"):
+            raise ValueError("Motivo da quarentena inválido")
+        count += 1
+    return count
+
+
 def _find_publication(db, doi, oa_id):
     by_doi = db.execute("SELECT publication_id,doi,openalex_id FROM publications WHERE doi=?", (doi,)).fetchone() if doi else None
     by_openalex = db.execute("SELECT publication_id,doi,openalex_id FROM publications WHERE openalex_id=?", (oa_id,)).fetchone()
@@ -308,6 +326,7 @@ def import_openalex(origin_path, silver_path, catalog_path=None):
         with db:
             db.execute("BEGIN IMMEDIATE")
             source_id, institution_id, start, end, run_id, stamps, records = verify_bronze(origin)
+            quarantined = verify_quarantine(origin, start, end)
             institution = catalog_by_id.get(source_id)
             if not institution or institution.get("openalex_id") != institution_id:
                 raise ValueError("Instituição da coleta não corresponde ao catálogo versionado")
@@ -319,9 +338,12 @@ def import_openalex(origin_path, silver_path, catalog_path=None):
                 _merge_record(db, run_id, record, catalog_by_openalex)
             if db.execute("PRAGMA foreign_key_check").fetchone():
                 raise ValueError("Integridade relacional Silver divergente")
-            return {"status": "complete", "source": source_id, "institution": institution_id,
-                    "records": len(records), "inserted": db.execute("SELECT count(*) FROM publications").fetchone()[0]-before,
-                    "run_id": run_id}
+            report = {"status": "complete", "source": source_id, "institution": institution_id,
+                      "records": len(records), "inserted": db.execute("SELECT count(*) FROM publications").fetchone()[0]-before,
+                      "run_id": run_id}
+            if quarantined:
+                report["quarantined"] = quarantined
+            return report
 
 
 def main():
