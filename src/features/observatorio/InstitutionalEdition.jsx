@@ -64,7 +64,7 @@ export default function InstitutionalEdition() {
                 </select>
               </label>
               <label htmlFor="obs-institution">Instituição
-                <select id="obs-institution" value={name} onChange={event => setName(event.target.value)}>
+                <select aria-label="Instituição" id="obs-institution" value={name} onChange={event => setName(event.target.value)}>
                   <option value="">Todas as instituições</option>
                   {categoryRows.map(item => <option key={item.name}>{item.name}</option>)}
                 </select>
