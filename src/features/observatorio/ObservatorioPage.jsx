@@ -64,19 +64,17 @@ function Dashboard({params,hydrated}) {
   const [months,setMonths] = useState(12);
   const [origin,setOrigin] = useState("all");
   const [order,setOrder] = useState("count");
-  const [expanded,setExpanded] = useState(false);
   const [chosen,setChosen] = useState("TOP-013");
   const sourceRows = useMemo(() => topics.map(t=>dataset(t,pilot,months)),[pilot,months]);
   const filtered = sourceRows.filter(r=>axis<0 || r.topic.axis===axis);
   const rows = [...filtered].sort((a,b)=>(order==="count" ? amount(b,origin)-amount(a,origin) : 0)
     || a.topic.name.localeCompare(b.topic.name,"pt-BR"));
-  const visible = expanded ? rows : rows.slice(0,6);
   const selected = filtered.find(row=>row.topic.id===chosen) || rows[0];
   const topic = selected.topic;
   const selectedCount = amount(selected,origin);
   const universe = sourceRows.reduce((sum,row)=>sum+amount(row,origin),0);
   const currentDenominator = universe || 1;
-  const maximum = Math.max(1,...visible.map(row=>amount(row,origin)));
+  const maximum = Math.max(1,...rows.map(row=>amount(row,origin)));
   const columns = origin==="all" ? ["academic","market"] : [origin];
   const currentPrevious = pilot || origin!=="all" ? null : selected.previous;
   const change = currentPrevious===null ? null : variation(selectedCount,currentPrevious);
@@ -136,7 +134,7 @@ function Dashboard({params,hydrated}) {
               <div className="obs-board-heading">
                 <h2 id="obs-chart-title">Publicações por tema</h2>
                 <p>Selecione um tema para ver os detalhes.</p>
-                <div className="obs-subline">{visible.length} de {filtered.length} temas · {pilot?"Contagens do piloto por origem": monthLabels[months][0]+" vs. "+monthLabels[months][1]}</div>
+                <div className="obs-subline">{filtered.length} de {filtered.length} temas · {pilot?"Contagens do piloto por origem": monthLabels[months][0]+" vs. "+monthLabels[months][1]}</div>
               </div>
               <div className="obs-legend-toolbar">
                 <div className="obs-chart-legend">{columns.map(column=><span key={column}><i className={"obs-legend-dot "+column} aria-hidden="true"/>{originLabels[column]}</span>)}</div>
@@ -147,7 +145,7 @@ function Dashboard({params,hydrated}) {
                   <span>Tema</span><span>Publicações</span><span>% do total</span><span>Variação vs. anterior</span>
                 </div>
                 <div id="topic-bars" className="obs-leaderboard-rows">
-                  {visible.map(row=>{
+                  {rows.map(row=>{
                     const count=amount(row,origin);
                     const delta=pilot||origin!=="all"?null:variation(count,row.previous);
                     return <button key={row.topic.id} type="button" className="obs-leaderboard-row" aria-label={row.topic.name} aria-pressed={topic.id===row.topic.id} onClick={()=>setChosen(row.topic.id)}>
@@ -165,9 +163,6 @@ function Dashboard({params,hydrated}) {
                 </div>
               </div>
               <div className="obs-board-footer">
-                <button type="button" className="obs-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
-                  {expanded?"Mostrar apenas seis temas":"Ver todos os "+filtered.length+" temas"}
-                </button>
                 <p>{pilot?"% do total de sugestões temáticas por tema (pode haver múltiplos temas por publicação). Variação temporal indisponível.":
                   "% do total: participação nas "+format(universe)+" incidências temáticas simuladas dos 19 temas. Variação: comparação fictícia entre períodos equivalentes."}</p>
               </div>
