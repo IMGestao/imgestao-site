@@ -23,7 +23,7 @@ jobs:
     environment: openalex-collection
     timeout-minutes: 90
     env:
-      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48428644258' }}
+      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48434875704' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -192,6 +192,20 @@ jobs:
         if: success()
         run: |
           python -B hub/classification/openalex_annual.py --silver artifacts/openalex-silver.sqlite --manifest artifacts/annual-manifest.json --output artifacts/classification
+      - name: Restaurar Bronze nacional para auditoria final
+        if: success()
+        uses: actions/download-artifact@v4
+        with:
+          name: openalex-institutions-12-months-47795501380
+          path: audit-baseline/
+          run-id: 47795501380
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Auditar hashes, reconciliar periodos e volumes institucionais
+        if: success()
+        env:
+          PYTHONPATH: hub/connectors:hub/etl:hub/classification
+        run: |
+          python -B hub/etl/audit_openalex_annual.py --artifacts artifacts --baseline audit-baseline --output artifacts/audit
       - name: Preservar resultados e checkpoints
         if: always() && hashFiles('artifacts/**') != ''
         uses: actions/upload-artifact@v4
