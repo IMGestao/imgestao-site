@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: openalex-collection
     timeout-minutes: 90
+    env:
+      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48238192155' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +37,7 @@ jobs:
           PYTHONPATH=hub/connectors python -B -m unittest discover -s hub/etl -v
           python -B -m unittest discover -s hub/classification -v
       - name: Restaurar base nacional aprovada
-        if: inputs.resume_run_id == ''
+        if: env.RESUME_RUN_ID == ''
         uses: actions/download-artifact@v4
         with:
           name: openalex-institutions-12-months-47795501380
@@ -43,12 +45,12 @@ jobs:
           run-id: 47795501380
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Restaurar rodada anterior
-        if: inputs.resume_run_id != ''
+        if: env.RESUME_RUN_ID != ''
         uses: actions/download-artifact@v4
         with:
           name: openalex-annual-calendar
           path: artifacts/
-          run-id: ${{ inputs.resume_run_id }}
+          run-id: ${{ env.RESUME_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Completar janela anual e consolidar Silver
         env:
@@ -128,6 +130,8 @@ jobs:
                       report=dict(result,source=source,start=START,end=end,reused_baseline=source in national)
                       if result['status']=='complete':
                           report['silver']=import_openalex(path,silver)
+                          if report.get('quarantined',0)!=report['silver'].get('quarantined',0):
+                              raise ValueError('Contagem de quarentena divergente')
                   except (CollectionError,ValueError,KeyError,OSError,sqlite3.Error) as exc:
                       report=dict(source=source,start=START,end=end,status='failed',reason=str(exc))
                       halted=True
@@ -155,6 +159,10 @@ jobs:
           if complete!=48:
               raise SystemExit('Carga parcial; retomar artefato desta rodada')
           PY
+      - name: Classificar carga anual completa e gerar séries experimentais
+        if: success()
+        run: |
+          python -B hub/classification/openalex_annual.py --silver artifacts/openalex-silver.sqlite --manifest artifacts/annual-manifest.json --output artifacts/classification
       - name: Preservar resultados e checkpoints
         if: always() && hashFiles('artifacts/**') != ''
         uses: actions/upload-artifact@v4
