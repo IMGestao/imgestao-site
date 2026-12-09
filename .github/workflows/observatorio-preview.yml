@@ -116,9 +116,12 @@ jobs:
               assert.equal(await page.locator('#topic-bars .obs-bar-fill').count(),38);
               for (const [index,count] of [[0,6],[1,6],[2,7]]) {
                 const section = page.locator('.obs-axis-nav a').nth(index+1);
+                const expected = await section.locator('span').innerText();
                 await section.click();
-                await page.waitForFunction(count=>document.querySelectorAll('#topic-bars button').length===count,count);
-                assert.equal(await page.locator('#category').innerText(),await section.locator('span').innerText());
+                await page.waitForFunction(({count,expected})=>document.querySelectorAll('#topic-bars button').length===count &&
+                  document.querySelector('#category')?.textContent===expected &&
+                  document.querySelector('.obs-axis-nav a[aria-current="page"] span')?.textContent===expected,{count,expected});
+                assert.equal(await page.locator('#category').innerText(),expected);
               }
               await page.locator('.obs-axis-nav a').first().click();
               await page.waitForFunction(()=>document.querySelectorAll('#topic-bars button').length===19);
