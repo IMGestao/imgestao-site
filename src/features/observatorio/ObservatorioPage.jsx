@@ -105,7 +105,7 @@ function Dashboard({params,hydrated}) {
           </nav>
           <p className="obs-data-disclosure" role="note">
             {pilot ? <>Dados reais do piloto im-f06-v1: {format(edition.sources.crossref)} registros Crossref e {format(edition.sources["google-news"])} notícias Google News. {format(edition.suggested)} publicações com sugestões automáticas, ainda não validadas. As janelas das origens são diferentes e não permitem comparação temporal.</>
-              : <>**Demonstração visual:** números, percentuais e períodos inteiramente simulados. Não representam publicações coletadas nem resultados consolidados do IM Knowledge Hub.</>}
+              : <><strong>Demonstração visual:</strong> números, percentuais e períodos inteiramente simulados. Não representam publicações coletadas nem resultados consolidados do IM Knowledge Hub.</>}
           </p>
           <nav className="obs-axis-nav" aria-label="Explorar por eixo estratégico">
             {["Todos os eixos", ...axes].map((name,position) => {
