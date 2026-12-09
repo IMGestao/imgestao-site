@@ -91,6 +91,38 @@ class InstitutionResolverTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_ror("Unknown University", "US")
 
+    @staticmethod
+    def ror_candidate(rid="03vek6s52", country="US", status="active"):
+        return {"id": "https://ror.org/" + rid, "status": status,
+                "names": [{"value": "Harvard University"}],
+                "locations": [{"geonames_details": {"country_code": country}}]}
+
+    @patch("resolve_institutions.get_json")
+    def test_ror_fallback_unique_exact(self, get_json):
+        get_json.side_effect = [{"items": []}, {"number_of_results": 2, "items": [
+            self.ror_candidate(), self.ror_candidate("00f54p054", "GB")]}]
+        self.assertEqual(resolve_ror("Harvard University", "US"), "03vek6s52")
+        self.assertIn("query=", get_json.call_args.args[0])
+
+    @patch("resolve_institutions.get_json")
+    def test_ror_fallback_ambiguous(self, get_json):
+        get_json.side_effect = [{"items": []}, {"number_of_results": 2, "items": [
+            self.ror_candidate(), self.ror_candidate("00f54p054")]}]
+        with self.assertRaisesRegex(ValueError, "inconclusiva"):
+            resolve_ror("Harvard University", "US")
+
+    @patch("resolve_institutions.get_json")
+    def test_ror_fallback_inactive(self, get_json):
+        get_json.side_effect = [{"items": []}, {"items": [self.ror_candidate(status="inactive")]}]
+        with self.assertRaises(ValueError):
+            resolve_ror("Harvard University", "US")
+
+    @patch("resolve_institutions.get_json")
+    def test_ror_fallback_truncated(self, get_json):
+        get_json.side_effect = [{"items": []}, {"number_of_results": 2, "items": [self.ror_candidate()]}]
+        with self.assertRaises(ValueError):
+            resolve_ror("Harvard University", "US")
+
     @patch("resolve_institutions.get_json")
     def test_wrong_openalex_country(self, get_json):
         get_json.return_value = {"country_code": "GB"}
