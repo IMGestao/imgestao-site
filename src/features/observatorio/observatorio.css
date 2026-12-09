@@ -1188,3 +1188,24 @@
     font-size: 1rem;
   }
 }
+
+/* Publicações por instituição */
+.obs-institutions .obs-institution-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin:1.5rem 0 1rem; }
+.obs-institutions .obs-institution-filters label { display:grid; gap:.45rem; color:#bdc6d3; font-size:.85rem; min-width:0; }
+.obs-institutions .obs-institution-filters select { width:100%; min-width:0; min-height:44px; background:#17273d; color:#edf4fd; border:1px solid #405977; border-radius:.5rem; padding:.65rem; color-scheme:dark; font:inherit; }
+.obs-institutions .obs-institution-filters select:focus-visible { outline:2px solid #7fa7d2; outline-offset:2px; }
+.obs-institutions .obs-institution-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin:1rem 0; }
+.obs-institutions .obs-institution-metrics>div { padding:1.1rem; background:#17273d; border:1px solid #334258; border-radius:.65rem; }
+.obs-institutions .obs-institution-metrics span { display:block; color:#bdc6d3; font-size:.8rem; }
+.obs-institutions .obs-institution-metrics strong { display:block; color:#edf4fd; font-size:clamp(1.3rem,2.3vw,2rem); margin-top:.4rem; overflow-wrap:anywhere; }
+.obs-institutions .obs-institution-period,.obs-institutions .obs-institution-note { color:#bdc6d3; font-size:.85rem; line-height:1.6; }
+.obs-institutions .obs-institution-table { overflow-x:auto; margin-top:1rem; border:1px solid #d6dce4; border-radius:.65rem; }
+.obs-institutions .obs-institution-table table { min-width:780px; width:100%; margin:0; }
+.obs-institutions .obs-institution-table caption { padding:1rem; text-align:left; font-weight:700; }
+.obs-institutions .obs-institution-table th,.obs-institutions .obs-institution-table td { padding:1rem; vertical-align:top; }
+.obs-institutions .obs-institution-table tfoot { background:#edf2f7; font-weight:700; }
+.obs-institutions .obs-institution-empty { padding:1rem; }
+@media(max-width:800px) {
+ .obs-institutions .obs-institution-filters,.obs-institutions .obs-institution-metrics { grid-template-columns:1fr; }
+ .obs-institutions .obs-institution-filters select { font-size:1rem; }
+}
