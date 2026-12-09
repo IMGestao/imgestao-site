@@ -43,7 +43,7 @@ const demo = {
   "TOP-018": [230, 280, 530],
   "TOP-019": [210, 223, 450]
 };
-function dataset(topic, pilot, days, comparison) {
+function dataset(topic, pilot, days, comparison, origin) {
   if (pilot) return { topic, academic: edition.topics[topic.id].crossref, market: edition.topics[topic.id]["google-news"] };
 
   const [academicTotal, marketTotal, previousTotal] = demo[topic.id];
@@ -52,11 +52,16 @@ function dataset(topic, pilot, days, comparison) {
   // A segunda janela histórica usa uma projeção fictícia de 90% da primeira.
   const historicalTotal = comparison.yearsBack === 1 ? previousTotal : Math.round(previousTotal * .9);
   const previous = Math.round(historicalTotal * comparison.days / comparison.referenceDays);
-  const currentAverage = (academic + market) / days;
-  const previousAverage = previous / comparison.days;
+  // Na demonstração, o histórico por origem mantém a proporção do total de referência.
+  const previousAcademic = Math.round(previous * academicTotal / (academicTotal + marketTotal));
+  const previousMarket = previous - previousAcademic;
+  const selectedPrevious = origin === "all" ? previous : origin === "academic" ? previousAcademic : previousMarket;
+  const current = origin === "all" ? academic + market : origin === "academic" ? academic : market;
+  const currentAverage = current / days;
+  const previousAverage = selectedPrevious / comparison.days;
   const change = previousAverage > 0 ? (currentAverage - previousAverage) / previousAverage : null;
 
-  return { topic, academic, market, previous, change };
+  return { topic, academic, market, previous: selectedPrevious, change };
 }
 function amount(row, origin) { return origin === "all" ? row.academic + row.market : row[origin]; }
 
@@ -86,9 +91,9 @@ function Dashboard({params,hydrated}) {
   const [origin,setOrigin] = useState("all");
   const [order,setOrder] = useState("count");
   const [chosen,setChosen] = useState("TOP-013");
-  const sourceRows = useMemo(() => topics.map(topic => dataset(topic, pilot, days, comparison)), [pilot, days, comparison]);
+  const sourceRows = useMemo(() => topics.map(topic => dataset(topic, pilot, days, comparison, origin)), [pilot, days, comparison, origin]);
   const filtered = sourceRows.filter(r=>axis<0 || r.topic.axis===axis);
-  const canSortByVariation = !pilot && origin === "all";
+  const canSortByVariation = !pilot;
   const activeOrder = order === "variation" && !canSortByVariation ? "count" : order;
   const rows = [...filtered].sort((a,b)=>{
     if (activeOrder === "variation") {
@@ -225,7 +230,7 @@ function Dashboard({params,hydrated}) {
                 <p>{pilot?"% do total de sugestões temáticas por tema (pode haver múltiplos temas por publicação). Variação temporal indisponível.":
                   <>
                     % do total: participação nas {format(universe)} incidências temáticas simuladas dos 19 temas.<br/>
-                    Variação: diferença percentual entre as médias diárias dos períodos simulados.
+                    Variação: diferença percentual entre as médias diárias dos períodos simulados. Histórico por origem simulado proporcionalmente ao total.
                   </>}</p>
               </div>
             </section>
@@ -241,7 +246,7 @@ function Dashboard({params,hydrated}) {
               </div>
               <div className="obs-detail-comparison">
                 <h3>Comparação entre períodos</h3>
-                {change===null ? <p className="obs-no-comparison">{pilot?"Indisponível: as fontes do piloto não possuem janelas mensais equivalentes.":origin!=="all"?"Indisponível para origem isolada: a demonstração não contém históricos separados por fonte.":"Indisponível: não há publicações no período de comparação."}</p> : <>
+                {change===null ? <p className="obs-no-comparison">{pilot?"Indisponível: as fontes do piloto não possuem janelas mensais equivalentes.":"Indisponível: não há publicações no período de comparação."}</p> : <>
                   <div><span>{formatPeriod(dates.applied)}</span><b>{format(selectedCount)}</b></div>
                   <div><span>{formatPeriod(comparison.period)}</span><b>{format(selected.previous)}</b></div>
                   <div className={"obs-detail-delta "+(change>=0?"positive":"negative")}>{change>0?"+":""}{percent(change)} · {selectedCount-selected.previous>=0?"+":""}{format(selectedCount-selected.previous)} publicações no total</div>
