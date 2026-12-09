@@ -366,5 +366,29 @@
     "ror": "01ee9ar58",
     "enabled": true,
     "id": "INST-046"
+  },
+  {
+    "name": "Princeton University",
+    "country": "US",
+    "openalex_id": "I20089843",
+    "ror": "00hx57361",
+    "enabled": true,
+    "id": "INST-047"
+  },
+  {
+    "name": "Northwestern University",
+    "country": "US",
+    "openalex_id": "I111979921",
+    "ror": "000e0be47",
+    "enabled": true,
+    "id": "INST-048"
+  },
+  {
+    "name": "New York University",
+    "country": "US",
+    "openalex_id": "I57206974",
+    "ror": "0190ak572",
+    "enabled": true,
+    "id": "INST-049"
   }
 ]
