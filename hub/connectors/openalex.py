@@ -30,6 +30,11 @@ class CursorKeyRequired(CollectionError):
     pass
 
 
+class UnidentifiableWork(CollectionError):
+    """Registro preservado em quarentena quando ID ou título não é utilizável."""
+    pass
+
+
 # ISO 3166-1 alpha-2 codes; country is catalog metadata, not a query filter.
 COUNTRY_CODES = frozenset((
     "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI "
@@ -113,17 +118,19 @@ class OpenAlexClient:
 def normalize_work(work, start, end):
     if not isinstance(work, dict):
         raise CollectionError("Registro OpenAlex inválido")
-    external = (work.get("id") or "").rstrip("/").rsplit("/", 1)[-1]
-    title = " ".join((work.get("title") or "").split())
+    external_value = work.get("id")
+    title_value = work.get("title")
+    external = external_value.rstrip("/").rsplit("/", 1)[-1] if isinstance(external_value, str) else ""
+    title = " ".join(title_value.split()) if isinstance(title_value, str) else ""
     published = work.get("publication_date")
-    if not WORK.fullmatch(external) or not title:
-        raise CollectionError("Registro sem ID ou título válido")
     try:
         date.fromisoformat(published)
     except (TypeError, ValueError):
         raise CollectionError("Data de publicação OpenAlex inválida") from None
     if not start <= published <= end:
         raise CollectionError("Publicação fora da janela solicitada")
+    if not WORK.fullmatch(external) or not title:
+        raise UnidentifiableWork("ID OpenAlex inválido" if not WORK.fullmatch(external) else "Título ausente ou inválido")
     doi = (work.get("doi") or "").strip()
     if doi:
         doi = doi.removeprefix("https://doi.org/").removeprefix("http://doi.org/").lower()
@@ -141,7 +148,21 @@ def run(db, query, client, source_id, institution_id, start, end):
         CREATE TABLE IF NOT EXISTS openalex_records (
             openalex_id TEXT PRIMARY KEY NOT NULL, doi TEXT, publication_date TEXT NOT NULL,
             collected_at TEXT NOT NULL, payload TEXT NOT NULL, sha256 TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS openalex_quarantine (
+            page INTEGER NOT NULL, position INTEGER NOT NULL,
+            publication_date TEXT NOT NULL, collected_at TEXT NOT NULL,
+            reason TEXT NOT NULL, payload TEXT NOT NULL, sha256 TEXT NOT NULL,
+            PRIMARY KEY(page,position));
     """)
+    def summary(pages, status, reason=None):
+        result = {"pages": pages, "records": db.execute("SELECT count(*) FROM openalex_records").fetchone()[0],
+                  "status": status}
+        quarantined = db.execute("SELECT count(*) FROM openalex_quarantine").fetchone()[0]
+        if quarantined:
+            result["quarantined"] = quarantined
+        if reason:
+            result["reason"] = reason
+        return result
     signature = json.dumps(["openalex-v1", source_id, institution_id, start, end, query], sort_keys=True)
     while True:
         db.execute("BEGIN IMMEDIATE")
@@ -153,8 +174,7 @@ def run(db, query, client, source_id, institution_id, start, end):
                 raise CollectionError("Checkpoint pertence a outra consulta")
             if done:
                 db.commit()
-                return {"pages": pages, "records": db.execute("SELECT count(*) FROM openalex_records").fetchone()[0],
-                        "status": "complete"}
+                return summary(pages, "complete")
             if cursor != "*" and not client.api_key:
                 raise CursorKeyRequired("A chave gratuita OpenAlex é necessária para continuar a paginação")
             payload = client.page(query, cursor)
@@ -166,8 +186,15 @@ def run(db, query, client, source_id, institution_id, start, end):
             # Atualizamos expected para o total observado nesta página e validamos
             # a consistência novamente ao chegar ao fim do cursor.
             stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
-            for work in page:
-                record = normalize_work(work, start, end)
+            for position, work in enumerate(page):
+                try:
+                    record = normalize_work(work, start, end)
+                except UnidentifiableWork as exc:
+                    raw = json.dumps(work, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                    db.execute("INSERT INTO openalex_quarantine VALUES(?,?,?,?,?,?,?)",
+                               (pages + 1, position, work["publication_date"], stamp, str(exc), raw,
+                                hashlib.sha256(raw.encode()).hexdigest()))
+                    continue
                 try:
                     db.execute("INSERT INTO openalex_records VALUES(?,?,?,?,?,?)",
                                (*record[:3], stamp, *record[3:]))
@@ -188,11 +215,11 @@ def run(db, query, client, source_id, institution_id, start, end):
             db.rollback()
             raise
         if finished:
-            return {"pages": pages + 1, "records": count, "status": "complete"}
+            return summary(pages + 1, "complete")
         if client.remaining <= 0 or not client.api_key:
-            return {"pages": pages + 1, "records": count, "status": "partial",
-                    "reason": "Chave OpenAlex necessária para continuar a paginação" if not client.api_key
-                    else "Orçamento de chamadas atingido"}
+            return summary(pages + 1, "partial",
+                           "Chave OpenAlex necessária para continuar a paginação" if not client.api_key
+                           else "Orçamento de chamadas atingido")
 
 
 def main():
