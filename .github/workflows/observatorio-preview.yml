@@ -99,6 +99,25 @@ jobs:
               assert.match(await ai.innerText(),/12,7%/);
               assert.match(await ai.innerText(),/\+16,1%/);
               assert.match(await page.locator('.obs-detail-highlight').innerText(),/2.090/);
+              const totalTypography = await page.locator('.obs-detail').evaluate(panel => {
+                const title = panel.querySelector('h2');
+                const total = panel.querySelector('.obs-detail-highlight > strong');
+                const card = panel.querySelector('.obs-detail-highlight');
+                const label = card.querySelector('small');
+                const titleSize = parseFloat(getComputedStyle(title).fontSize);
+                const numberSize = parseFloat(getComputedStyle(total).fontSize);
+                const center = element => {
+                  const rect = element.getBoundingClientRect();
+                  return rect.left + rect.width / 2;
+                };
+                return {ratio:numberSize/titleSize, titleCenter:center(label), totalCenter:center(total),
+                  cardCenter:center(card), lineCenter:center(card.querySelector('div'))};
+              });
+              assert.ok(Math.abs(totalTypography.ratio - 1.63)<0.02, JSON.stringify(totalTypography));
+              for (const key of ['titleCenter','totalCenter','lineCenter']) {
+                assert.ok(Math.abs(totalTypography[key]-totalTypography.cardCenter)<2, JSON.stringify(totalTypography));
+              }
+
               assert.match(await page.locator('.obs-detail-comparison').innerText(),/1.800/);
               await page.getByRole('button',{name:'6 meses',exact:true}).click();
               assert.match(await ai.innerText(),/1.045/);
