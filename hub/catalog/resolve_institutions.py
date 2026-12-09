@@ -94,7 +94,25 @@ def resolve_ror(name, country):
     ]
 
     if len(matches) != 1:
-        raise ValueError("Correspondencia ROR inconclusiva")
+        # Search independently by name; never accept a fuzzy or ambiguous hit.
+        search = urlencode({"query": name})
+        candidates = get_json(f"{ROR_API}?{search}", headers)
+        items = candidates.get("items", [])
+        if candidates.get("number_of_results", len(items)) > len(items):
+            raise ValueError("Pesquisa ROR incompleta; requer revisao")
+        exact = {}
+        for candidate in items:
+            names = {normalize_name(n["value"]) for n in candidate.get("names", [])
+                     if n.get("value")}
+            countries = {loc.get("geonames_details", {}).get("country_code")
+                         for loc in candidate.get("locations", [])}
+            rid = short_id(candidate.get("id"))
+            if (candidate.get("status") == "active" and country in countries
+                    and normalize_name(name) in names and ROR_ID.fullmatch(rid)):
+                exact[rid] = candidate
+        if len(exact) != 1:
+            raise ValueError("Correspondencia ROR inconclusiva")
+        matches = list(exact.values())
 
     organization = matches[0]
 
