@@ -94,5 +94,277 @@
     "openalex_id": "I4210142765",
     "ror": "041mvdf76",
     "enabled": true
+  },
+  {
+    "name": "Harvard University",
+    "country": "US",
+    "openalex_id": "I136199984",
+    "ror": "03vek6s52",
+    "enabled": true,
+    "id": "INST-013"
+  },
+  {
+    "name": "Yale University",
+    "country": "US",
+    "openalex_id": "I32971472",
+    "ror": "03v76x132",
+    "enabled": true,
+    "id": "INST-014"
+  },
+  {
+    "name": "Columbia University",
+    "country": "US",
+    "openalex_id": "I78577930",
+    "ror": "00hj8s172",
+    "enabled": true,
+    "id": "INST-015"
+  },
+  {
+    "name": "University of Pennsylvania",
+    "country": "US",
+    "openalex_id": "I79576946",
+    "ror": "00b30xv10",
+    "enabled": true,
+    "id": "INST-016"
+  },
+  {
+    "name": "Cornell University",
+    "country": "US",
+    "openalex_id": "I205783295",
+    "ror": "05bnh6r87",
+    "enabled": true,
+    "id": "INST-017"
+  },
+  {
+    "name": "Brown University",
+    "country": "US",
+    "openalex_id": "I27804330",
+    "ror": "05gq02987",
+    "enabled": true,
+    "id": "INST-018"
+  },
+  {
+    "name": "Dartmouth College",
+    "country": "US",
+    "openalex_id": "I107672454",
+    "ror": "049s0rh22",
+    "enabled": true,
+    "id": "INST-019"
+  },
+  {
+    "name": "Stanford University",
+    "country": "US",
+    "openalex_id": "I97018004",
+    "ror": "00f54p054",
+    "enabled": true,
+    "id": "INST-020"
+  },
+  {
+    "name": "Massachusetts Institute of Technology",
+    "country": "US",
+    "openalex_id": "I63966007",
+    "ror": "042nb2s44",
+    "enabled": true,
+    "id": "INST-021"
+  },
+  {
+    "name": "University of California, Berkeley",
+    "country": "US",
+    "openalex_id": "I95457486",
+    "ror": "01an7q238",
+    "enabled": true,
+    "id": "INST-022"
+  },
+  {
+    "name": "University of Chicago",
+    "country": "US",
+    "openalex_id": "I40347166",
+    "ror": "024mw5h28",
+    "enabled": true,
+    "id": "INST-023"
+  },
+  {
+    "name": "Duke University",
+    "country": "US",
+    "openalex_id": "I170897317",
+    "ror": "00py81415",
+    "enabled": true,
+    "id": "INST-024"
+  },
+  {
+    "name": "University of Michigan",
+    "country": "US",
+    "openalex_id": "I27837315",
+    "ror": "00jmfr291",
+    "enabled": true,
+    "id": "INST-025"
+  },
+  {
+    "name": "Carnegie Mellon University",
+    "country": "US",
+    "openalex_id": "I74973139",
+    "ror": "05x2bcf33",
+    "enabled": true,
+    "id": "INST-026"
+  },
+  {
+    "name": "California Institute of Technology",
+    "country": "US",
+    "openalex_id": "I122411786",
+    "ror": "05dxps055",
+    "enabled": true,
+    "id": "INST-027"
+  },
+  {
+    "name": "University of California, Los Angeles",
+    "country": "US",
+    "openalex_id": "I161318765",
+    "ror": "046rm7j60",
+    "enabled": true,
+    "id": "INST-028"
+  },
+  {
+    "name": "University of Oxford",
+    "country": "GB",
+    "openalex_id": "I40120149",
+    "ror": "052gg0110",
+    "enabled": true,
+    "id": "INST-029"
+  },
+  {
+    "name": "University of Cambridge",
+    "country": "GB",
+    "openalex_id": "I241749",
+    "ror": "013meh722",
+    "enabled": true,
+    "id": "INST-030"
+  },
+  {
+    "name": "Imperial College London",
+    "country": "GB",
+    "openalex_id": "I47508984",
+    "ror": "041kmwe10",
+    "enabled": true,
+    "id": "INST-031"
+  },
+  {
+    "name": "London School of Economics and Political Science",
+    "country": "GB",
+    "openalex_id": "I909854389",
+    "ror": "0090zs177",
+    "enabled": true,
+    "id": "INST-032"
+  },
+  {
+    "name": "University College London",
+    "country": "GB",
+    "openalex_id": "I45129253",
+    "ror": "02jx3x895",
+    "enabled": true,
+    "id": "INST-033"
+  },
+  {
+    "name": "King's College London",
+    "country": "GB",
+    "openalex_id": "I183935753",
+    "ror": "0220mzb33",
+    "enabled": true,
+    "id": "INST-034"
+  },
+  {
+    "name": "University of Edinburgh",
+    "country": "GB",
+    "openalex_id": "I98677209",
+    "ror": "01nrxwf90",
+    "enabled": true,
+    "id": "INST-035"
+  },
+  {
+    "name": "University of Manchester",
+    "country": "GB",
+    "openalex_id": "I28407311",
+    "ror": "027m9bs27",
+    "enabled": true,
+    "id": "INST-036"
+  },
+  {
+    "name": "University of Warwick",
+    "country": "GB",
+    "openalex_id": "I39555362",
+    "ror": "01a77tt86",
+    "enabled": true,
+    "id": "INST-037"
+  },
+  {
+    "name": "University of Bristol",
+    "country": "GB",
+    "openalex_id": "I36234482",
+    "ror": "0524sp257",
+    "enabled": true,
+    "id": "INST-038"
+  },
+  {
+    "name": "University of Glasgow",
+    "country": "GB",
+    "openalex_id": "I7882870",
+    "ror": "00vtgdb53",
+    "enabled": true,
+    "id": "INST-039"
+  },
+  {
+    "name": "University of Birmingham",
+    "country": "GB",
+    "openalex_id": "I79619799",
+    "ror": "03angcq70",
+    "enabled": true,
+    "id": "INST-040"
+  },
+  {
+    "name": "University of Leeds",
+    "country": "GB",
+    "openalex_id": "I130828816",
+    "ror": "024mrxd33",
+    "enabled": true,
+    "id": "INST-041"
+  },
+  {
+    "name": "University of Southampton",
+    "country": "GB",
+    "openalex_id": "I43439940",
+    "ror": "01ryk1543",
+    "enabled": true,
+    "id": "INST-042"
+  },
+  {
+    "name": "Durham University",
+    "country": "GB",
+    "openalex_id": "I190082696",
+    "ror": "01v29qb04",
+    "enabled": true,
+    "id": "INST-043"
+  },
+  {
+    "name": "University of St Andrews",
+    "country": "GB",
+    "openalex_id": "I16835326",
+    "ror": "02wn5qz54",
+    "enabled": true,
+    "id": "INST-044"
+  },
+  {
+    "name": "University of Bath",
+    "country": "GB",
+    "openalex_id": "I51601045",
+    "ror": "002h8g185",
+    "enabled": true,
+    "id": "INST-045"
+  },
+  {
+    "name": "University of Nottingham",
+    "country": "GB",
+    "openalex_id": "I142263535",
+    "ror": "01ee9ar58",
+    "enabled": true,
+    "id": "INST-046"
   }
 ]
