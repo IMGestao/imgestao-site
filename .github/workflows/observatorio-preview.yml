@@ -121,7 +121,7 @@ jobs:
               assert.match(await page.locator('.obs-detail-comparison').innerText(),/1.800/);
               const startDate=page.getByLabel('Início',{exact:true});
               const endDate=page.getByLabel('Fim',{exact:true});
-              const comparisonYear=page.getByLabel('Ano de comparação',{exact:true});
+              const comparisonYear=page.getByRole('combobox',{name:'Ano de comparação',exact:true});
               const periodSummary=page.locator('.obs-subline');
               const comparisonDetails=page.locator('.obs-detail-comparison');
               assert.equal(await startDate.getAttribute('type'),'date');
@@ -221,7 +221,7 @@ jobs:
               await page.getByText('410 publicações com sugestões automáticas',{exact:false}).waitFor();
               assert.equal(await page.getByLabel('Início',{exact:true}).count(),0);
               assert.equal(await page.getByLabel('Fim',{exact:true}).count(),0);
-              assert.equal(await page.getByLabel('Ano de comparação',{exact:true}).count(),0);
+              assert.equal(await page.getByRole('combobox',{name:'Ano de comparação',exact:true}).count(),0);
               assert.equal(await bars.count(),19);
               assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),true);
               assert.equal(await page.getByLabel('Ordenar por').inputValue(),'count');
