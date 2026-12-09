@@ -23,7 +23,7 @@ jobs:
     environment: openalex-collection
     timeout-minutes: 90
     env:
-      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48238192155' }}
+      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48238875882' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,13 +52,41 @@ jobs:
           path: artifacts/
           run-id: ${{ env.RESUME_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Auditar integridade e cobertura do checkpoint
+        run: |
+          python - <<'PY'
+          import json, sqlite3
+          from pathlib import Path
+          from contextlib import closing
+          folder=Path('artifacts')
+          manifest=json.loads((folder/'annual-manifest.json').read_text())
+          report={'window':[manifest['start'],manifest['end']],'sources':[]}
+          for path in sorted(folder.glob('*.sqlite')):
+              with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)) as db:
+                  if db.execute('PRAGMA quick_check').fetchone()!=('ok',) or db.execute('PRAGMA foreign_key_check').fetchone():
+                      raise SystemExit('Integridade invalida: '+path.name)
+                  if path.name.startswith('openalex-bronze-'):
+                      signature,pages,expected,finished=db.execute('SELECT signature,pages,expected,finished FROM openalex_progress WHERE id=1').fetchone()
+                      signature=json.loads(signature)
+                      records=db.execute('SELECT count(*) FROM openalex_records').fetchone()[0]
+                      if db.execute('SELECT count(*) FROM openalex_records WHERE publication_date < ? OR publication_date > ?', (signature[3],signature[4])).fetchone()[0]:
+                          raise SystemExit('Data fora da janela: '+path.name)
+                      report['sources'].append(dict(source=signature[1],pages=pages,expected=expected,records=records,finished=bool(finished)))
+                  elif path.name=='openalex-silver.sqlite':
+                      report['unique_in_window']=db.execute('SELECT count(*) FROM publications WHERE publication_date BETWEEN ? AND ?', (manifest['start'],manifest['end'])).fetchone()[0]
+                      report['observations']=db.execute('SELECT count(*) FROM observations').fetchone()[0]
+          report['complete']=sum(row.get('status')=='complete' for row in manifest['sources'].values())
+          report['pending']=48-report['complete']
+          (folder/'audit-before-resume.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False))
+          PY
       - name: Completar janela anual e consolidar Silver
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           PYTHONPATH: hub/connectors:hub/etl
         run: |
           python -B - <<'PY'
-          import json, os, sqlite3, shutil
+          import json, os, sqlite3, shutil, time
           from pathlib import Path
           from contextlib import closing
           from openalex import build_query, run, OpenAlexClient, CollectionError, validate_institution
@@ -67,7 +95,7 @@ jobs:
           START, END = '2025-12-01', '2026-11-30'
           OLD_START, OLD_END = '2025-12-07', '2026-12-07'
           GAP_END = '2025-12-06'
-          ROWS, ROUND_BUDGET, SLICE = 100, 400, 5
+          ROWS, ROUND_BUDGET, SLICE = 100, 4000, 5
           key = os.environ.get('OPENALEX_API_KEY')
           if not key:
               raise SystemExit('Credencial OpenAlex ausente')
@@ -112,13 +140,14 @@ jobs:
           # Cada fonte nacional recebe apenas a lacuna inicial. O excesso de dezembro
           # de 2026 permanece na Silver de origem, mas jamais integra a janela analítica.
           budget=ROUND_BUDGET
+          deadline=time.monotonic()+3600
           halted=False
-          while budget>0 and not halted:
+          while budget>0 and not halted and time.monotonic()<deadline:
               pending=[s for s in sorted(enabled) if state['sources'].get(s,{}).get('status')!='complete']
               if not pending:
                   break
               for source in pending:
-                  if budget<=0:
+                  if budget<=0 or time.monotonic()>=deadline:
                       break
                   inst=enabled[source]
                   end=GAP_END if source in national else END
