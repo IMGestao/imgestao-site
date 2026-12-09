@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import SiteHeader from "../../shared/layout/SiteHeader";
 import SiteFooter from "../../shared/layout/SiteFooter";
@@ -6,18 +6,29 @@ import SeoHead from "../../shared/seo/SeoHead";
 import { getObservatorioSeo } from "../../shared/seo/seoConfig";
 import { publicacoes } from "../insights/data/publicacoes";
 import { axes, colors, topics } from "./topics";
-import { rotateGlobe } from "./rotateGlobe";
 import edition from "./pilot.json";
 import InstitutionalEdition from "./InstitutionalEdition";
-import TopicGlobe from "./TopicGlobe";
 import "./observatorio.css";
 
 const format = value => value.toLocaleString("pt-BR");
-
 const dateLabel = iso => iso.split("-").reverse().join("/");
-const pilotCount = topic => edition.topics[topic.id].crossref + edition.topics[topic.id]["google-news"];
 const axisSlugs = ["estrategia-e-execucao", "governanca-e-gestao", "transformacao-organizacional-e-digital"];
-// O HTML pré-renderizado representa a visão geral, inclusive ao abrir um link de eixo.
+const originLabels = { all: "Todas as origens", academic: "Conhecimento Acadêmico", market: "Informações de Mercado" };
+const demoAnnual = {
+  "TOP-013": [840, 1250],
+  "TOP-017": [620, 680],
+  "TOP-001": [480, 720],
+  "TOP-007": [310, 450],
+  "TOP-011": [240, 180],
+  "TOP-014": [390, 810]
+};
+// Somente demonstração da interface. Não extrapolar os dados reais do piloto.
+function counts(topic, pilot, months) {
+  if (pilot) return { academic: edition.topics[topic.id].crossref, market: edition.topics[topic.id]["google-news"] };
+  const [academic, market] = demoAnnual[topic.id] || [Math.round(topic.count * .45), topic.count - Math.round(topic.count * .45)];
+  return { academic: Math.round(academic * months / 12), market: Math.round(market * months / 12) };
+}
+const totalFor = (row, origin) => origin === "all" ? row.academic + row.market : row[origin];
 const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
@@ -31,80 +42,26 @@ export default function ObservatorioPage() {
 
 function ThematicEdition({ params, hydrated }) {
   const axis = hydrated ? axisSlugs.indexOf(params.get("eixo")) : -1;
-
   const pilot = hydrated && params.get("dados") === "piloto";
+  const [months, setMonths] = useState(12);
+  const [origin, setOrigin] = useState("all");
+  const [chosen, select] = useState("TOP-013");
+  const [order, setOrder] = useState("count");
   function viewLink(isPilot, index) {
     const query = new URLSearchParams();
     if (isPilot) query.set("dados", "piloto");
     if (index >= 0) query.set("eixo", axisSlugs[index]);
     return "/observatorio/" + (query.size ? "?" + query : "");
   }
-
-  const [chosen, select] = useState(
-    topics.find(t => t.name === "Inteligência Artificial")
-  );
-
-  const [order, setOrder] = useState("count");
-  const [paused, setPaused] = useState(false);
-
-  const canvas = useRef(null);
-  const globeStage = useRef(null);
-  const pausedRef = useRef(false);
-  const motion = useRef(null);
-
-  const items = useMemo(
-    () =>
-      topics.filter(
-        t => axis === -1 || t.axis === axis
-      ),
-    [axis]
-  );
-
-  const selected = items.includes(chosen) ? chosen : items[0];
-  const rows = [...items].sort(
-    (a, b) =>
-      (pilot ? pilotCount(b) - pilotCount(a) : b[order] - a[order]) ||
-      a.name.localeCompare(b.name, "pt-BR")
-  );
-
-  const article = publicacoes.find(
-    a => a.slug === selected.slug
-  );
-
-  useEffect(() => {
-    const preference = matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    );
-
-    const apply = () => {
-      pausedRef.current = preference.matches;
-      setPaused(preference.matches);
-      motion.current?.syncMotion();
-    };
-
-    apply();
-
-    preference.addEventListener("change", apply);
-
-    return () =>
-      preference.removeEventListener("change", apply);
-  }, []);
-
-  useEffect(() => {
-    const handle = rotateGlobe(globeStage.current, canvas.current, () => pausedRef.current);
-    motion.current = handle;
-
-    return () => {
-      handle.dispose();
-      motion.current = null;
-    };
-  }, [items]);
-
-  function togglePause() {
-    pausedRef.current = !pausedRef.current;
-    setPaused(pausedRef.current);
-    motion.current?.syncMotion();
-  }
+  const rows = topics.filter(t => axis < 0 || t.axis === axis)
+    .map(topic => ({ topic, ...counts(topic, pilot, months) }))
+    .sort((a, b) => (order === "count" ? totalFor(b, origin) - totalFor(a, origin) : 0)
+      || a.topic.name.localeCompare(b.topic.name, "pt-BR"));
+  const selected = rows.find(row => row.topic.id === chosen) || rows[0];
+  const topic = selected.topic;
+  const maximum = Math.max(1, ...rows.map(row => totalFor(row, origin)));
+  const article = publicacoes.find(a => a.slug === topic.slug);
+  const columns = origin === "all" ? ["academic", "market"] : [origin];
 
   return (
     <div className="rd-page obs-page">
@@ -113,185 +70,112 @@ function ThematicEdition({ params, hydrated }) {
       <main className="obs">
         <section className="obs-dark">
           <div className="rd-shell">
-            {/* 01. Navegacao e versao */}
             <div className="obs-topbar">
-              <nav
-                className="obs-crumb"
-                aria-label="Caminho de navegação"
-              >
-                <Link to="/">Início</Link>
-                <span aria-hidden="true">/</span>
-                <Link to="/insights">Insights</Link>
-                <span aria-hidden="true">/</span>
-                <span aria-current="page">
-                  Observatório IM
-                </span>
+              <nav className="obs-crumb" aria-label="Caminho de navegação">
+                <Link to="/">Início</Link><span aria-hidden="true">/</span>
+                <Link to="/insights">Insights</Link><span aria-hidden="true">/</span>
+                <span aria-current="page">Observatório IM</span>
               </nav>
-              <p className="obs-version">
-                {pilot ? "Piloto · Classificação automática" : "Beta 0.2.6 · Dados exclusivamente demonstrativos"}
-              </p>
+              <p className="obs-version">{pilot ? "Piloto · Classificação automática" : "Beta 0.3.0 · Dados exclusivamente demonstrativos"}</p>
             </div>
-            {/* 02. Titulo e controles */}
-            <div className="obs-heading">
-              <h1>Observatório IM</h1>
-              <div className="obs-controls">
-                <button
-                  type="button"
-                  onClick={togglePause}
-                >
-                  {paused
-                    ? "Iniciar rotação"
-                    : "Pausar rotação"}
-                </button>
-              </div>
-            </div>
+            <div className="obs-heading"><h1>Observatório IM</h1></div>
             <nav className="obs-editions" aria-label="Base de dados">
               <Link to="/observatorio/?dados=instituicoes">Publicações por instituição</Link>
               <Link to={viewLink(true, axis)} aria-current={pilot ? "page" : undefined}>Dados do piloto</Link>
               <Link to={viewLink(false, axis)} aria-current={!pilot ? "page" : undefined}>Demonstração</Link>
             </nav>
-            {pilot && <p className="obs-edition-info">
+            {pilot ? <p className="obs-edition-info">
               {format(edition.sources.crossref)} artigos da Crossref ({dateLabel(edition.start)} a {dateLabel(edition.end)})
               {" e "}{format(edition.sources["google-news"])} notícias do Google News coletadas em {dateLabel(edition.newsDate)}.
-              {" "}{format(edition.suggested)} publicações receberam sugestões de tema. Uma publicação pode aparecer em mais de um tema.
-            </p>}
+              {" "}{format(edition.suggested)} publicações receberam sugestões de tema. As origens têm coberturas diferentes e não constituem uma série mensal comparável.
+            </p> : <p className="obs-edition-info">Explore a incidência de temas estratégicos no conhecimento acadêmico e nas informações de mercado. Os valores e recortes de período são ilustrativos, não correspondem a uma série histórica real.</p>}
             <nav className="obs-axis-nav" aria-label="Explorar por eixo estratégico">
               {["Todos os eixos", ...axes].map((label, position) => {
                 const index = position - 1;
                 const count = index < 0 ? topics.length : topics.filter(t => t.axis === index).length;
-                return (
-                  <Link
-                    key={label}
-                    to={viewLink(pilot,index)}
-                    aria-current={axis === index ? "page" : undefined}
-                    style={{ "--axis-color": colors[index] || "#edc98e" }}
-                  >
-                    <small>{index < 0 ? "Visão geral" : `Eixo 0${position}`} · {count} temas</small>
-                    <span>{label}</span>
-                  </Link>
-                );
+                return <Link key={label} to={viewLink(pilot, index)} aria-current={axis === index ? "page" : undefined}
+                  style={{ "--axis-color": colors[index] || "#edc98e" }}>
+                  <small>{index < 0 ? "Visão geral" : "Eixo 0" + position} · {count} temas</small><span>{label}</span>
+                </Link>;
               })}
             </nav>
-            <p className="obs-map-key">Cada hexágono representa um tema. A cor indica o eixo estratégico.</p>
-            {/* 04. Area principal */}
-            <div className="obs-grid">
-              {/* Visualizacao tridimensional */}
-              <div className="obs-visualization">
-                <TopicGlobe items={items} selected={selected} select={select} stageRef={globeStage} canvasRef={canvas} />
-                <p className="obs-hint obs-interaction">
-                  Arraste para girar. Clique ou toque para selecionar.
-                </p>
-                <div className="obs-mobile">
-                  <span className="obs-mobile-selection">
-                    <small>Tema selecionado</small>
-                    <strong>{selected.name}</strong>
-                  </span>
-                  <a className="obs-mobile-details" href="#tema-detalhes">
-                    Ver detalhes <span aria-hidden="true">↗</span>
-                  </a>
-                </div>
-              </div>
-              {/* Painel contextual */}
-              <section
-                className="obs-panel"
-                id="tema-detalhes"
-                tabIndex="-1"
-                aria-live="polite"
-                aria-labelledby="theme"
-                style={{ "--selected-axis": colors[selected.axis] }}
-              >
-                <p
-                  id="category"
-                  style={{
-                    color: colors[selected.axis]
-                  }}
-                >
-                  {axes[selected.axis]}
-                </p>
-                <h2 id="theme">
-                  {selected.name}
-                </h2>
-                <p>{selected.definition}</p>
-                <dl>
-                  <div>
-                    <dt>{pilot ? "Artigos da Crossref" : "Publicações em 30 dias"}</dt>
-                    <dd>{format(pilot ? edition.topics[selected.id].crossref : selected.count)}</dd>
+            <div className="obs-dashboard">
+              <section className="obs-filter-panel" aria-label="Filtros dos indicadores">
+                {!pilot ? <fieldset>
+                  <legend>Período</legend>
+                  <div className="obs-period-options">
+                    {[3, 6, 12].map(value => <button type="button" key={value} aria-pressed={months === value}
+                      onClick={() => setMonths(value)}>{value} meses</button>)}
                   </div>
-                  <div>
-                    <dt>{pilot ? "Notícias do Google News" : "Variação mensal"}</dt>
-                    <dd>{pilot ? format(edition.topics[selected.id]["google-news"]) : `+${selected.change}%`}</dd>
+                </fieldset> : <div className="obs-fixed-period"><strong>Período</strong><p>Janela original de cada fonte</p></div>}
+                <fieldset>
+                  <legend>Origem das informações</legend>
+                  <div className="obs-origin-options">
+                    {Object.entries(originLabels).map(([value, label]) => <label key={value}>
+                      <input type="radio" name="obs-origin" value={value} checked={origin === value}
+                        onChange={() => setOrigin(value)} />{label}
+                    </label>)}
                   </div>
-                </dl>
-                <small>
-                  {pilot ? "Publicações com sugestão automática para este tema." : "Simulação · Contagem e variação ilustrativas."}
-                </small>
-                {article && (
-                  <div className="obs-reading">
-                    <small>Leitura relacionada</small>
-                    <Link to={"/insights/" + article.slug}>
-                      {article.titulo}
-                    </Link>
-                  </div>
-                )}
+                </fieldset>
               </section>
+              <div className="obs-grid obs-dashboard-grid">
+                <section className="obs-chart" aria-labelledby="obs-chart-title">
+                  <div className="obs-chart-heading">
+                    <div><h2 id="obs-chart-title">Publicações por tema</h2>
+                      <p>{rows.length} temas · {pilot ? "Cobertura do piloto" : "Últimos " + months + " meses (simulação)"}</p>
+                    </div>
+                    <label>Ordenar por
+                      <select value={order} onChange={event => setOrder(event.target.value)}>
+                        <option value="count">Publicações</option><option value="name">Nome do tema</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div id="topic-bars" className="obs-bars" aria-label="Comparação de temas">
+                    {rows.map(row => <button className="obs-bar-row" key={row.topic.id} type="button"
+                      aria-label={row.topic.name} aria-pressed={topic.id === row.topic.id} onClick={() => select(row.topic.id)}>
+                      <span className="obs-bar-label"><span>{row.topic.name}</span><strong>{format(totalFor(row, origin))}</strong></span>
+                      <span className="obs-bar-track" aria-hidden="true">
+                        {columns.map(column => <span key={column} className={"obs-bar-fill " + column}
+                          style={{ width: (row[column] / maximum * 100) + "%" }} />)}
+                      </span>
+                    </button>)}
+                  </div>
+                  <div className="obs-chart-legend">
+                    {columns.map(column => <span key={column}><i className={"obs-legend-dot " + column} aria-hidden="true"/>{originLabels[column]}</span>)}
+                  </div>
+                  <p className="obs-chart-note">{pilot ? "Contagens de sugestões por fonte. Um conteúdo pode estar associado a mais de um tema." : "Valores exclusivamente ilustrativos. Os períodos são simulados proporcionalmente; não representam dados coletados."}</p>
+                </section>
+                <section className="obs-panel" id="tema-detalhes" tabIndex="-1" aria-live="polite" aria-labelledby="theme"
+                  style={{ "--selected-axis": colors[topic.axis] }}>
+                  <p id="category">{axes[topic.axis]}</p>
+                  <h2 id="theme">{topic.name}</h2>
+                  <p>{topic.definition}</p>
+                  <div className="obs-selected-total"><small>{originLabels[origin]}</small><strong>{format(totalFor(selected, origin))}</strong></div>
+                  <dl>
+                    {columns.map(column => <div key={column}><dt>{originLabels[column]}</dt><dd>{format(selected[column])}</dd></div>)}
+                  </dl>
+                  <small>{pilot ? "Sugestões automáticas, ainda não validadas." : "Simulação de indicadores."}</small>
+                  {article && <div className="obs-reading"><small>Leitura relacionada</small><Link to={"/insights/" + article.slug}>{article.titulo}</Link></div>}
+                </section>
+              </div>
             </div>
           </div>
         </section>
-        {/* 05. Comparacao dos temas */}
         <section className="rd-shell obs-comparison">
           <details>
-            <summary>Comparar temas</summary>
-            {!pilot && <label>
-              Ordenar por
-              <select
-                value={order}
-                onChange={e => setOrder(e.target.value)}
-              >
-                <option value="count">
-                  Publicações
-                </option>
-                <option value="change">
-                  Crescimento
-                </option>
-              </select>
-            </label>}
+            <summary>Consultar tabela de dados</summary>
             <table>
-              <caption>
-                {pilot ? "Sugestões por fonte · " : "Dados simulados · 30 dias · "}
-                {axes[Number(axis)] || "Todos os eixos"}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Tema</th>
-                  <th scope="col">{pilot ? "Crossref" : "Publicações"}</th>
-                  <th scope="col">{pilot ? "Google News" : "Variação"}</th>
-                </tr>
-              </thead>
-              <tbody id="list">
-                {rows.map(t => (
-                  <tr key={t.name}>
-                    <th scope="row">
-                      <button
-                        type="button"
-                        aria-pressed={t === selected}
-                        onClick={() => select(t)}
-                      >
-                        {t.name}
-                      </button>
-                    </th>
-                    <td>{format(pilot ? edition.topics[t.id].crossref : t.count)}</td>
-                    <td>{pilot ? format(edition.topics[t.id]["google-news"]) : `+${t.change}%`}</td>
-                  </tr>
-                ))}
-              </tbody>
+              <caption>{pilot ? "Sugestões por fonte" : "Dados simulados"} · {axis < 0 ? "Todos os eixos" : axes[axis]}</caption>
+              <thead><tr><th scope="col">Tema</th>{columns.map(column => <th key={column} scope="col">{originLabels[column]}</th>)}
+                {origin === "all" && <th scope="col">Total</th>}</tr></thead>
+              <tbody id="list">{rows.map(row => <tr key={row.topic.id}>
+                <th scope="row"><button type="button" aria-pressed={topic.id === row.topic.id} onClick={() => select(row.topic.id)}>{row.topic.name}</button></th>
+                {columns.map(column => <td key={column}>{format(row[column])}</td>)}
+                {origin === "all" && <td>{format(totalFor(row, origin))}</td>}
+              </tr>)}</tbody>
             </table>
           </details>
-          <Link
-            className="rd-text-link"
-            to="/insights"
-          >
-            Voltar ao acervo de Insights
-          </Link>
+          <Link className="rd-text-link" to="/insights">Voltar ao acervo de Insights</Link>
         </section>
       </main>
       <SiteFooter />

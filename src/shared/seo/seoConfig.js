@@ -20,7 +20,7 @@ export const defaultSeo = {
 };
 
 export function getObservatorioSeo() {
-  return { ...defaultSeo, title: "Observatório IM — Beta 0.2.6", description: "Explore temas estratégicos da IM com indicadores demonstrativos.", canonical: resolveCanonical("/observatorio/"), robots: "noindex,nofollow", type: "website", jsonLd: [] };
+  return { ...defaultSeo, title: "Observatório IM — Beta 0.3.0", description: "Compare temas estratégicos da IM por origem das informações e período, em painel demonstrativo.", canonical: resolveCanonical("/observatorio/"), robots: "noindex,nofollow", type: "website", jsonLd: [] };
 }
 
 export function getHomeSeo() {
