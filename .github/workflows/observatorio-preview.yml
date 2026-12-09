@@ -165,7 +165,7 @@ jobs:
               assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
               await page.getByRole('button',{name:'Conhecimento Acadêmico',exact:true}).click();
               assert.equal(await page.getByLabel('Ordenar por').inputValue(),'count');
-              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').isDisabled(),true);
+              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),true);
               await page.getByRole('button',{name:'Todas as origens',exact:true}).click();
               assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
               await page.getByLabel('Ordenar por').focus();
@@ -182,7 +182,7 @@ jobs:
               await page.getByText('410 publicações com sugestões automáticas',{exact:false}).waitFor();
               assert.equal(await page.getByRole('button',{name:'6 meses',exact:true}).count(),0);
               assert.equal(await bars.count(),19);
-              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').isDisabled(),true);
+              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),true);
               assert.equal(await page.getByLabel('Ordenar por').inputValue(),'count');
               assert.match(await page.locator('.obs-detail-comparison').innerText(),/Indisponível/);
               await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
