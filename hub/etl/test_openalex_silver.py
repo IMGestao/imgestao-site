@@ -153,5 +153,22 @@ class OpenAlexSilverTest(unittest.TestCase):
             import_openalex(self.bronze, self.silver, self.catalog)
 
 
+
+    def test_revision_checkpoint_uses_canonical_date_order(self):
+        self.write_bronze([work("W701", "2026-01-01"), work("W702", "2026-02-01")])
+        with sqlite3.connect(self.bronze) as db:
+            db.executescript("""CREATE TABLE openalex_revisions(
+                openalex_id TEXT,doi TEXT,publication_date TEXT,
+                collected_at TEXT,payload TEXT,sha256 TEXT,
+                PRIMARY KEY(openalex_id,sha256));""")
+        first = import_openalex(self.bronze, self.silver, self.catalog)
+        second = import_openalex(self.bronze, self.silver, self.catalog)
+        self.assertEqual(first["records"], 2)
+        self.assertEqual(first["run_id"], second["run_id"])
+        self.assertEqual(second["inserted"], 0)
+        with sqlite3.connect(self.silver) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM observations").fetchone()[0], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
