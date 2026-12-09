@@ -151,11 +151,25 @@ jobs:
                 };
                 return { control: style(select), options: [...select.options].map(style), selected: select.selectedOptions[0].text };
               });
-              assert.deepEqual(selectContrast.control,{background:'rgb(246, 248, 251)',color:'rgb(23, 36, 56)'});
-              assert.equal(selectContrast.options.length,2);
-              assert.equal(selectContrast.options[1].color,'rgb(23, 36, 56)');
+              assert.deepEqual(selectContrast.control,{background:'rgb(23, 39, 61)',color:'rgb(237, 244, 253)'});
+              assert.equal(selectContrast.options.length,3);
+              assert.equal(selectContrast.options[1].color,'rgb(237, 244, 253)');
+              assert.equal(selectContrast.options[2].background,'rgb(23, 39, 61)');
+              assert.equal(await page.getByLabel('Ordenar por').evaluate(el=>getComputedStyle(el).colorScheme),'dark');
+              assert.match(await page.locator('.obs-leaderboard-head').innerText(),/Variação em %/);
               await page.getByLabel('Ordenar por').selectOption('name');
               assert.equal(await bars.first().getAttribute('aria-label'),'Agentic AI');
+              await page.getByLabel('Ordenar por').selectOption('variation');
+              assert.equal(await bars.first().getAttribute('aria-label'),'Agentic AI');
+              assert.equal(await bars.last().getAttribute('aria-label'),'Inovação');
+              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
+              await page.getByRole('button',{name:'Conhecimento Acadêmico',exact:true}).click();
+              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'count');
+              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),true);
+              await page.getByRole('button',{name:'Todas as origens',exact:true}).click();
+              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
+              await page.getByLabel('Ordenar por').focus();
+              assert.equal(await page.getByLabel('Ordenar por').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
               await page.getByLabel('Ordenar por').selectOption('count');
               for (const element of await bars.all()) {
                 await element.focus();
@@ -168,6 +182,8 @@ jobs:
               await page.getByText('410 publicações com sugestões automáticas',{exact:false}).waitFor();
               assert.equal(await page.getByRole('button',{name:'6 meses',exact:true}).count(),0);
               assert.equal(await bars.count(),19);
+              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),true);
+              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'count');
               assert.match(await page.locator('.obs-detail-comparison').innerText(),/Indisponível/);
               await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
               await page.getByLabel('Instituição',{exact:true}).waitFor();

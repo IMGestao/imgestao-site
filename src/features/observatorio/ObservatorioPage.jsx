@@ -67,8 +67,19 @@ function Dashboard({params,hydrated}) {
   const [chosen,setChosen] = useState("TOP-013");
   const sourceRows = useMemo(() => topics.map(t=>dataset(t,pilot,months)),[pilot,months]);
   const filtered = sourceRows.filter(r=>axis<0 || r.topic.axis===axis);
-  const rows = [...filtered].sort((a,b)=>(order==="count" ? amount(b,origin)-amount(a,origin) : 0)
-    || a.topic.name.localeCompare(b.topic.name,"pt-BR"));
+  const canSortByVariation = !pilot && origin === "all";
+  const activeOrder = order === "variation" && !canSortByVariation ? "count" : order;
+  const rows = [...filtered].sort((a,b)=>{
+    if (activeOrder === "variation") {
+      const difference = variation(amount(b,origin),b.previous) - variation(amount(a,origin),a.previous);
+      if (difference !== 0) return difference;
+    }
+    if (activeOrder === "count") {
+      const difference = amount(b,origin)-amount(a,origin);
+      if (difference !== 0) return difference;
+    }
+    return a.topic.name.localeCompare(b.topic.name,"pt-BR");
+  });
   const selected = filtered.find(row=>row.topic.id===chosen) || rows[0];
   const topic = selected.topic;
   const selectedCount = amount(selected,origin);
@@ -138,11 +149,15 @@ function Dashboard({params,hydrated}) {
               </div>
               <div className="obs-legend-toolbar">
                 <div className="obs-chart-legend">{columns.map(column=><span key={column}><i className={"obs-legend-dot "+column} aria-hidden="true"/>{originLabels[column]}</span>)}</div>
-                <label>Ordenar por: <select aria-label="Ordenar por" value={order} onChange={event=>setOrder(event.target.value)}><option value="count">Publicações</option><option value="name">Nome do tema</option></select></label>
+                <label>Ordenar por: <select aria-label="Ordenar por" value={activeOrder} onChange={event=>setOrder(event.target.value)}>
+                  <option value="count">Publicações</option>
+                  <option value="name">Nome do tema</option>
+                  <option value="variation" disabled={!canSortByVariation}>Variação em %</option>
+                </select></label>
               </div>
               <div className="obs-leaderboard-table">
                 <div className="obs-leaderboard-head" aria-hidden="true">
-                  <span>Tema</span><span>Publicações</span><span>% do total</span><span>Variação vs. anterior</span>
+                  <span>Tema</span><span>Publicações</span><span>% do total</span><span>Variação em %</span>
                 </div>
                 <div id="topic-bars" className="obs-leaderboard-rows">
                   {rows.map(row=>{

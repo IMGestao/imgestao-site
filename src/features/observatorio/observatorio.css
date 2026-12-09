@@ -1014,31 +1014,44 @@
 .obs-dashboard-v4 .obs-legend-dot.academic { background:#88baf1; }
 .obs-dashboard-v4 .obs-legend-dot.market { background:#7bd4bd; }
 
-/* Acessibilidade: contraste do seletor nativo de ordenação em Windows/Chrome e demais navegadores */
+/* Ordenação integrada à paleta azul da página; sem anel externo de seleção. */
 .obs-dashboard-v4 .obs-legend-toolbar select {
-  color-scheme: light;
-  background: #f6f8fb;
-  color: #172438;
-  border: 1px solid #8192a6;
+  color-scheme: dark;
+  background-color: #17273d;
+  color: #edf4fd;
+  border: 1px solid #405977;
   border-radius: .4rem;
   padding: .4rem .65rem;
   min-height: 40px;
   cursor: pointer;
   font-weight: 650;
+  box-shadow: none;
+  outline: none;
+}
+.obs-dashboard-v4 .obs-legend-toolbar select:hover {
+  background-color: #223b58;
+  border-color: #6788ae;
 }
 .obs-dashboard-v4 .obs-legend-toolbar select option {
-  background-color: #fff;
-  color: #172438;
+  background-color: #17273d;
+  color: #edf4fd;
   font-weight: 500;
 }
 .obs-dashboard-v4 .obs-legend-toolbar select option:checked {
-  background-color: #2867c8;
-  color: #fff;
+  background-color: #385d86;
+  color: #ffffff;
   font-weight: 700;
 }
+.obs-dashboard-v4 .obs-legend-toolbar select option:disabled {
+  color: #96a8bd;
+  background-color: #17273d;
+}
+.obs-dashboard-v4 .obs-legend-toolbar select:focus,
 .obs-dashboard-v4 .obs-legend-toolbar select:focus-visible {
-  outline: 3px solid #9ecbff;
-  outline-offset: 2px;
+  outline: none;
+  outline-offset: 0;
+  box-shadow: none;
+  border-color: #7fa7d2;
 }
 
 /* Beta 0.4 — hierarquia e alinhamento do cartão de Total de Publicações.
