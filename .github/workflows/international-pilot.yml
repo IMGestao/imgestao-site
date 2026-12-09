@@ -45,13 +45,15 @@ jobs:
           from datetime import date, timedelta
           if not os.environ.get("OPENALEX_API_KEY"):
               raise SystemExit("Missing OpenAlex credential")
-          end = date.today()
-          start = end - timedelta(days=6)
+          start = date.fromisoformat("2026-12-03")
+          end = date.fromisoformat("2026-12-09")
           out = Path("artifacts")
           silver = out / "openalex-silver.sqlite"
           with sqlite3.connect(silver) as db:
-              db.executescript(Path("docs/data-model/001-initial.sql").read_text())
-              db.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text())
+              initialized = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='collection_runs'").fetchone()
+              if not initialized:
+                  db.executescript(Path("docs/data-model/001-initial.sql").read_text())
+                  db.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text())
           catalog = json.loads(Path("hub/catalog/institutions.json").read_text())
           summary = []
           for source in ("INST-013", "INST-020", "INST-029"):
