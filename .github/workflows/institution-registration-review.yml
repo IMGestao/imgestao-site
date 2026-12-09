@@ -1,0 +1,35 @@
+name: Institution Registration - review 3 universities
+on:
+  push:
+    branches: [registration/universities-review-3-narrow]
+    paths: ['.github/workflows/institution-registration-review.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s hub/catalog -v
+      - name: Resolve pending universities
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          ROR_CLIENT_ID: ${{ secrets.ROR_CLIENT_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/institutions.txt" <<'EOF'
+          Princeton University; US
+          Northwestern University; US
+          New York University; US
+          EOF
+          python hub/catalog/resolve_institutions.py --input "$RUNNER_TEMP/institutions.txt" --input-file --output proposal --max-calls 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: institution-registration
+          path: proposal/
+          if-no-files-found: error
