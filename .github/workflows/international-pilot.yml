@@ -3,8 +3,10 @@ on:
   push:
     branches: [feature/observatorio-im-beta-01]
     paths: ['.github/workflows/international-pilot.yml']
+  workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: openalex-multisource-collection
   cancel-in-progress: false
@@ -20,6 +22,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Resume preserved pilot checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: international-pilot
+          path: artifacts/
+          run-id: 48226446651
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
       - name: Test existing pipeline
         run: |
           python -B hub/connectors/test_openalex.py -v
@@ -35,13 +45,15 @@ jobs:
           from datetime import date, timedelta
           if not os.environ.get("OPENALEX_API_KEY"):
               raise SystemExit("Missing OpenAlex credential")
-          end = date.today()
-          start = end - timedelta(days=6)
+          start = date.fromisoformat("2026-12-03")
+          end = date.fromisoformat("2026-12-09")
           out = Path("artifacts")
           silver = out / "openalex-silver.sqlite"
           with sqlite3.connect(silver) as db:
-              db.executescript(Path("docs/data-model/001-initial.sql").read_text())
-              db.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text())
+              initialized = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='collection_runs'").fetchone()
+              if not initialized:
+                  db.executescript(Path("docs/data-model/001-initial.sql").read_text())
+                  db.executescript(Path("docs/data-model/taxonomy-v1.sql").read_text())
           catalog = json.loads(Path("hub/catalog/institutions.json").read_text())
           summary = []
           for source in ("INST-013", "INST-020", "INST-029"):
@@ -49,7 +61,7 @@ jobs:
               bronze = out / f"openalex-bronze-{source}.sqlite"
               report = out / f"collection-{source}.json"
               with report.open("w") as stream:
-                  result = subprocess.run([sys.executable, "-B", "hub/connectors/openalex.py", "--source", source, "--database", str(bronze), "--start", str(start), "--end", str(end), "--rows", "100", "--max-calls", "3"], stdout=stream)
+                  result = subprocess.run([sys.executable, "-B", "hub/connectors/openalex.py", "--source", source, "--database", str(bronze), "--start", str(start), "--end", str(end), "--rows", "100", "--max-calls", "20"], stdout=stream)
               data = json.loads(report.read_text())
               print(json.dumps({"institution": row["name"], "collection": data}, ensure_ascii=False), flush=True)
               item = {"institution": row["name"], "collection": data, "returncode": result.returncode}
