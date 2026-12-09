@@ -1010,3 +1010,6 @@
  .obs-dashboard-v4 .obs-axis-nav { grid-template-columns:1fr; }
  .obs-dashboard-v4 .obs-leaderboard-head,.obs-dashboard-v4 .obs-leaderboard-row { grid-template-columns:minmax(0,1.7fr) minmax(50px,.7fr) minmax(50px,.6fr) minmax(65px,.85fr); }
 }
+
+.obs-dashboard-v4 .obs-legend-dot.academic { background:#88baf1; }
+.obs-dashboard-v4 .obs-legend-dot.market { background:#7bd4bd; }
