@@ -1,0 +1,69 @@
+name: Institution Registration - 37 universities
+on:
+  push:
+    branches: [registration/universities-37-batch]
+    paths: ['.github/workflows/institution-registration-batch.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s hub/catalog -v
+      - name: Resolve 37 universities
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          ROR_CLIENT_ID: ${{ secrets.ROR_CLIENT_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/institutions.txt" <<'EOF'
+          Harvard University; US
+          Yale University; US
+          Princeton University; US
+          Columbia University; US
+          University of Pennsylvania; US
+          Cornell University; US
+          Brown University; US
+          Dartmouth College; US
+          Stanford University; US
+          Massachusetts Institute of Technology; US
+          University of California, Berkeley; US
+          University of Chicago; US
+          Northwestern University; US
+          Duke University; US
+          University of Michigan; US
+          Carnegie Mellon University; US
+          California Institute of Technology; US
+          New York University; US
+          University of California, Los Angeles; US
+          University of Oxford; GB
+          University of Cambridge; GB
+          Imperial College London; GB
+          London School of Economics and Political Science; GB
+          University College London; GB
+          King's College London; GB
+          University of Edinburgh; GB
+          University of Manchester; GB
+          University of Warwick; GB
+          University of Bristol; GB
+          University of Glasgow; GB
+          University of Birmingham; GB
+          University of Leeds; GB
+          University of Southampton; GB
+          Durham University; GB
+          University of St Andrews; GB
+          University of Bath; GB
+          University of Nottingham; GB
+          EOF
+          python hub/catalog/resolve_institutions.py --input "$RUNNER_TEMP/institutions.txt" --input-file --output proposal --max-calls 200
+      - uses: actions/upload-artifact@v4
+        with:
+          name: institution-registration
+          path: proposal/
+          if-no-files-found: error
