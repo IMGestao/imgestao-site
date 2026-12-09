@@ -119,9 +119,48 @@ jobs:
               }
 
               assert.match(await page.locator('.obs-detail-comparison').innerText(),/1.800/);
-              await page.getByRole('button',{name:'6 meses',exact:true}).click();
-              assert.match(await ai.innerText(),/1.045/);
-              await page.getByRole('button',{name:'12 meses',exact:true}).click();
+              const startDate=page.getByLabel('Início',{exact:true});
+              const endDate=page.getByLabel('Fim',{exact:true});
+              const comparisonYear=page.getByLabel('Ano de comparação',{exact:true});
+              const periodSummary=page.locator('.obs-subline');
+              const comparisonDetails=page.locator('.obs-detail-comparison');
+              assert.equal(await startDate.getAttribute('type'),'date');
+              assert.equal(await endDate.getAttribute('type'),'date');
+              assert.equal(await startDate.inputValue(),'2025-07-01');
+              assert.equal(await endDate.inputValue(),'2026-06-30');
+              assert.equal(await comparisonYear.inputValue(),'2025');
+              assert.match(await periodSummary.innerText(),/01\/07\/2025.*30\/06\/2026/s);
+              assert.match(await periodSummary.innerText(),/01\/07\/2024.*30\/06\/2025/s);
+
+              await comparisonYear.selectOption('2024');
+              assert.match(await periodSummary.innerText(),/01\/07\/2023.*30\/06\/2024/s);
+              assert.equal(await startDate.inputValue(),'2025-07-01');
+              assert.equal(await endDate.inputValue(),'2026-06-30');
+
+              await startDate.fill('2026-01-01');
+              await endDate.fill('2026-03-01');
+              assert.match(await periodSummary.innerText(),/01\/01\/2026.*01\/03\/2026/s);
+              assert.match(await periodSummary.innerText(),/01\/01\/2024.*01\/03\/2024/s);
+              const counts=await comparisonDetails.locator('div > b').allTextContents();
+              assert.equal(counts.length,2);
+              const [currentCount,previousCount]=counts.map(count=>Number(count.replaceAll('.','')));
+              assert.ok(currentCount>0 && currentCount<2090);
+              assert.ok(previousCount>0);
+              const dailyVariation=((currentCount/60)/(previousCount/61)-1)*100;
+              const expectedDelta=(dailyVariation>0?'+':'')+
+                dailyVariation.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+              assert.equal(await ai.locator('.obs-trend').innerText(),expectedDelta);
+              assert.ok((await comparisonDetails.innerText()).includes(expectedDelta));
+
+              const validTotal=await ai.locator('.obs-leaderboard-number').innerText();
+              await endDate.fill('2025-12-31');
+              assert.ok(await page.locator('.obs-period-error').isVisible());
+              assert.equal(await ai.locator('.obs-leaderboard-number').innerText(),validTotal);
+              await endDate.fill('2026-06-30');
+              await startDate.fill('2025-07-01');
+              await comparisonYear.selectOption('2025');
+              assert.equal(await page.locator('.obs-period-error').isVisible(),false);
+              assert.equal(await ai.locator('.obs-leaderboard-number').innerText(),'2.090');
               await page.getByRole('button',{name:'Conhecimento Acadêmico',exact:true}).click();
               assert.match(await ai.innerText(),/840/);
               assert.equal(await page.locator('#topic-bars .obs-bar-fill.market').count(),0);
@@ -180,7 +219,9 @@ jobs:
               await page.screenshot({path:'evidencias/dashboard-'+name+'.png',fullPage:true});
               await page.getByRole('link',{name:'Dados do piloto',exact:true}).click();
               await page.getByText('410 publicações com sugestões automáticas',{exact:false}).waitFor();
-              assert.equal(await page.getByRole('button',{name:'6 meses',exact:true}).count(),0);
+              assert.equal(await page.getByLabel('Início',{exact:true}).count(),0);
+              assert.equal(await page.getByLabel('Fim',{exact:true}).count(),0);
+              assert.equal(await page.getByLabel('Ano de comparação',{exact:true}).count(),0);
               assert.equal(await bars.count(),19);
               assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),true);
               assert.equal(await page.getByLabel('Ordenar por').inputValue(),'count');

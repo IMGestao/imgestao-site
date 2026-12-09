@@ -1111,3 +1111,80 @@
     padding: 1.1rem .8rem;
   }
 }
+
+/* Períodos da demonstração */
+.obs-dashboard-v4 .obs-period-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.obs-dashboard-v4 .obs-period-dates label {
+  display: grid;
+  flex: 1 1 8.5rem;
+  gap: .25rem;
+  min-width: 0;
+  color: #bdc6d3;
+  font-size: .76rem;
+}
+.obs-dashboard-v4 .obs-period-comparison {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .5rem;
+  margin-top: .45rem;
+  color: #bdc6d3;
+  font-size: .76rem;
+}
+.obs-dashboard-v4 .obs-period-dates input,
+.obs-dashboard-v4 .obs-period-comparison select {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 40px;
+  padding: .4rem .6rem;
+  color-scheme: dark;
+  color: #edf4fd;
+  background: #17273d;
+  border: 1px solid #405977;
+  border-radius: .4rem;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.obs-dashboard-v4 .obs-period-dates input {
+  width: 100%;
+}
+.obs-dashboard-v4 .obs-period-dates input:hover,
+.obs-dashboard-v4 .obs-period-comparison select:enabled:hover {
+  border-color: #6788ae;
+}
+.obs-dashboard-v4 .obs-period-dates input:focus-visible,
+.obs-dashboard-v4 .obs-period-comparison select:focus-visible {
+  outline: 2px solid #7fa7d2;
+  outline-offset: 2px;
+}
+.obs-dashboard-v4 .obs-period-dates input[aria-invalid="true"] {
+  border-color: #e28f9b;
+}
+.obs-dashboard-v4 .obs-period-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #ffb3bb;
+  font-size: .76rem;
+}
+.obs-dashboard-v4 .obs-board-heading .obs-comparison-summary {
+  display: block;
+  margin: .32rem 0 0;
+  color: #aebbc9;
+  font-size: .76rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .obs-dashboard-v4 .obs-period-dates {
+    width: 100%;
+  }
+  .obs-dashboard-v4 .obs-period-dates input {
+    font-size: 1rem;
+  }
+}
