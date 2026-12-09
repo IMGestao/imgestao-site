@@ -179,7 +179,10 @@ function Dashboard({params,hydrated}) {
               </div>
               <div className="obs-board-footer">
                 <p>{pilot?"% do total de sugestões temáticas por tema (pode haver múltiplos temas por publicação). Variação temporal indisponível.":
-                  "% do total: participação nas "+format(universe)+" incidências temáticas simuladas dos 19 temas. Variação: comparação fictícia entre períodos equivalentes."}</p>
+                  <>
+                    % do total: participação nas {format(universe)} incidências temáticas simuladas dos 19 temas.<br/>
+                    Variação: comparação fictícia entre períodos equivalentes.
+                  </>}</p>
               </div>
             </section>
             <aside className="obs-detail" id="tema-detalhes" aria-labelledby="theme" aria-live="polite">
