@@ -95,7 +95,8 @@ def resolve_ror(name, country):
 
     if len(matches) != 1:
         # Search independently by name; never accept a fuzzy or ambiguous hit.
-        search = urlencode({"query": name})
+        search = urlencode({"query": '"'+name.replace('"', '')+'"',
+                            "filter": f"locations.geonames_details.country_code:{country}"})
         candidates = get_json(f"{ROR_API}?{search}", headers)
         items = candidates.get("items", [])
         if candidates.get("number_of_results", len(items)) > len(items):
