@@ -1,0 +1,74 @@
+name: Institution Registration
+on:
+  workflow_dispatch:
+    inputs:
+      institutions:
+        description: 'Nome; PAIS (ISO alpha-2), uma instituicao por linha'
+        required: true
+        type: string
+      max_calls:
+        description: 'Limite de chamadas'
+        default: '200'
+        type: string
+      create_pr:
+        description: 'Abrir PR com proposta para a branch de desenvolvimento'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/feature/institution-resolver' || github.ref == 'refs/heads/feature/observatorio-im-beta-01'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s hub/catalog -v
+      - name: Resolver instituicoes
+        env:
+          INSTITUTIONS: ${{ inputs.institutions }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          ROR_CLIENT_ID: ${{ secrets.ROR_CLIENT_ID }}
+        run: |
+          printf '%s\n' "$INSTITUTIONS" > "$RUNNER_TEMP/institutions.txt"
+          python hub/catalog/resolve_institutions.py --input "$RUNNER_TEMP/institutions.txt" --input-file --output proposal --max-calls "$MAX_CALLS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: institution-registration
+          path: proposal/
+          if-no-files-found: error
+  propose:
+    needs: resolve
+    if: inputs.create_pr
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: institution-registration
+          path: proposal
+      - name: Preparar Pull Request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.ref_name }}
+        run: |
+          cp proposal/institutions.json hub/catalog/institutions.json
+          if git diff --quiet -- hub/catalog/institutions.json; then
+            echo "Sem novos registros"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="registration/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git add hub/catalog/institutions.json
+          git commit -m "Proposta de cadastro institucional"
+          git push origin "$branch"
+          gh pr create --base "$BASE" --head "$branch" --title "Atualizar catalogo institucional" --body "Proposta gerada pelo Institution Resolver. Revisar artefatos da execucao antes do merge."
