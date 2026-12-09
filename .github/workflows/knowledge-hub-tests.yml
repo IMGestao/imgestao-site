@@ -40,3 +40,7 @@ jobs:
       - name: Testar classificacao
         run: |
           python -B -m unittest discover -s hub/classification -v
+
+      - name: Testar cadastro institucional
+        run: |
+          python -B -m unittest discover -s hub/catalog -v
