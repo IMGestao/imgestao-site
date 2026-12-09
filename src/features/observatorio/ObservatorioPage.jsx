@@ -8,11 +8,12 @@ import { publicacoes } from "../insights/data/publicacoes";
 import { axes, topics } from "./topics";
 import edition from "./pilot.json";
 import InstitutionalEdition from "./InstitutionalEdition";
+import { defaultPeriod, formatPeriod, getComparison, getPeriodError, periodDays } from "./simulatedPeriods";
 import "./observatorio.css";
 
 const format = value => Number(value).toLocaleString("pt-BR");
 const percent = value => (value * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
-const monthLabels = { 3: ["abr/2026–jun/2026", "abr/2025–jun/2025"], 6: ["jan/2026–jun/2026", "jan/2025–jun/2025"], 12: ["jul/2025–jun/2026", "jul/2024–jun/2025"] };
+const referenceDays = periodDays(defaultPeriod);
 const axisSlugs = ["estrategia-e-execucao", "governanca-e-gestao", "transformacao-organizacional-e-digital"];
 const originLabels = { all: "Todas as origens", academic: "Conhecimento Acadêmico", market: "Informações de Mercado" };
 const subscribe = () => () => {};
@@ -42,14 +43,22 @@ const demo = {
   "TOP-018": [230, 280, 530],
   "TOP-019": [210, 223, 450]
 };
-function scale(value, months) { return Math.round(value * months / 12); }
-function dataset(topic, pilot, months) {
-  if (pilot) return { topic, academic: edition.topics[topic.id].crossref, market: edition.topics[topic.id]["google-news"], previous: null };
-  const [a,m,previous] = demo[topic.id];
-  return { topic, academic: scale(a,months), market: scale(m,months), previous: scale(previous,months) };
+function dataset(topic, pilot, days, comparison) {
+  if (pilot) return { topic, academic: edition.topics[topic.id].crossref, market: edition.topics[topic.id]["google-news"] };
+
+  const [academicTotal, marketTotal, previousTotal] = demo[topic.id];
+  const academic = Math.round(academicTotal * days / referenceDays);
+  const market = Math.round(marketTotal * days / referenceDays);
+  // A segunda janela histórica usa uma projeção fictícia de 90% da primeira.
+  const historicalTotal = comparison.yearsBack === 1 ? previousTotal : Math.round(previousTotal * .9);
+  const previous = Math.round(historicalTotal * comparison.days / comparison.referenceDays);
+  const currentAverage = (academic + market) / days;
+  const previousAverage = previous / comparison.days;
+  const change = previousAverage > 0 ? (currentAverage - previousAverage) / previousAverage : null;
+
+  return { topic, academic, market, previous, change };
 }
 function amount(row, origin) { return origin === "all" ? row.academic + row.market : row[origin]; }
-function variation(current,previous) { return previous > 0 ? (current-previous)/previous : null; }
 
 export default function ObservatorioPage() {
   const [params] = useSearchParams();
@@ -61,18 +70,30 @@ export default function ObservatorioPage() {
 function Dashboard({params,hydrated}) {
   const pilot = hydrated && params.get("dados") === "piloto";
   const axis = hydrated ? axisSlugs.indexOf(params.get("eixo")) : -1;
-  const [months,setMonths] = useState(12);
+  const [dates, setDates] = useState({ draft: defaultPeriod, applied: defaultPeriod });
+  const [comparisonYear, setComparisonYear] = useState(null);
+  const periodError = getPeriodError(dates.draft);
+  const days = periodDays(dates.applied);
+  const comparison = useMemo(() => getComparison(dates.applied, comparisonYear), [dates.applied, comparisonYear]);
+
+  function updateDate(field, value) {
+    setDates(({draft, applied}) => {
+      const next = { ...draft, [field]: value };
+      return { draft: next, applied: getPeriodError(next) ? applied : next };
+    });
+  }
+
   const [origin,setOrigin] = useState("all");
   const [order,setOrder] = useState("count");
   const [chosen,setChosen] = useState("TOP-013");
-  const sourceRows = useMemo(() => topics.map(t=>dataset(t,pilot,months)),[pilot,months]);
+  const sourceRows = useMemo(() => topics.map(topic => dataset(topic, pilot, days, comparison)), [pilot, days, comparison]);
   const filtered = sourceRows.filter(r=>axis<0 || r.topic.axis===axis);
   const canSortByVariation = !pilot && origin === "all";
   const activeOrder = order === "variation" && !canSortByVariation ? "count" : order;
   const rows = [...filtered].sort((a,b)=>{
     if (activeOrder === "variation") {
-      const difference = variation(amount(b,origin),b.previous) - variation(amount(a,origin),a.previous);
-      if (difference !== 0) return difference;
+      const difference = (b.change ?? -Infinity) - (a.change ?? -Infinity);
+      if (difference) return difference;
     }
     if (activeOrder === "count") {
       const difference = amount(b,origin)-amount(a,origin);
@@ -87,8 +108,7 @@ function Dashboard({params,hydrated}) {
   const currentDenominator = universe || 1;
   const maximum = Math.max(1,...rows.map(row=>amount(row,origin)));
   const columns = origin==="all" ? ["academic","market"] : [origin];
-  const currentPrevious = pilot || origin!=="all" ? null : selected.previous;
-  const change = currentPrevious===null ? null : variation(selectedCount,currentPrevious);
+  const change = canSortByVariation ? selected.change : null;
   const article = publicacoes.find(a=>a.slug===topic.slug);
   const linkTo = (isPilot,index) => {
     const query = new URLSearchParams();
@@ -129,8 +149,20 @@ function Dashboard({params,hydrated}) {
             <div className="obs-inline-filter">
               <span>Período {pilot ? "do piloto" : "simulado"}</span>
               {pilot ? <span className="obs-filter-locked">Janelas originais</span>
-                : <div className="obs-chip-group" role="group" aria-label="Período simulado">
-                    {[3,6,12].map(value=><button key={value} type="button" aria-pressed={months===value} onClick={()=>setMonths(value)}>{value} meses</button>)}
+                : <div className="obs-period-dates" role="group" aria-label="Período simulado">
+                    <label>Início
+                      <input type="date" required min={defaultPeriod.start} max={defaultPeriod.end}
+                        value={dates.draft.start} aria-invalid={Boolean(periodError)}
+                        aria-describedby={periodError ? "obs-period-error" : undefined}
+                        onChange={event => updateDate("start", event.target.value)}/>
+                    </label>
+                    <label>Fim
+                      <input type="date" required min={defaultPeriod.start} max={defaultPeriod.end}
+                        value={dates.draft.end} aria-invalid={Boolean(periodError)}
+                        aria-describedby={periodError ? "obs-period-error" : undefined}
+                        onChange={event => updateDate("end", event.target.value)}/>
+                    </label>
+                    {periodError && <p className="obs-period-error" id="obs-period-error" role="alert">{periodError}</p>}
                   </div>}
             </div>
             <div className="obs-inline-filter">
@@ -145,7 +177,19 @@ function Dashboard({params,hydrated}) {
               <div className="obs-board-heading">
                 <h2 id="obs-chart-title">Publicações por tema</h2>
                 <p>Selecione um tema para ver os detalhes.</p>
-                <div className="obs-subline">{filtered.length} de {filtered.length} temas · {pilot?"Contagens do piloto por origem": monthLabels[months][0]+" vs. "+monthLabels[months][1]}</div>
+                <div className="obs-subline">
+                  {filtered.length} de {filtered.length} temas
+                  {pilot ? " · Contagens do piloto por origem" : <span className="obs-comparison-summary">
+                    {formatPeriod(dates.applied)}{canSortByVariation && <> vs. {formatPeriod(comparison.period)}</>}
+                  </span>}
+                </div>
+                {!pilot && <label className="obs-period-comparison">
+                  Ano de comparação
+                  <select value={comparison.year} disabled={!canSortByVariation} title="Ano de término do período de comparação"
+                    onChange={event => setComparisonYear(Number(event.target.value))}>
+                    {comparison.years.map(year => <option key={year} value={year}>{year}</option>)}
+                  </select>
+                </label>}
               </div>
               <div className="obs-legend-toolbar">
                 <div className="obs-chart-legend">{columns.map(column=><span key={column}><i className={"obs-legend-dot "+column} aria-hidden="true"/>{originLabels[column]}</span>)}</div>
@@ -162,7 +206,7 @@ function Dashboard({params,hydrated}) {
                 <div id="topic-bars" className="obs-leaderboard-rows">
                   {rows.map(row=>{
                     const count=amount(row,origin);
-                    const delta=pilot||origin!=="all"?null:variation(count,row.previous);
+                    const delta = canSortByVariation ? row.change : null;
                     return <button key={row.topic.id} type="button" className="obs-leaderboard-row" aria-label={row.topic.name} aria-pressed={topic.id===row.topic.id} onClick={()=>setChosen(row.topic.id)}>
                       <span className="obs-leaderboard-topic">
                         <span>{row.topic.name}</span>
@@ -181,7 +225,7 @@ function Dashboard({params,hydrated}) {
                 <p>{pilot?"% do total de sugestões temáticas por tema (pode haver múltiplos temas por publicação). Variação temporal indisponível.":
                   <>
                     % do total: participação nas {format(universe)} incidências temáticas simuladas dos 19 temas.<br/>
-                    Variação: comparação fictícia entre períodos equivalentes.
+                    Variação: diferença percentual entre as médias diárias dos períodos simulados.
                   </>}</p>
               </div>
             </section>
@@ -197,10 +241,10 @@ function Dashboard({params,hydrated}) {
               </div>
               <div className="obs-detail-comparison">
                 <h3>Comparação entre períodos</h3>
-                {change===null ? <p className="obs-no-comparison">{pilot?"Indisponível: as fontes do piloto não possuem janelas mensais equivalentes.":"Indisponível para origem isolada: a demonstração não contém históricos separados por fonte."}</p> : <>
-                  <div><span>{monthLabels[months][0]}</span><b>{format(selectedCount)}</b></div>
-                  <div><span>{monthLabels[months][1]}</span><b>{format(currentPrevious)}</b></div>
-                  <div className={"obs-detail-delta "+(change>=0?"positive":"negative")}>{change>0?"+":""}{percent(change)} · {selectedCount-currentPrevious>=0?"+":""}{format(selectedCount-currentPrevious)} publicações</div>
+                {change===null ? <p className="obs-no-comparison">{pilot?"Indisponível: as fontes do piloto não possuem janelas mensais equivalentes.":origin!=="all"?"Indisponível para origem isolada: a demonstração não contém históricos separados por fonte.":"Indisponível: não há publicações no período de comparação."}</p> : <>
+                  <div><span>{formatPeriod(dates.applied)}</span><b>{format(selectedCount)}</b></div>
+                  <div><span>{formatPeriod(comparison.period)}</span><b>{format(selected.previous)}</b></div>
+                  <div className={"obs-detail-delta "+(change>=0?"positive":"negative")}>{change>0?"+":""}{percent(change)} · {selectedCount-selected.previous>=0?"+":""}{format(selectedCount-selected.previous)} publicações no total</div>
                 </>}
               </div>
               <div className="obs-detail-origins">
