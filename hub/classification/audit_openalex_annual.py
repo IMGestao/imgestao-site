@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from openalex_silver import verify_bronze, verify_quarantine
+from openalex_silver import verify_bronze, verify_quarantine, stable, utc, external_id, WORK
 from openalex_annual import START, END, validate_scope
 
 
@@ -32,6 +32,29 @@ def audit_bronze(path):
     return result
 
 
+def reconcile_run_id(bronze_path, silver_path, verified, recorded_id):
+    """Accept historical ordering only when every record matches Silver provenance."""
+    with connect(bronze_path) as origin, connect(silver_path) as silver:
+        signature = origin.execute("SELECT signature FROM openalex_progress WHERE id=1").fetchone()[0]
+        rows = origin.execute("SELECT openalex_id,collected_at,sha256 FROM openalex_records ORDER BY rowid").fetchall()
+        ordered = [(external_id(oid, WORK, "work"), utc(stamp), sha) for oid, stamp, sha in rows]
+        legacy_id = "openalex:" + stable(signature, ordered)
+        if recorded_id != legacy_id:
+            raise ValueError("Checkpoint diverge da Silver: " + verified["source"] + "; fingerprint legado nao corresponde")
+        expected = {oid: sha for oid, stamp, sha in ordered}
+        observed = dict(silver.execute("SELECT external_id,artifact_hash FROM observations WHERE run_id=?", (recorded_id,)))
+        conflicts = {}
+        if silver.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='openalex_identity_conflicts'").fetchone():
+            conflicts = dict(silver.execute("SELECT external_id,sha256 FROM openalex_identity_conflicts WHERE run_id=?", (recorded_id,)))
+        if set(observed) & set(conflicts) or expected != {**observed, **conflicts}:
+            raise ValueError("Proveniencia Bronze/Silver divergente: " + verified["source"])
+        stamps = dict(silver.execute("SELECT external_id,collected_at FROM observations WHERE run_id=?", (recorded_id,)))
+        if any(stamps[oid] != stamp for oid, stamp, sha in ordered if oid in observed):
+            raise ValueError("Instantes de coleta divergentes: " + verified["source"])
+    return dict(verified, canonical_run_id=verified["run_id"], run_id=recorded_id,
+                reconciliation="legacy_rowid_verified", reconciled_records=len(expected))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts", type=Path, required=True)
@@ -51,8 +74,12 @@ def main():
             baseline_runs[source] = verified["run_id"]
             audits.append(dict(verified, baseline=True))
         verified = audit_bronze(args.artifacts / ("openalex-bronze-" + source + ".sqlite"))
-        if verified["source"] != source or verified["run_id"] != manifest["sources"][source]["silver"]["run_id"]:
-            raise ValueError("Checkpoint diverge da Silver: " + source)
+        if verified["source"] != source or verified["institution"] != institution["openalex_id"]:
+            raise ValueError("Identidade do checkpoint divergente: " + source)
+        recorded_id = manifest["sources"][source]["silver"]["run_id"]
+        if verified["run_id"] != recorded_id:
+            verified = reconcile_run_id(args.artifacts / ("openalex-bronze-" + source + ".sqlite"),
+                                        args.artifacts / "openalex-silver.sqlite", verified, recorded_id)
         audits.append(dict(verified, baseline=False))
 
     institutions = []
