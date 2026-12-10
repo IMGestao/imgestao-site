@@ -23,7 +23,7 @@ jobs:
     environment: openalex-collection
     timeout-minutes: 90
     env:
-      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48436135315' }}
+      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48450537694' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,6 +81,7 @@ jobs:
           print(json.dumps(report,ensure_ascii=False))
           PY
       - name: Completar janela anual e consolidar Silver
+        if: false # P0: auditoria exclusiva da carga preservada
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           PYTHONPATH: hub/connectors:hub/etl
@@ -189,7 +190,7 @@ jobs:
               raise SystemExit('Carga parcial; retomar artefato desta rodada')
           PY
       - name: Classificar carga anual completa e gerar séries experimentais
-        if: success()
+        if: false # Reutilizar classificacao da rodada completa
         run: |
           python -B hub/classification/openalex_annual.py --silver artifacts/openalex-silver.sqlite --manifest artifacts/annual-manifest.json --output artifacts/classification
       - name: Restaurar Bronze nacional para auditoria final
