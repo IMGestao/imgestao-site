@@ -74,6 +74,15 @@ def main():
         unique = db.execute("SELECT count(*) FROM publications WHERE publication_date BETWEEN ? AND ?", (START, END)).fetchone()[0]
         monthly = dict(db.execute("SELECT substr(publication_date,1,7),count(*) FROM publications WHERE publication_date BETWEEN ? AND ? GROUP BY substr(publication_date,1,7)", (START, END)))
         observations = db.execute("SELECT count(*) FROM observations o JOIN publications p ON p.publication_id=o.publication_id WHERE p.publication_date BETWEEN ? AND ?", (START, END)).fetchone()[0]
+        identity_conflicts = 0
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='openalex_identity_conflicts'").fetchone():
+            args.output.mkdir(parents=True, exist_ok=True)
+            with (args.output / "identity-conflicts.jsonl").open("w", encoding="utf-8") as output:
+                for run_id, external_id, doi, reason, raw, digest in db.execute("SELECT run_id,external_id,doi,reason,payload,sha256 FROM openalex_identity_conflicts ORDER BY run_id,external_id"):
+                    if hashlib.sha256(raw.encode()).hexdigest() != digest:
+                        raise ValueError("Hash de conflito de identidade divergente")
+                    output.write(json.dumps(dict(run_id=run_id,external_id=external_id,doi=doi,reason=reason,payload=json.loads(raw),sha256=digest),ensure_ascii=False) + "\n")
+                    identity_conflicts += 1
         accepted = db.execute("SELECT count(*) FROM classifications WHERE status='accepted'").fetchone()[0]
     if sum(monthly.values()) != unique:
         raise ValueError("Serie mensal nao reconciliada")
@@ -87,7 +96,7 @@ def main():
                   institutionalLinks=sum(row["works"] for row in institutions),
                   monthly=monthly, acceptedClassifications=accepted,
                   quarantined=sum(row["quarantined"] for row in audits),
-                  revisions=sum(row["revisions"] for row in audits), bronze=audits)
+                  revisions=sum(row["revisions"] for row in audits), identityConflicts=identity_conflicts, bronze=audits)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "institutional-volumes.json").write_text(json.dumps(volumes, ensure_ascii=False, indent=2) + "\n")
     (args.output / "audit-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

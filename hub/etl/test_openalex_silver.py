@@ -170,5 +170,25 @@ class OpenAlexSilverTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM observations").fetchone()[0], 2)
 
 
+
+    def test_identity_quarantine_preserves_payload_and_replay(self):
+        first = work("W801", "2026-02-01", "10.1234/shared")
+        second = work("W802", "2026-02-01", "10.1234/shared")
+        self.write_bronze([first, second])
+        report = import_openalex(self.bronze, self.silver, self.catalog, quarantine_conflicts=True)
+        self.assertEqual(report["records"], 2)
+        self.assertEqual(report["identity_conflicts"], 1)
+        replay = import_openalex(self.bronze, self.silver, self.catalog, quarantine_conflicts=True)
+        self.assertEqual(replay["identity_conflicts"], 1)
+        self.assertEqual(replay["inserted"], 0)
+        with sqlite3.connect(self.silver) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM publications").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT count(*) FROM observations").fetchone()[0], 1)
+            raw, digest = db.execute("SELECT payload,sha256 FROM openalex_identity_conflicts").fetchone()
+            self.assertEqual(json.loads(raw), second)
+            self.assertEqual(hashlib.sha256(raw.encode()).hexdigest(), digest)
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
