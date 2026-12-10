@@ -23,7 +23,7 @@ jobs:
     environment: openalex-collection
     timeout-minutes: 90
     env:
-      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48434875704' }}
+      RESUME_RUN_ID: ${{ inputs.resume_run_id || '48436135315' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -158,7 +158,7 @@ jobs:
                           result=run(db,build_query(inst,START,end,ROWS),client,source,inst['openalex_id'],START,end)
                       report=dict(result,source=source,start=START,end=end,reused_baseline=source in national)
                       if result['status']=='complete':
-                          report['silver']=import_openalex(path,silver)
+                          report['silver']=import_openalex(path,silver,quarantine_conflicts=True)
                           if report.get('quarantined',0)!=report['silver'].get('quarantined',0):
                               raise ValueError('Contagem de quarentena divergente')
                   except (CollectionError,ValueError,KeyError,OSError,sqlite3.Error) as exc:

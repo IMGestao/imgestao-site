@@ -21,6 +21,10 @@ DOI = re.compile(r"^10\.\d+/\S+$", re.I)
 ROR = re.compile(r"^[0-9a-hjkmnp-tv-z]{9}$", re.I)
 
 
+class IdentityConflict(ValueError):
+    """Identificadores externos que exigem revisao antes da consolidacao."""
+
+
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -183,7 +187,7 @@ def _find_publication(db, doi, oa_id):
     by_doi = db.execute("SELECT publication_id,doi,openalex_id FROM publications WHERE doi=?", (doi,)).fetchone() if doi else None
     by_openalex = db.execute("SELECT publication_id,doi,openalex_id FROM publications WHERE openalex_id=?", (oa_id,)).fetchone()
     if by_doi and by_openalex and by_doi[0] != by_openalex[0]:
-        raise ValueError(f"Identidade ambígua entre DOI e OpenAlex {oa_id}; revisão necessária")
+        raise IdentityConflict(f"Identidade ambígua entre DOI e OpenAlex {oa_id}; revisão necessária")
     return by_doi or by_openalex
 
 
@@ -277,7 +281,7 @@ def _merge_record(db, run_id, record, catalog):
     if existing:
         existing_doi, existing_oa = existing[1], existing[2]
         if existing_doi and doi and existing_doi != doi or existing_oa and existing_oa != oa_id:
-            raise ValueError(f"Identificadores conflitantes para {pid}")
+            raise IdentityConflict(f"Identificadores conflitantes para {pid}")
         # Um identificador externo só pode ser preenchido se a unicidade continuar inequívoca.
         doi = existing_doi or doi
         oa_id_value = existing_oa or oa_id
@@ -318,7 +322,7 @@ def _merge_record(db, run_id, record, catalog):
     _set_terms(db, pid, item)
 
 
-def import_openalex(origin_path, silver_path, catalog_path=None):
+def import_openalex(origin_path, silver_path, catalog_path=None, quarantine_conflicts=False):
     origin_path, silver_path = Path(origin_path), Path(silver_path)
     if origin_path.resolve() == silver_path.resolve():
         raise ValueError("O destino Silver deve ser distinto da origem Bronze")
@@ -338,9 +342,28 @@ def import_openalex(origin_path, silver_path, catalog_path=None):
             db.execute("INSERT INTO collection_sources VALUES('openalex','OpenAlex') ON CONFLICT(id) DO NOTHING")
             db.execute("INSERT INTO collection_runs VALUES(?,?,?,?,?,?,'complete') ON CONFLICT(id) DO NOTHING",
                        (run_id, "openalex", min(stamps), max(stamps), start, end))
+            if quarantine_conflicts:
+                db.execute("""CREATE TABLE IF NOT EXISTS openalex_identity_conflicts (
+                    run_id TEXT NOT NULL REFERENCES collection_runs(id),
+                    external_id TEXT NOT NULL, doi TEXT, reason TEXT NOT NULL,
+                    payload TEXT NOT NULL, sha256 TEXT NOT NULL,
+                    PRIMARY KEY(run_id,external_id))""")
+                db.execute("DELETE FROM openalex_identity_conflicts WHERE run_id=?", (run_id,))
             before = db.execute("SELECT count(*) FROM publications").fetchone()[0]
+            conflicts = 0
             for record in records:
-                _merge_record(db, run_id, record, catalog_by_openalex)
+                db.execute("SAVEPOINT openalex_record")
+                try:
+                    _merge_record(db, run_id, record, catalog_by_openalex)
+                except IdentityConflict as exc:
+                    db.execute("ROLLBACK TO openalex_record")
+                    if not quarantine_conflicts:
+                        raise
+                    db.execute("INSERT INTO openalex_identity_conflicts VALUES(?,?,?,?,?,?)",
+                               (run_id, record[0], record[1], str(exc), record[4], record[5]))
+                    conflicts += 1
+                finally:
+                    db.execute("RELEASE openalex_record")
             if db.execute("PRAGMA foreign_key_check").fetchone():
                 raise ValueError("Integridade relacional Silver divergente")
             report = {"status": "complete", "source": source_id, "institution": institution_id,
@@ -348,6 +371,8 @@ def import_openalex(origin_path, silver_path, catalog_path=None):
                       "run_id": run_id}
             if quarantined:
                 report["quarantined"] = quarantined
+            if conflicts:
+                report["identity_conflicts"] = conflicts
             return report
 
 

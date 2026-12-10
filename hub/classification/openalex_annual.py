@@ -54,7 +54,12 @@ def validate_scope(db, manifest, catalog):
         runs.add(run_id)
         row = db.execute("SELECT status,window_start,window_end FROM collection_runs WHERE id=? AND source_id='openalex'", (run_id,)).fetchone()
         count = db.execute("SELECT count(*) FROM observations WHERE run_id=?", (run_id,)).fetchone()[0]
-        if row != ("complete", START, expected_end) or count != report["records"]:
+        conflicts = report.get("identity_conflicts", 0)
+        if conflicts:
+            stored_conflicts = db.execute("SELECT count(*) FROM openalex_identity_conflicts WHERE run_id=?", (run_id,)).fetchone()[0]
+            if stored_conflicts != conflicts:
+                raise ValueError("Quarentena de identidade divergente para " + source)
+        if row != ("complete", START, expected_end) or count + conflicts != report["records"]:
             raise ValueError("Observações Silver divergentes para " + source)
     if db.execute("PRAGMA foreign_key_check").fetchone() or db.execute("PRAGMA quick_check").fetchone() != ("ok",):
         raise ValueError("Integridade Silver divergente")
