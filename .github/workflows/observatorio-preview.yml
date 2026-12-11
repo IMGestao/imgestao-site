@@ -12,7 +12,7 @@ permissions:
   pull-requests: read
 jobs:
   navegador:
-    if: (github.head_ref == 'feature/observatorio-im-beta-04' && github.base_ref == 'feature/observatorio-im-beta-01') && github.event.pull_request.head.repo.full_name == github.repository
+    if: ((github.head_ref == 'feature/observatorio-im-beta-04' && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,6 +40,7 @@ jobs:
           curl -fsSL "$PREVIEW/observatorio/" -o /tmp/obs-preview.html
           grep -q 'Beta 0.4' /tmp/obs-preview.html
           npm ci
+          npm run lint
           npm run build
           echo "BETA04_PREVIEW=$PREVIEW/observatorio/"
       - name: Testar a Beta 0.4 publicada
@@ -53,6 +54,44 @@ jobs:
           const data=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/hierarchy.json','utf8'));
           const browser=await chromium.launch({channel:'chrome'});
           const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
+          const edition=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/openalex-annual.json','utf8'));
+          const catalog=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/institution-categories.json','utf8'));
+          const date=s=>s.split('-').reverse().join('/');
+          const previous=s=>(Number(s.slice(0,4))-1)+s.slice(4);
+          const works=name=>edition.institutions.find(x=>x.name===name)?.works;
+          const group=id=>catalog.institutions.filter(x=>x.category===id);
+          const available=rows=>rows.filter(x=>works(x.name)!=null);
+          const total=rows=>available(rows).reduce((sum,x)=>sum+works(x.name),0);
+          const metric=async(page,value)=>assert.equal(await page.locator('.obs-institution-metrics strong').first().innerText(),value);
+          const coverage=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/academic-coverage.json','utf8'));
+          assert.equal(data.works,edition.uniqueWorks);
+          assert.equal(data.works,coverage.uniqueWorks);
+          assert.equal(data.institutions,edition.institutions.length);
+          assert.equal(data.institutions,coverage.institutionCount);
+          assert.deepEqual(data.months,coverage.monthly.map(x=>x.month));
+          assert.deepEqual(data.monthly,coverage.monthly.map(x=>x.works));
+          assert.equal(data.monthly.reduce((a,b)=>a+b,0),data.works);
+          assert.equal(edition.institutions.reduce((a,b)=>a+b.works,0),725045);
+          const samplesDir=process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/publications';
+          const sampleNames=readdirSync(samplesDir).sort();
+          assert.deepEqual(sampleNames,data.nodes.filter(n=>n.level===4).map(n=>n.id+'.json').sort());
+          let sampleCount=0;
+          for(const name of sampleNames){
+            assert.match(name,/^T\d+\.json$/);
+            const rows=JSON.parse(readFileSync(samplesDir+'/'+name,'utf8'));
+            assert.ok(Array.isArray(rows)&&rows.length<=24,name);
+            const months=new Map();
+            for(const row of rows){
+              assert.deepEqual(Object.keys(row).sort(),['date','month','title','url']);
+              assert.ok(data.months.includes(row.month)&&row.date.startsWith(row.month),name);
+              assert.ok(row.url===null||row.url.startsWith('https://'),name);
+              months.set(row.month,(months.get(row.month)||0)+1);
+            }
+            assert.ok([...months.values()].every(n=>n<=2),name);
+            sampleCount+=rows.length;
+          }
+          assert.equal(sampleCount,97531);
+          console.log('BETA04_DATA_AND_PUBLIC_METADATA_APPROVED',sampleNames.length,sampleCount);
           mkdirSync('evidencias',{recursive:true});
           try{
             const headerPage=await browser.newPage();
@@ -115,6 +154,33 @@ jobs:
               await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
               await page.locator('#obs-institution').waitFor();
               assert.equal(await page.locator('#obs-institution option').count(),49);
+              const category=page.getByRole('combobox',{name:'Categoria',exact:true});
+              assert.equal(await category.locator('option').count(),7);
+              await metric(page,fmt(edition.uniqueWorks));
+              assert.equal(await page.locator('.obs-institution-metrics strong').nth(1).innerText(),available(catalog.institutions).length+' de '+catalog.institutions.length);
+              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),48);
+              await category.selectOption('brazilian-universities');
+              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),6);
+              await page.getByLabel('Instituição',{exact:true}).selectOption('Universidade de São Paulo');
+              await metric(page,fmt(works('Universidade de São Paulo')));
+              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),1);
+              await category.selectOption('international-universities');
+              assert.equal(await page.getByLabel('Instituição',{exact:true}).inputValue(),'');
+              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),37);
+              assert.match(await page.locator('.obs-institution-table tbody').innerText(),/Harvard University/);
+              await metric(page,available(group('international-universities')).length?fmt(total(group('international-universities'))):'Sem dados');
+              assert.equal(await page.locator('.obs-institution-metrics strong').nth(1).innerText(),available(group('international-universities')).length+' de '+group('international-universities').length);
+              for (const value of ['multilateral-think-tanks','international-press','national-press']) {
+                await category.selectOption(value);
+                assert.ok(await page.locator('.obs-institution-empty').isVisible());
+              }
+              await category.selectOption('national-research');
+              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),5);
+              await category.selectOption('');
+              assert.equal((await page.getByRole('combobox',{name:'Período disponível'}).innerText()).trim(),date(edition.start)+' a '+date(edition.end));
+              assert.equal(await page.locator('.obs-institution-period').innerText(),'Comparação com '+date(previous(edition.start))+' a '+date(previous(edition.end)));
+              assert.equal(await page.locator('.obs-institution-table tbody tr').filter({hasText:'Indisponível'}).count(),48);
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               const dist=process.env.GITHUB_WORKSPACE+'/dist';
               const routes=readdirSync(dist,{recursive:true}).filter(p=>p.endsWith('.html')&&!p.startsWith('404')&&!p.startsWith('observatorio/')).map(p=>p==='index.html'?'/':'/'+p.replace(/index\.html$/,'').replace(/\.html$/,''));
               for(const route of routes){
