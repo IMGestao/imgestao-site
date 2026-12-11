@@ -16,6 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
       - name: Localizar o Preview do commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +54,17 @@ jobs:
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
           import assert from 'node:assert/strict';
-          import {mkdirSync} from 'node:fs';
+          import {mkdirSync, readFileSync} from 'node:fs';
+          const edition=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/openalex-annual.json','utf8'));
+          const catalog=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/institution-categories.json','utf8'));
+          const fmt=n=>n.toLocaleString('pt-BR');
+          const date=s=>s.split('-').reverse().join('/');
+          const previous=s=>(Number(s.slice(0,4))-1)+s.slice(4);
+          const works=name=>edition.institutions.find(x=>x.name===name)?.works;
+          const group=id=>catalog.institutions.filter(x=>x.category===id);
+          const available=rows=>rows.filter(x=>works(x.name)!=null);
+          const total=rows=>available(rows).reduce((sum,x)=>sum+works(x.name),0);
+          const metric=async(page,value)=>assert.equal(await page.locator('.obs-institution-metrics strong').first().innerText(),value);
           const browser = await chromium.launch({channel:'chrome'});
           mkdirSync('evidencias');
           try {
@@ -247,18 +261,20 @@ jobs:
               assert.equal(await page.locator('#obs-institution option').count(),49);
               const category=page.getByRole('combobox',{name:'Categoria',exact:true});
               assert.equal(await category.locator('option').count(),7);
-              assert.match(await page.locator('.obs-institution-metrics').innerText(),/81.243/);
+              await metric(page,fmt(edition.uniqueWorks));
+              assert.equal(await page.locator('.obs-institution-metrics strong').nth(1).innerText(),available(catalog.institutions).length+' de '+catalog.institutions.length);
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),48);
               await category.selectOption('brazilian-universities');
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),6);
               await page.getByLabel('Instituição',{exact:true}).selectOption('Universidade de São Paulo');
-              assert.match(await page.locator('.obs-institution-metrics').innerText(),/35.511/);
+              await metric(page,fmt(works('Universidade de São Paulo')));
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),1);
               await category.selectOption('international-universities');
               assert.equal(await page.getByLabel('Instituição',{exact:true}).inputValue(),'');
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),37);
               assert.match(await page.locator('.obs-institution-table tbody').innerText(),/Harvard University/);
-              assert.match(await page.locator('.obs-institution-metrics').innerText(),/Sem dados/);
+              await metric(page,available(group('international-universities')).length?fmt(total(group('international-universities'))):'Sem dados');
+              assert.equal(await page.locator('.obs-institution-metrics strong').nth(1).innerText(),available(group('international-universities')).length+' de '+group('international-universities').length);
               for (const value of ['multilateral-think-tanks','international-press','national-press']) {
                 await category.selectOption(value);
                 assert.ok(await page.locator('.obs-institution-empty').isVisible());
@@ -266,8 +282,8 @@ jobs:
               await category.selectOption('national-research');
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),5);
               await category.selectOption('');
-              assert.match(await page.getByRole('combobox',{name:'Período disponível'}).innerText(),/07\/12\/2025 a 07\/12\/2026/);
-              assert.match(await page.locator('.obs-institution-period').innerText(),/07\/12\/2024 a 07\/12\/2025/);
+              assert.equal((await page.getByRole('combobox',{name:'Período disponível'}).innerText()).trim(),date(edition.start)+' a '+date(edition.end));
+              assert.equal(await page.locator('.obs-institution-period').innerText(),'Comparação com '+date(previous(edition.start))+' a '+date(previous(edition.end)));
               assert.equal(await page.locator('.obs-institution-table tbody tr').filter({hasText:'Indisponível'}).count(),48);
               assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               await page.screenshot({path:'evidencias/instituicoes-'+name+'.png',fullPage:true});
