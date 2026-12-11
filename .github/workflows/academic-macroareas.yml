@@ -141,22 +141,31 @@ jobs:
               a=next(iter(areas)) if len(areas)==1 else 'Conflito' if areas else 'Sem classificação'
               topic_id_to_area[term]=a;topic_counts[a]+=1
               domain_counts[next(iter(ds)) if len(ds)==1 else 'Ambiguous' if ds else 'Unmapped']+=1
-          counts=collections.Counter();monthly=collections.defaultdict(collections.Counter);native_primary=collections.Counter()
-          with_primary=0
+          # No primary_topic survived the collection projection. Use all native topic links,
+          # not an invented primary topic. Ties remain explicitly unresolved.
+          db.register('area_map_input',__import__('pyarrow').table({'term_id':list(topic_id_to_area),'area':list(topic_id_to_area.values())}))
+          db.execute('CREATE TABLE area_map AS SELECT * FROM area_map_input')
+          votes=collections.defaultdict(collections.Counter)
+          for pid,area,n in db.execute("SELECT a.publication_id,m.area,count(*) FROM annual a JOIN publication_terms p USING(publication_id) JOIN area_map m USING(term_id) GROUP BY ALL").fetchall():
+              votes[pid][area]=n
+          assert len(votes)==586204
+          counts=collections.Counter();monthly=collections.defaultdict(collections.Counter);unanimous=collections.Counter();incidence=collections.Counter();majority=collections.Counter()
           for pid,m in db.execute('SELECT publication_id,month FROM annual').fetchall():
-              options=latest.get(pid,(None,set()))[1]
-              areas=set();ds=set()
-              for k,d in options:
-                  if k:with_primary+=0
-                  chosen={d} if d else domains(k)
-                  ds.update(chosen);areas.update(labels[x] for x in chosen)
-              if any(k for k,d in options):with_primary+=1
-              a=next(iter(areas)) if len(areas)==1 else 'Conflito' if areas else 'Sem classificação'
+              v=votes.get(pid,{})
+              valid={k:n for k,n in v.items() if k in area_names[:3]}
+              incidence.update(valid.keys())
+              if not valid:a='Sem classificação'
+              elif len(valid)==1 and len(v)==1:
+                  a=next(iter(valid));unanimous[a]+=1
+              else:
+                  winners=[k for k,n in valid.items() if n==max(valid.values())]
+                  if len(winners)==1 and len(v)==len(valid) and valid[winners[0]]>sum(valid.values())/2:
+                      a=winners[0];majority[a]+=1
+                  else:a='Conflito'
               counts[a]+=1;monthly[m][a]+=1
-              native_primary[next(iter(ds)) if len(ds)==1 else 'Ambiguous' if ds else 'Unmapped']+=1
           assert sum(counts.values())==592803 and sum(topic_counts.values())==4389
           for m,c in monthly.items():assert sum(c.values())==audit['monthly'][m]
-          result=dict(status='reconciled_original_metadata',sourceRevision='0166254701111240000000350a9cca1',start=audit['start'],end=audit['end'],method='Latest matching Bronze primary_topic per audited Silver publication; fallback to original topic domain or official taxonomy for missing domain; unresolved/conflicts kept separate. Distinct topic IDs classified separately.',works=592803,distinctTopics=4389,worksByArea={a:counts[a] for a in area_names},topicsByArea={a:topic_counts[a] for a in area_names},worksByOriginalDomain=dict(native_primary),topicsByOriginalDomain=dict(domain_counts),monthly={m:dict(c) for m,c in sorted(monthly.items())},bronzeMatchedWorks=len(latest),withPrimaryTopic=with_primary,officialTaxonomySource=source,officialTaxonomySHA256=taxonomy_hash,officialMappedTopicIds=len(official),observedNativeTopicIds=len(native))
+          result=dict(status='derived_macroareas_not_primary_topic',sourceRevision='0166254701111240000000350a9cca1',start=audit['start'],end=audit['end'],method='Distinct original topic IDs mapped to domains; exclusive work assignment by unanimous area or strict majority of native topic links; ties and missing metadata separate. Not original primary topic.',works=592803,distinctTopics=4389,worksByArea={a:counts[a] for a in area_names},topicsByArea={a:topic_counts[a] for a in area_names},unanimousWorks=dict(unanimous),majorityWorks=dict(majority),nonExclusiveIncidence=dict(incidence),topicsByOriginalDomain=dict(domain_counts),monthly={m:dict(c) for m,c in sorted(monthly.items())},bronzeMatchedWorks=len(latest),officialTaxonomySource=source,officialTaxonomySHA256=taxonomy_hash,officialMappedTopicIds=len(official),observedNativeTopicIds=len(native))
           pathlib.Path('macroarea-report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
           print('MACROAREA_RECONCILED',json.dumps({k:v for k,v in result.items() if k!='monthly'},ensure_ascii=False),flush=True)
           PY
