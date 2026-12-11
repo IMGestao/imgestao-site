@@ -5,6 +5,7 @@ import logo from "../../assets/logo-im-transparent.png";
 const items = [
   { label: "Soluções", href: "/#atuacao" },
   { label: "Insights", href: "/insights" },
+  { label: "Observatório", href: "/observatorio/" },
   { label: "Sobre a IM", href: "/sobre-a-im" },
   { label: "Metodologia", href: "/#metodologia" }
 ];

@@ -1,0 +1,105 @@
+name: Academic Silver - SQLite recovery validation
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-sqlite-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==20.0.0
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16368198486'
+          run-id: '48475833055'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source
+      - name: Validate reconstruction of SQLite from Parquet without altering Dropbox
+        run: |
+          python - <<'PY'
+          import sqlite3, pathlib, json, hashlib, struct
+          import pyarrow as pa, pyarrow.parquet as pq
+          root=pathlib.Path('source')
+          dbs=list(root.rglob('openalex-silver.sqlite'))
+          assert len(dbs)==1, dbs
+          db=sqlite3.connect(dbs[0].resolve().as_uri()+'?mode=ro',uri=True)
+          assert db.execute('PRAGMA quick_check').fetchone()[0]=='ok'
+          out=pathlib.Path('benchmark'); out.mkdir()
+          def ident(s): return '"'+s.replace('"','""')+'"'
+          def digest(rows,h):
+              for row in rows:
+                  for v in row:
+                      if v is None: tag,b=b'n',b''
+                      elif isinstance(v,bytes): tag,b=b'b',v
+                      elif isinstance(v,int): tag,b=b'i',str(v).encode()
+                      elif isinstance(v,float): tag,b=b'f',struct.pack('>d',v)
+                      else: tag,b=b's',v.encode()
+                      h.update(tag+len(b).to_bytes(8,'big')+b)
+          restored=sqlite3.connect('restored.sqlite')
+          restored.execute('PRAGMA foreign_keys=OFF')
+          report={'sqlite_bytes':dbs[0].stat().st_size,'tables':[],'scope':'Silver tables only; no Bronze or classification files replaced'}
+          tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
+          for i,(name,ddl) in enumerate(tables):
+              q=ident(name)
+              cols=[r[1] for r in db.execute('PRAGMA table_info('+q+')')]
+              types=[]
+              for c in cols:
+                  kinds={r[0] for r in db.execute('SELECT DISTINCT typeof('+ident(c)+') FROM '+q)}-{'null'}
+                  mapping={'integer':pa.int64(),'real':pa.float64(),'text':pa.string(),'blob':pa.binary()}
+                  if len(kinds)>1: raise ValueError((name,c,kinds))
+                  types.append(mapping[next(iter(kinds))] if kinds else pa.null())
+              schema=pa.schema(list(zip(cols,types)))
+              target=out/f'{i:03d}.parquet'
+              h=hashlib.sha256(); count=0
+              cur=db.execute('SELECT * FROM '+q+' ORDER BY rowid')
+              with pq.ParquetWriter(target,schema,compression='zstd') as w:
+                  while rows:=cur.fetchmany(8192):
+                      digest(rows,h); count+=len(rows)
+                      batch=pa.Table.from_arrays([pa.array([r[j] for r in rows],type=t) for j,t in enumerate(types)],schema=schema)
+                      w.write_table(batch)
+              h2=hashlib.sha256(); n=0
+              for batch in pq.ParquetFile(target).iter_batches(batch_size=8192):
+                  values=batch.to_pydict()
+                  rows=zip(*(values[c] for c in cols))
+                  digest(rows,h2); n+=batch.num_rows
+              assert n==count and h.digest()==h2.digest(),name
+              report['tables'].append({'table':name,'rows':count,'bytes':target.stat().st_size,'hash':h.hexdigest(),'schema':ddl,'verified':True})
+              print(name,count,target.stat().st_size,flush=True)
+              restored.execute(ddl)
+              with restored:
+                  for batch in pq.ParquetFile(target).iter_batches(batch_size=8192):
+                      values=batch.to_pydict()
+                      restored.executemany('INSERT INTO '+q+' VALUES ('+','.join('?' for c in cols)+')',zip(*(values[c] for c in cols)))
+              h3=hashlib.sha256()
+              cur3=restored.execute('SELECT * FROM '+q+' ORDER BY rowid')
+              while rows:=cur3.fetchmany(8192): digest(rows,h3)
+              assert h3.digest()==h.digest(),name
+              target.unlink()
+          for kind,name,ddl in db.execute("SELECT type,name,sql FROM sqlite_master WHERE type IN ('index','view','trigger') AND sql IS NOT NULL ORDER BY CASE type WHEN 'index' THEN 1 WHEN 'view' THEN 2 ELSE 3 END,name"):
+              restored.execute(ddl)
+          restored.commit()
+          restored.execute('PRAGMA foreign_keys=ON')
+          assert restored.execute('PRAGMA foreign_key_check').fetchone() is None
+          assert restored.execute('PRAGMA integrity_check').fetchone()==('ok',)
+          schema_sql="SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name"
+          assert db.execute(schema_sql).fetchall()==restored.execute(schema_sql).fetchall()
+          report['recovery_verified']=True
+          report['restored_bytes']=pathlib.Path('restored.sqlite').stat().st_size
+          report['parquet_bytes']=sum(t['bytes'] for t in report['tables'])
+          report['reduction_pct']=round(100*(1-report['parquet_bytes']/report['sqlite_bytes']),2)
+          pathlib.Path('benchmark/report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: academic-sqlite-recovery
+          path: benchmark/report.json
+          retention-days: 7

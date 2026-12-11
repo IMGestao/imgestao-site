@@ -12,14 +12,13 @@ permissions:
   pull-requests: read
 jobs:
   navegador:
-    if: (github.head_ref == 'feature/observatorio-im-beta-01' || github.base_ref == 'feature/observatorio-im-beta-01') && github.event.pull_request.head.repo.full_name == github.repository
+    if: ((github.head_ref == 'feature/observatorio-im-beta-04' && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
       - name: Localizar o Preview do commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,28 +35,27 @@ jobs:
             sleep 5
           done
           exit 1
-      - name: Validar HTTP, conteúdo e páginas institucionais
+      - name: Verificar versão publicada e preparar rotas
         run: |
-          for path in / /sobre-a-im /insights /observatorio/; do
-            curl --silent --show-error --fail --location --max-redirs 3 --output /tmp/page --write-out "%{response_code} $path\n" "$PREVIEW$path"
-            case "$path" in
-              /observatorio/) grep -q 'id="topic-bars"' /tmp/page && ! grep -q 'id="topic-globe"' /tmp/page ;;
-              *) grep -q 'IM Estratégia e Gestão' /tmp/page ;;
-            esac
-          done
-      - name: Preparar testes de Chrome
+          curl -fsSL "$PREVIEW/observatorio/" -o /tmp/obs-preview.html
+          grep -q 'Beta 0.4' /tmp/obs-preview.html
+          npm ci
+          npm run lint
+          npm run build
+          echo "BETA04_PREVIEW=$PREVIEW/observatorio/"
+      - name: Testar a Beta 0.4 publicada
         run: |
-          npm install --prefix "$RUNNER_TEMP/observatorio-qa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
-      - name: Testar a interface publicada e registrar capturas
-        run: |
-          cd "$RUNNER_TEMP/observatorio-qa"
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          cd "$RUNNER_TEMP/qa"
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
           import assert from 'node:assert/strict';
-          import {mkdirSync, readFileSync} from 'node:fs';
+          import {readFileSync,mkdirSync,readdirSync} from 'node:fs';
+          const data=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/hierarchy.json','utf8'));
+          const browser=await chromium.launch({channel:'chrome'});
+          const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
           const edition=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/openalex-annual.json','utf8'));
           const catalog=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/institution-categories.json','utf8'));
-          const fmt=n=>n.toLocaleString('pt-BR');
           const date=s=>s.split('-').reverse().join('/');
           const previous=s=>(Number(s.slice(0,4))-1)+s.slice(4);
           const works=name=>edition.institutions.find(x=>x.name===name)?.works;
@@ -65,199 +63,96 @@ jobs:
           const available=rows=>rows.filter(x=>works(x.name)!=null);
           const total=rows=>available(rows).reduce((sum,x)=>sum+works(x.name),0);
           const metric=async(page,value)=>assert.equal(await page.locator('.obs-institution-metrics strong').first().innerText(),value);
-          const browser = await chromium.launch({channel:'chrome'});
-          mkdirSync('evidencias');
-          try {
-            const sizingPage = await browser.newPage();
-            for (const width of [390, 820, 1440]) {
-              await sizingPage.setViewportSize({width, height:900});
-              let reference;
-              for (const route of ['/', '/insights', '/sobre-a-im', '/glossario', '/temas/estrategia-empresarial', '/insights/planejamento-estrategico-empresas', '/observatorio/']) {
-                const response = await sizingPage.goto(process.env.PREVIEW + route);
-                assert.equal(response.status(), 200);
-                await sizingPage.evaluate(() => document.fonts.ready);
-                const sizes = await sizingPage.locator('header.rd-header').evaluate(header => {
-                  const height = selector => header.querySelector(selector).getBoundingClientRect().height;
-                  return {
-                    barra: header.getBoundingClientRect().height,
-                    logo: height('.rd-logo'),
-                    marca: height('.rd-brand-positioning'),
-                    navegacao: height('.rd-nav'),
-                    menu: height('.rd-menu-toggle')
-                  };
-                });
-                if (route === '/') reference = sizes;
-                assert.deepEqual(sizes, reference, route + ' em ' + width + 'px');
-              }
-              console.log('Cabeçalho padronizado em ' + width + 'px: ' + JSON.stringify(reference));
+          const coverage=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/academic-coverage.json','utf8'));
+          assert.equal(data.works,edition.uniqueWorks);
+          assert.equal(data.works,coverage.uniqueWorks);
+          assert.equal(data.institutions,edition.institutions.length);
+          assert.equal(data.institutions,coverage.institutionCount);
+          assert.deepEqual(data.months,coverage.monthly.map(x=>x.month));
+          assert.deepEqual(data.monthly,coverage.monthly.map(x=>x.works));
+          assert.equal(data.monthly.reduce((a,b)=>a+b,0),data.works);
+          assert.equal(edition.institutions.reduce((a,b)=>a+b.works,0),725045);
+          const samplesDir=process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/publications';
+          const sampleNames=readdirSync(samplesDir).sort();
+          assert.deepEqual(sampleNames,data.nodes.filter(n=>n.level===4).map(n=>n.id+'.json').sort());
+          let sampleCount=0;
+          for(const name of sampleNames){
+            assert.match(name,/^T\d+\.json$/);
+            const rows=JSON.parse(readFileSync(samplesDir+'/'+name,'utf8'));
+            assert.ok(Array.isArray(rows)&&rows.length<=24,name);
+            const months=new Map();
+            for(const row of rows){
+              assert.deepEqual(Object.keys(row).sort(),['date','month','title','url']);
+              assert.ok(data.months.includes(row.month)&&row.date.startsWith(row.month),name);
+              assert.ok(row.url===null||row.url.startsWith('https://'),name);
+              months.set(row.month,(months.get(row.month)||0)+1);
             }
-            await sizingPage.close();
-            for (const mobile of [false,true]) {
-              const name = mobile ? 'mobile' : 'desktop';
-              const page = await browser.newPage({viewport:mobile ? {width:390,height:844} : {width:1440,height:900},hasTouch:mobile,isMobile:mobile});
-              const errors = [];
-              page.on('pageerror', e => errors.push(e.message));
-              page.on('console', m => {if(m.type()==='error') errors.push(m.text())});
-              page.on('response', r => {if(r.status()>=400) errors.push(r.status()+' '+r.url())});
+            assert.ok([...months.values()].every(n=>n<=2),name);
+            sampleCount+=rows.length;
+          }
+          assert.equal(sampleCount,97531);
+          console.log('BETA04_DATA_AND_PUBLIC_METADATA_APPROVED',sampleNames.length,sampleCount);
+          mkdirSync('evidencias',{recursive:true});
+          try{
+            const headerPage=await browser.newPage();
+            for(const width of [390,820,1100,1280,1281,1366,1440,1920,2048]){
+              await headerPage.setViewportSize({width,height:900});
+              let reference;
+              for(const route of ['/','/insights','/observatorio/']){
+                await headerPage.goto(process.env.PREVIEW+route);
+                await headerPage.evaluate(()=>document.fonts.ready);
+                const toggle=headerPage.locator('.rd-menu-toggle');
+                if(width<=1280){
+                  assert.ok(await toggle.isVisible(),route+' mobile menu '+width);
+                  await toggle.click();
+                }else assert.equal(await toggle.isVisible(),false,route+' desktop menu '+width);
+                const bounds=await headerPage.locator('.rd-header').evaluate(h=>{
+                  const rect=e=>e.getBoundingClientRect();
+                  const nav=h.querySelector('.rd-nav');
+                  const links=[...nav.querySelectorAll('a')];
+                  return {height:rect(h).height,navWidth:rect(nav).width,allLinksVisible:links.every(a=>{const r=rect(a);return r.width>0&&r.height>0&&r.left>=0&&r.right<=document.documentElement.clientWidth+0.5}),document:document.documentElement.scrollWidth,viewport:innerWidth};
+                });
+                assert.ok(bounds.allLinksVisible,JSON.stringify({route,width,bounds}));
+                assert.ok(bounds.document<=bounds.viewport,JSON.stringify({route,width,bounds}));
+                if(width<=1280)await toggle.click();
+                const height=await headerPage.locator('.rd-header').evaluate(h=>h.getBoundingClientRect().height);
+                if(reference===undefined)reference=height;else assert.equal(height,reference,route+' header height '+width);
+              }
+              console.log('BETA04_HEADER_APPROVED',width);
+            }
+            await headerPage.close();
+            for(const width of [390,820,1440]){
+              const page=await browser.newPage({viewport:{width,height:900}});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
               await page.goto(process.env.PREVIEW+'/observatorio/');
-              const bars=page.locator('#topic-bars button');
-              await bars.first().waitFor();
-              assert.equal(await bars.count(),19);
-              assert.equal(await page.locator('#topic-globe, #topic-cube, .obs canvas').count(),0);
-              assert.match(await page.locator('main').innerText(),/Demonstração visual/);
+              await page.getByText('Beta 0.4',{exact:false}).first().waitFor();
+              await page.waitForFunction(()=>!document.querySelector('#beta-level-1').disabled);
+              assert.equal(await page.locator('#obs-period-total').innerText(),fmt(data.works));
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
-              assert.equal(await page.locator('#topic-bars button').first().getAttribute('aria-label'),'Inteligência Artificial');
-              assert.match(await page.locator('.obs-board-footer').innerText(),/16.396 incidências temáticas simuladas/);
-              const ai=page.locator('#topic-bars button[aria-label="Inteligência Artificial"]');
-              assert.match(await ai.innerText(),/2.090/);
-              assert.match(await ai.innerText(),/12,7%/);
-              assert.match(await ai.innerText(),/\+16,1%/);
-              assert.match(await page.locator('.obs-detail-highlight').innerText(),/2.090/);
-              const totalTypography = await page.locator('.obs-detail').evaluate(panel => {
-                const title = panel.querySelector('h2');
-                const total = panel.querySelector('.obs-detail-highlight > strong');
-                const card = panel.querySelector('.obs-detail-highlight');
-                const label = card.querySelector('small');
-                const titleSize = parseFloat(getComputedStyle(title).fontSize);
-                const numberSize = parseFloat(getComputedStyle(total).fontSize);
-                const center = element => {
-                  const rect = element.getBoundingClientRect();
-                  return rect.left + rect.width / 2;
-                };
-                return {ratio:numberSize/titleSize, titleCenter:center(label), totalCenter:center(total),
-                  cardCenter:center(card), lineCenter:center(card.querySelector('div'))};
-              });
-              assert.ok(Math.abs(totalTypography.ratio - 1.63)<0.02, JSON.stringify(totalTypography));
-              for (const key of ['titleCenter','totalCenter','lineCenter']) {
-                assert.ok(Math.abs(totalTypography[key]-totalTypography.cardCenter)<2, JSON.stringify(totalTypography));
-              }
-
-              assert.match(await page.locator('.obs-detail-comparison').innerText(),/1.800/);
-              const startDate=page.getByLabel('Início',{exact:true});
-              const endDate=page.getByLabel('Fim',{exact:true});
-              const comparisonYear=page.getByRole('combobox',{name:'Ano de comparação',exact:true});
-              const periodSummary=page.locator('.obs-subline');
-              const comparisonDetails=page.locator('.obs-detail-comparison');
-              assert.equal(await startDate.getAttribute('type'),'date');
-              assert.equal(await endDate.getAttribute('type'),'date');
-              assert.equal(await startDate.inputValue(),'2025-07-01');
-              assert.equal(await endDate.inputValue(),'2026-06-30');
-              assert.equal(await comparisonYear.inputValue(),'2025');
-              assert.match(await periodSummary.innerText(),/01\/07\/2025.*30\/06\/2026/s);
-              assert.match(await periodSummary.innerText(),/01\/07\/2024.*30\/06\/2025/s);
-
-              await comparisonYear.selectOption('2024');
-              assert.match(await periodSummary.innerText(),/01\/07\/2023.*30\/06\/2024/s);
-              assert.equal(await startDate.inputValue(),'2025-07-01');
-              assert.equal(await endDate.inputValue(),'2026-06-30');
-
-              await startDate.fill('2026-01-01');
-              await endDate.fill('2026-03-01');
-              assert.match(await periodSummary.innerText(),/01\/01\/2026.*01\/03\/2026/s);
-              assert.match(await periodSummary.innerText(),/01\/01\/2024.*01\/03\/2024/s);
-              const counts=await comparisonDetails.locator('div > b').allTextContents();
-              assert.equal(counts.length,2);
-              const [currentCount,previousCount]=counts.map(count=>Number(count.replaceAll('.','')));
-              assert.ok(currentCount>0 && currentCount<2090);
-              assert.ok(previousCount>0);
-              const dailyVariation=((currentCount/60)/(previousCount/61)-1)*100;
-              const expectedDelta=(dailyVariation>0?'+':'')+
-                dailyVariation.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
-              assert.equal(await ai.locator('.obs-trend').innerText(),expectedDelta);
-              assert.ok((await comparisonDetails.innerText()).includes(expectedDelta));
-
-              const validTotal=await ai.locator('.obs-leaderboard-number').innerText();
-              await endDate.fill('2025-12-31');
-              assert.ok(await page.locator('.obs-period-error').isVisible());
-              assert.equal(await ai.locator('.obs-leaderboard-number').innerText(),validTotal);
-              await endDate.fill('2026-06-30');
-              await startDate.fill('2025-07-01');
-              await comparisonYear.selectOption('2025');
-              assert.equal(await page.locator('.obs-period-error').isVisible(),false);
-              assert.equal(await ai.locator('.obs-leaderboard-number').innerText(),'2.090');
-              await page.getByRole('button',{name:'Conhecimento Acadêmico',exact:true}).click();
-              assert.match(await ai.innerText(),/840/);
-              assert.equal(await page.locator('#topic-bars .obs-bar-fill.market').count(),0);
-              assert.match(await ai.locator('.obs-trend').innerText(),/^[+-]?[\d,]+%$/);
-              await page.getByRole('button',{name:'Informações de Mercado',exact:true}).click();
-              assert.match(await ai.innerText(),/1.250/);
-              assert.equal(await page.locator('#topic-bars .obs-bar-fill.academic').count(),0);
-              await page.getByRole('button',{name:'Todas as origens',exact:true}).click();
-              assert.equal(await page.locator('#topic-bars .obs-bar-fill').count(),38);
-              assert.equal(await page.getByRole('button',{name:/Mostrar apenas|Ver todos os/}).count(),0);
-              assert.match(await page.locator('.obs-subline').innerText(),/19 de 19 temas/);
-              for (const [index,count] of [[0,6],[1,6],[2,7]]) {
-                const link=page.locator('.obs-axis-nav a').nth(index+1);
-                const text=await link.locator('strong').innerText();
-                await link.click();
-                await page.waitForFunction(({count,text})=>document.querySelectorAll('#topic-bars button').length===count &&
-                  document.querySelector('.obs-axis-nav a[aria-current="page"] strong')?.textContent===text,{count,text});
-                assert.ok((await page.locator('#theme').innerText()).length>0);
-                assert.match(await page.locator('.obs-subline').innerText(),new RegExp(count+' de '+count+' temas'));
-              }
-              await page.locator('.obs-axis-nav a').first().click();
-              await page.waitForFunction(()=>document.querySelector('.obs-axis-nav a[aria-current="page"] strong')?.textContent==='Todos os eixos');
-              const selectContrast = await page.getByLabel('Ordenar por').evaluate(select => {
-                const style = el => {
-                  const c = getComputedStyle(el);
-                  return { background: c.backgroundColor, color: c.color };
-                };
-                return { control: style(select), options: [...select.options].map(style), selected: select.selectedOptions[0].text };
-              });
-              assert.deepEqual(selectContrast.control,{background:'rgb(23, 39, 61)',color:'rgb(237, 244, 253)'});
-              assert.equal(selectContrast.options.length,3);
-              assert.equal(selectContrast.options[1].color,'rgb(237, 244, 253)');
-              assert.equal(selectContrast.options[2].background,'rgb(23, 39, 61)');
-              assert.equal(await page.getByLabel('Ordenar por').evaluate(el=>getComputedStyle(el).colorScheme),'dark');
-              assert.match(await page.locator('.obs-leaderboard-head').innerText(),/Variação em %/);
-              await page.getByLabel('Ordenar por').selectOption('name');
-              assert.equal(await bars.first().getAttribute('aria-label'),'Agentic AI');
-              await page.getByLabel('Ordenar por').selectOption('variation');
-              assert.equal(await bars.first().getAttribute('aria-label'),'Agentic AI');
-              assert.equal(await bars.last().getAttribute('aria-label'),'Inovação');
-              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
-              await page.getByRole('button',{name:'Conhecimento Acadêmico',exact:true}).click();
-              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
-              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),false);
-              for (const [label,total] of [['Conhecimento Acadêmico',840],['Informações de Mercado',1250]]) {
-                await page.getByRole('button',{name:label,exact:true}).click();
-                assert.equal(await comparisonYear.isEnabled(),true);
-                for (const year of ['2025','2024']) {
-                  await comparisonYear.selectOption(year);
-                  const values=(await comparisonDetails.locator('div > b').allTextContents()).map(text=>Number(text.replaceAll('.','')));
-                  assert.equal(values[0],total);
-                  assert.ok(values[1]>0 && values[1]<1800);
-                  const previousDays=year==='2024'?366:365;
-                  const delta=((values[0]/365)/(values[1]/previousDays)-1)*100;
-                  const expected=(delta>0?'+':'')+delta.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
-                  assert.equal(await ai.locator('.obs-trend').innerText(),expected);
-                  assert.ok((await comparisonDetails.innerText()).includes(expected));
+              await page.locator('#obs-period-end').selectOption('0');
+              await page.waitForFunction(v=>document.querySelector('#obs-period-total').textContent===v,fmt(data.monthly[0]));
+              await page.locator('#obs-period-end').selectOption('11');
+              for(const id of ['exact','human','bio']){
+                await page.locator('[data-area='+id+']').click();
+                const area=data.nodes.find(n=>n.id===id);
+                assert.equal(await page.locator('#obs-period-total').innerText(),fmt(area.works));
+                let parent=id;
+                for(const level of [2,3,4]){
+                  const node=data.nodes.find(n=>n.parent===parent);
+                  await page.locator('#beta-level-'+level).selectOption(node.id);
+                  assert.equal(await page.locator('#obs-period-total').innerText(),fmt(node.works));
+                  parent=node.id;
                 }
+                await page.locator('#beta-publications ul li').first().waitFor();
+                assert.ok(await page.locator('#beta-publications ul li').count()<=24);
+                await page.getByRole('button',{name:'Limpar filtros'}).click();
               }
-              await comparisonYear.selectOption('2025');
-              await page.getByRole('button',{name:'Todas as origens',exact:true}).click();
-              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
-              await page.getByLabel('Ordenar por').focus();
-              assert.equal(await page.getByLabel('Ordenar por').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
-              await page.getByLabel('Ordenar por').selectOption('count');
-              for (const element of await bars.all()) {
-                await element.focus();
-                await element.press('Enter');
-                assert.equal(await page.locator('#theme').innerText(),await element.getAttribute('aria-label'));
-              }
-              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-              await page.screenshot({path:'evidencias/dashboard-'+name+'.png',fullPage:true});
-              await page.getByRole('link',{name:'Dados do piloto',exact:true}).click();
-              await page.getByText('410 publicações com sugestões automáticas',{exact:false}).waitFor();
-              assert.equal(await page.getByLabel('Início',{exact:true}).count(),0);
-              assert.equal(await page.getByLabel('Fim',{exact:true}).count(),0);
-              assert.equal(await page.getByRole('combobox',{name:'Ano de comparação',exact:true}).count(),0);
-              assert.equal(await bars.count(),19);
-              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),true);
-              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'count');
-              assert.match(await page.locator('.obs-detail-comparison').innerText(),/Indisponível/);
+              await page.evaluate(()=>document.fonts.ready);
+              await page.screenshot({path:'evidencias/beta04-'+width+'.png',fullPage:true});
+              const overflow=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left< -1)}).slice(0,20).map(e=>({tag:e.tagName,className:String(e.className),right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)}))}));
+              assert.ok(overflow.document<=overflow.viewport,JSON.stringify(overflow));
               await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
-              await page.getByLabel('Instituição',{exact:true}).waitFor();
+              await page.locator('#obs-institution').waitFor();
               assert.equal(await page.locator('#obs-institution option').count(),49);
               const category=page.getByRole('combobox',{name:'Categoria',exact:true});
               assert.equal(await category.locator('option').count(),7);
@@ -286,16 +181,25 @@ jobs:
               assert.equal(await page.locator('.obs-institution-period').innerText(),'Comparação com '+date(previous(edition.start))+' a '+date(previous(edition.end)));
               assert.equal(await page.locator('.obs-institution-table tbody tr').filter({hasText:'Indisponível'}).count(),48);
               assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-              await page.screenshot({path:'evidencias/instituicoes-'+name+'.png',fullPage:true});
+              const dist=process.env.GITHUB_WORKSPACE+'/dist';
+              const routes=readdirSync(dist,{recursive:true}).filter(p=>p.endsWith('.html')&&!p.startsWith('404')&&!p.startsWith('observatorio/')).map(p=>p==='index.html'?'/':'/'+p.replace(/index\.html$/,'').replace(/\.html$/,''));
+              for(const route of routes){
+                const response=await page.goto(process.env.PREVIEW+route);
+                assert.equal(response.status(),200);
+                assert.equal(await page.locator('header #rd-nav a[href="/observatorio/"]').count(),1);
+                assert.equal(await page.locator('footer a[href="/observatorio/"]').count(),1);
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' '+width);
+                assert.ok(await page.locator('main').count(),route+' main');
+              }
               assert.deepEqual(errors,[]);
-              console.log(name+' aprovado');
+              console.log('BETA04_BROWSER_APPROVED',width);
               await page.close();
             }
-          } finally { await browser.close(); }
+          }finally{await browser.close()}
           JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: observatorio-preview
-          path: ${{ runner.temp }}/observatorio-qa/evidencias/*.png
+          name: beta04-cloudflare-evidence
+          path: ${{ runner.temp }}/qa/evidencias/
           retention-days: 7

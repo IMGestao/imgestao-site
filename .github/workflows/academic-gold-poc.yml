@@ -1,0 +1,64 @@
+name: Academic Gold - Audited indicators POC
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-gold-poc.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16368198486'
+          run-id: '48475833055'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source
+      - name: Reconcile audited counts and experimental classifications
+        run: |
+          python - <<'PY'
+          import json, pathlib, sqlite3, collections
+          root=pathlib.Path('source')
+          def locate(name):
+              paths=list(root.rglob(name))
+              assert len(paths)==1, (name,paths)
+              return paths[0]
+          audit=json.loads(locate('audit-report.json').read_text())
+          inst=json.loads(locate('institutional-volumes.json').read_text())
+          summary=json.loads(locate('monthly-candidates.json').read_text())
+          assert audit['status']=='audited' and audit['uniqueWorks']==592803 and audit['completeInstitutions']==48
+          assert len(inst['institutions'])==48 and sum(x['works'] for x in inst['institutions'])==audit['institutionalLinks']
+          db=sqlite3.connect(locate('openalex-silver.sqlite').resolve().as_uri()+'?mode=ro',uri=True)
+          scope=dict(db.execute("SELECT publication_id,substr(publication_date,1,7) FROM publications WHERE publication_date BETWEEN ? AND ?",(audit['start'],audit['end'])))
+          assert len(scope)==592803
+          months=collections.Counter(scope.values())
+          assert dict(months)==audit['monthly']
+          statuses=collections.Counter(); permonth=collections.defaultdict(collections.Counter); topics=collections.defaultdict(collections.Counter); seen=set()
+          allowed=set(summary['topics'])
+          assert len(allowed)==19
+          with locate('candidatos.jsonl').open() as f:
+              for line in f:
+                  row=json.loads(line); pid=row['id']; m=row['mes']; state=row['estado']; evidence=row['evidencias']
+                  assert pid not in seen and scope.get(pid)==m and state in ('candidato','sem_correspondencia','revisao_documental')
+                  assert set(evidence)<=allowed and (bool(evidence)==(state=='candidato'))
+                  seen.add(pid); statuses[state]+=1; permonth[m][state]+=1; topics[m].update(evidence.keys())
+          assert seen==set(scope) and dict(statuses)==summary['classificationStatus']
+          for m,n in months.items():
+              assert summary['monthly'][m]['total']==n and summary['monthly'][m]['candidates']==permonth[m]['candidato']
+              assert all(topics[m][t]==v for t,v in summary['monthly'][m]['topics'].items())
+          assert audit['acceptedClassifications']==0
+          out=pathlib.Path('gold');out.mkdir()
+          base=dict(schemaVersion=1,source='OpenAlex',sourceArtifact=16368198486,start=audit['start'],end=audit['end'])
+          def save(name,data): (out/name).write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+          save('academic-coverage.json',dict(base,status='audited',uniqueWorks=len(scope),institutionCount=48,monthly=[dict(month=m,works=n) for m,n in sorted(months.items())],institutions=inst['institutions'],institutionalLinks=audit['institutionalLinks'],observations=audit['observations']))
+          save('academic-topics-experimental.json',dict(base,status='experimental_not_for_publication',acceptedClassifications=0,classificationStatus=dict(statuses),monthly=[dict(month=m,total=months[m],statuses=dict(permonth[m]),candidateTopics={t:topics[m][t] for t in sorted(allowed)}) for m in sorted(months)]))
+          print('GOLD_RECONCILED',json.dumps(dict(works=len(scope),months=len(months),institutions=48,statuses=dict(statuses),topics=len(allowed),accepted=0)),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academic-gold-poc
+          path: gold/
+          retention-days: 7

@@ -1,0 +1,60 @@
+name: Beta 0.3 - audited coverage integration
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-beta03.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 16489415364
+          run-id: 48717509680
+          github-token: ${{ github.token }}
+          path: /tmp/gold
+      - name: Integrate verified coverage
+        run: |
+          python - <<'PY'
+          import pathlib,json,hashlib
+          p,=pathlib.Path('/tmp/gold').rglob('academic-coverage.json')
+          b=p.read_bytes()
+          assert hashlib.sha256(b).hexdigest()=='8abb0555b5716a00e208763fbf2431be88fe5acc3f86911aa73ff156146d22d4'
+          a=json.loads(b)
+          assert a['status']=='audited' and a['uniqueWorks']==592803 and a['institutionCount']==48
+          assert len(a['monthly'])==12 and sum(x['works'] for x in a['monthly'])==592803
+          root=pathlib.Path('src/features/observatorio')
+          (root/'academic-coverage.json').write_text(json.dumps({k:a[k] for k in ['status','uniqueWorks','institutionCount','monthly']},ensure_ascii=False))
+          p=root/'ObservatorioPage.jsx'
+          s=p.read_text()
+          s='import AcademicCoverage from "./AcademicCoverage";\n'+s
+          s=s.replace('return <Dashboard params={params} hydrated={hydrated}/>;', 'if (hydrated && params.get("dados") === "piloto") return <Dashboard params={params} hydrated={hydrated}/>;\n  return <AcademicCoverage/>;')
+          p.write_text(s)
+          (root/'AcademicCoverage.jsx').write_text('''import {useState} from "react";
+          import {Link} from "react-router-dom";
+          import SiteHeader from "../../shared/layout/SiteHeader";
+          import SiteFooter from "../../shared/layout/SiteFooter";
+          import SeoHead from "../../shared/seo/SeoHead";
+          import {getObservatorioSeo} from "../../shared/seo/seoConfig";
+          import data from "./academic-coverage.json";
+          const fmt=n=>n.toLocaleString("pt-BR");
+          export default function AcademicCoverage(){
+            const [start,setStart]=useState(data.monthly[0].month);
+            const [end,setEnd]=useState(data.monthly.at(-1).month);
+            const rows=data.monthly.filter(x=>x.month>=start&&x.month<=end);
+            return <div className="rd-page obs-page"><SeoHead config={getObservatorioSeo()}/><SiteHeader/><main className="obs"><section className="obs-dark"><div className="rd-shell"><div className="obs-hero"><h1>Observatório IM</h1><p>Beta 0.3 — Conhecimento Acadêmico auditado</p></div><nav className="obs-editions"><Link to="/observatorio/?dados=instituicoes">Publicações por instituição</Link></nav><p className="obs-data-disclosure">Cobertura anual: {fmt(data.uniqueWorks)} publicações únicas, {data.institutionCount} instituições. Classificação temática e informações de mercado ainda indisponíveis.</p><label>Início <select value={start} onChange={e=>{setStart(e.target.value);if(e.target.value>end)setEnd(e.target.value)}}>{data.monthly.map(x=><option key={x.month}>{x.month}</option>)}</select></label> <label>Fim <select value={end} onChange={e=>{setEnd(e.target.value);if(e.target.value<start)setStart(e.target.value)}}>{data.monthly.map(x=><option key={x.month}>{x.month}</option>)}</select></label><h2>Publicações no período: {fmt(rows.reduce((s,x)=>s+x.works,0))}</h2><table><thead><tr><th>Mês</th><th>Publicações únicas</th></tr></thead><tbody>{rows.map(x=><tr key={x.month}><td>{x.month}</td><td>{fmt(x.works)}</td></tr>)}</tbody></table><p>Comparação anual indisponível.</p></div></section></main><SiteFooter/></div>;
+          }
+          ''')
+          PY
+      - run: npm ci && npm run build
+      - name: Commit tested integration
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/features/observatorio
+          git commit -m 'Integrate audited academic coverage in Beta 0.3'
+          git push origin HEAD:fix/persist-academic-audit-dropbox

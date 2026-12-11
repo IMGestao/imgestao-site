@@ -1,0 +1,110 @@
+name: Academic Gold - Dropbox monthly reconciliation
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-gold-dropbox.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==20.0.0
+      - name: Download and independently verify current Silver package
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,pathlib,urllib.request as u,zipfile
+          from urllib.parse import urlencode
+          token=json.load(u.urlopen(u.Request('https://api.dropboxapi.com/oauth2/token',data=urlencode(dict(grant_type='refresh_token',refresh_token=os.environ['DROPBOX_REFRESH_TOKEN'],client_id=os.environ['DROPBOX_APP_KEY'],client_secret=os.environ['DROPBOX_APP_SECRET'])).encode()),timeout=120))['access_token']
+          print('::add-mask::'+token)
+          dest='/IM Estratégia e Gestão/Dados/Silver/Acadêmico/openalex-annual-calendar.zip'
+          headers={'Authorization':'Bearer '+token,'Dropbox-API-Arg':json.dumps({'path':dest},ensure_ascii=True)}
+          h=hashlib.sha256(); size=0
+          with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/download',data=b'',headers=headers),timeout=120) as r,open('silver.zip','wb') as f:
+              meta=json.loads(r.headers['Dropbox-API-Result'])
+              while block:=r.read(4*1024*1024):
+                  f.write(block);size+=len(block);h.update(hashlib.sha256(block).digest())
+          assert meta['id']=='id:69YxGOdAZ98AAAAAAAAAFw'
+          assert meta['rev']=='0166254701111240000000350a9cca1'
+          assert size==meta['size']==1459306041
+          assert h.hexdigest()==meta['content_hash']=='737691911c4c4d8c05ed44554cffd1c1e47d0cb3bb6e0952f10f76122a460122'
+          with zipfile.ZipFile('silver.zip') as z:
+              assert z.testzip() is None
+              z.extractall('source')
+          print('DROPBOX_DOWNLOAD_VERIFIED',size,h.hexdigest(),flush=True)
+          PY
+      - name: Reconcile audited counts and experimental classifications
+        run: |
+          python - <<'PY'
+          import json, pathlib, collections, hashlib, struct
+          import pyarrow.parquet as pq
+          root=pathlib.Path('source')
+          def locate(name):
+              paths=list(root.rglob(name))
+              assert len(paths)==1, (name,paths)
+              return paths[0]
+          audit=json.loads(locate('audit-report.json').read_text())
+          inst=json.loads(locate('institutional-volumes.json').read_text())
+          summary=json.loads(locate('monthly-candidates.json').read_text())
+          assert audit['status']=='audited' and audit['uniqueWorks']==592803 and audit['completeInstitutions']==48
+          assert len(inst['institutions'])==48 and sum(x['works'] for x in inst['institutions'])==audit['institutionalLinks']
+          manifest=json.loads(locate('table-manifest.json').read_text())
+          assert manifest['recovery_verified'] and len(manifest['tables'])==21
+          idx=next(i for i,t in enumerate(manifest['tables']) if t['table']=='publications')
+          table=manifest['tables'][idx]
+          scope={}; total=0; h=hashlib.sha256()
+          for batch in pq.ParquetFile(locate(f'{idx:03d}.parquet')).iter_batches(batch_size=8192):
+              cols=batch.schema.names
+              for row in batch.to_pylist():
+                  total+=1
+                  for c in cols:
+                      v=row[c]
+                      if v is None: tag,b=b'n',b''
+                      elif isinstance(v,bytes): tag,b=b'b',v
+                      elif isinstance(v,int): tag,b=b'i',str(v).encode()
+                      elif isinstance(v,float): tag,b=b'f',struct.pack('>d',v)
+                      else: tag,b=b's',v.encode()
+                      h.update(tag+len(b).to_bytes(8,'big')+b)
+                  d=row['publication_date']
+                  if d and audit['start']<=d<=audit['end']:
+                      assert row['publication_id'] not in scope
+                      scope[row['publication_id']]=d[:7]
+          assert total==table['rows']==593936 and h.hexdigest()==table['hash']
+          assert len(scope)==592803
+          months=collections.Counter(scope.values())
+          assert dict(months)==audit['monthly']
+          statuses=collections.Counter(); permonth=collections.defaultdict(collections.Counter); topics=collections.defaultdict(collections.Counter); seen=set()
+          allowed=set(summary['topics'])
+          assert len(allowed)==19
+          with locate('candidatos.jsonl').open() as f:
+              for line in f:
+                  row=json.loads(line); pid=row['id']; m=row['mes']; state=row['estado']; evidence=row['evidencias']
+                  assert pid not in seen and scope.get(pid)==m and state in ('candidato','sem_correspondencia','revisao_documental')
+                  assert set(evidence)<=allowed and (bool(evidence)==(state=='candidato'))
+                  seen.add(pid); statuses[state]+=1; permonth[m][state]+=1; topics[m].update(evidence.keys())
+          assert seen==set(scope) and dict(statuses)==summary['classificationStatus']
+          for m,n in months.items():
+              assert summary['monthly'][m]['total']==n and summary['monthly'][m]['candidates']==permonth[m]['candidato']
+              assert all(topics[m][t]==v for t,v in summary['monthly'][m]['topics'].items())
+          assert audit['acceptedClassifications']==0
+          out=pathlib.Path('gold');out.mkdir()
+          base=dict(schemaVersion=1,source='OpenAlex',sourceRevision='0166254701111240000000350a9cca1',start=audit['start'],end=audit['end'])
+          def save(name,data): (out/name).write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+          save('academic-coverage.json',dict(base,status='audited',uniqueWorks=len(scope),institutionCount=48,monthly=[dict(month=m,works=n) for m,n in sorted(months.items())],institutions=inst['institutions'],institutionalLinks=audit['institutionalLinks'],observations=audit['observations']))
+          save('academic-topics-experimental.json',dict(base,status='experimental_not_for_publication',acceptedClassifications=0,classificationStatus=dict(statuses),monthly=[dict(month=m,total=months[m],statuses=dict(permonth[m]),candidateTopics={t:topics[m][t] for t in sorted(allowed)}) for m in sorted(months)]))
+          print('GOLD_RECONCILED',json.dumps(dict(works=len(scope),months=len(months),institutions=48,statuses=dict(statuses),topics=len(allowed),accepted=0)),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academic-gold-dropbox
+          path: gold/
+          retention-days: 7
