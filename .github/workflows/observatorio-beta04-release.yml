@@ -20,20 +20,38 @@ jobs:
           artifact-ids: '16558382622'
           run-id: '48852595491'
           github-token: ${{ github.token }}
-          path: .
+          path: ${{ runner.temp }}/beta04-restored
       - name: Verify restored data and activate dashboard
         run: |
           python - <<'PY'
-          import pathlib,json
+          import pathlib,json,os,shutil
+          restored=pathlib.Path(os.environ['RUNNER_TEMP'])/'beta04-restored'
+          matches=list(restored.rglob('hierarchy.json'))
+          assert len(matches)==1, ('Expected one hierarchy', [str(p.relative_to(restored)) for p in matches])
+          source=matches[0]
+          assert (source.parent/'publications').is_dir()
+          d=json.loads(source.read_text())
           p=pathlib.Path('public/observatorio/beta04/hierarchy.json')
-          d=json.loads(p.read_text())
           assert d['sourceRevision']=='0166254701111240000000350a9cca1'
           assert d['taxonomySha256']=='9d98f950bb26b0b6c4ae3458b83536db049668ee32492bcb9c8dbed1a1972c3c'
           assert d['works']==592803 and sum(d['monthly'])==592803 and d['topics']==4389
           assert sum(sum(v) for v in d['exclusive'].values())==592803
           assert all(sum(v[i] for v in d['exclusive'].values())==m for i,m in enumerate(d['monthly']))
-          assert len(list(p.parent.glob('publications/*.json')))==4389
-          assert len([n for n in d['nodes'] if n['level']==4])==4389
+          ids={n['id'] for n in d['nodes'] if n['level']==4}
+          assert len(ids)==4389
+          files=list((source.parent/'publications').glob('*.json'))
+          assert len(files)==4389 and {f.stem for f in files}==ids
+          refs=0
+          for file in files:
+              items=json.loads(file.read_text())
+              assert 1<=len(items)<=24 and all(x['month'] in d['months'] for x in items)
+              refs+=len(items)
+          assert refs==97531,refs
+          p.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copyfile(source,p)
+          shutil.copytree(source.parent/'publications',p.parent/'publications',dirs_exist_ok=True)
+          assert {f.stem for f in (p.parent/'publications').glob('*.json')}==ids
+          print('BETA04_RESTORED_VERIFIED',len(ids),refs,source.relative_to(restored),flush=True)
           d.pop('nodes')
           root=pathlib.Path('src/features/observatorio')
           (root/'beta04-summary.json').write_text(json.dumps(d,ensure_ascii=False,separators=(',',':')))
