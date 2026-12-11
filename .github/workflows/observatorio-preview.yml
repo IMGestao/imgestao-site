@@ -37,7 +37,7 @@ jobs:
           for path in / /sobre-a-im /insights /observatorio/; do
             curl --silent --show-error --fail --location --max-redirs 3 --output /tmp/page --write-out "%{response_code} $path\n" "$PREVIEW$path"
             case "$path" in
-              /observatorio/) grep -q 'id="topic-bars"' /tmp/page && ! grep -q 'id="topic-globe"' /tmp/page ;;
+              /observatorio/) grep -q 'Beta 0.3' /tmp/page && ! grep -q 'id="topic-globe"' /tmp/page ;;
               *) grep -q 'IM Estratégia e Gestão' /tmp/page ;;
             esac
           done
@@ -86,162 +86,16 @@ jobs:
               page.on('console', m => {if(m.type()==='error') errors.push(m.text())});
               page.on('response', r => {if(r.status()>=400) errors.push(r.status()+' '+r.url())});
               await page.goto(process.env.PREVIEW+'/observatorio/');
-              const bars=page.locator('#topic-bars button');
-              await bars.first().waitFor();
-              assert.equal(await bars.count(),19);
-              assert.equal(await page.locator('#topic-globe, #topic-cube, .obs canvas').count(),0);
-              assert.match(await page.locator('main').innerText(),/Demonstração visual/);
+              await page.getByText('Beta 0.3', {exact:false}).first().waitFor();
+              assert.match(await page.locator('main').innerText(),/592\.803/);
+              assert.equal(await page.locator('main tbody tr').count(),12);
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
-              assert.equal(await page.locator('#topic-bars button').first().getAttribute('aria-label'),'Inteligência Artificial');
-              assert.match(await page.locator('.obs-board-footer').innerText(),/16.396 incidências temáticas simuladas/);
-              const ai=page.locator('#topic-bars button[aria-label="Inteligência Artificial"]');
-              assert.match(await ai.innerText(),/2.090/);
-              assert.match(await ai.innerText(),/12,7%/);
-              assert.match(await ai.innerText(),/\+16,1%/);
-              assert.match(await page.locator('.obs-detail-highlight').innerText(),/2.090/);
-              const totalTypography = await page.locator('.obs-detail').evaluate(panel => {
-                const title = panel.querySelector('h2');
-                const total = panel.querySelector('.obs-detail-highlight > strong');
-                const card = panel.querySelector('.obs-detail-highlight');
-                const label = card.querySelector('small');
-                const titleSize = parseFloat(getComputedStyle(title).fontSize);
-                const numberSize = parseFloat(getComputedStyle(total).fontSize);
-                const center = element => {
-                  const rect = element.getBoundingClientRect();
-                  return rect.left + rect.width / 2;
-                };
-                return {ratio:numberSize/titleSize, titleCenter:center(label), totalCenter:center(total),
-                  cardCenter:center(card), lineCenter:center(card.querySelector('div'))};
-              });
-              assert.ok(Math.abs(totalTypography.ratio - 1.63)<0.02, JSON.stringify(totalTypography));
-              for (const key of ['titleCenter','totalCenter','lineCenter']) {
-                assert.ok(Math.abs(totalTypography[key]-totalTypography.cardCenter)<2, JSON.stringify(totalTypography));
-              }
-
-              assert.match(await page.locator('.obs-detail-comparison').innerText(),/1.800/);
-              const startDate=page.getByLabel('Início',{exact:true});
-              const endDate=page.getByLabel('Fim',{exact:true});
-              const comparisonYear=page.getByRole('combobox',{name:'Ano de comparação',exact:true});
-              const periodSummary=page.locator('.obs-subline');
-              const comparisonDetails=page.locator('.obs-detail-comparison');
-              assert.equal(await startDate.getAttribute('type'),'date');
-              assert.equal(await endDate.getAttribute('type'),'date');
-              assert.equal(await startDate.inputValue(),'2025-07-01');
-              assert.equal(await endDate.inputValue(),'2026-06-30');
-              assert.equal(await comparisonYear.inputValue(),'2025');
-              assert.match(await periodSummary.innerText(),/01\/07\/2025.*30\/06\/2026/s);
-              assert.match(await periodSummary.innerText(),/01\/07\/2024.*30\/06\/2025/s);
-
-              await comparisonYear.selectOption('2024');
-              assert.match(await periodSummary.innerText(),/01\/07\/2023.*30\/06\/2024/s);
-              assert.equal(await startDate.inputValue(),'2025-07-01');
-              assert.equal(await endDate.inputValue(),'2026-06-30');
-
-              await startDate.fill('2026-01-01');
-              await endDate.fill('2026-03-01');
-              assert.match(await periodSummary.innerText(),/01\/01\/2026.*01\/03\/2026/s);
-              assert.match(await periodSummary.innerText(),/01\/01\/2024.*01\/03\/2024/s);
-              const counts=await comparisonDetails.locator('div > b').allTextContents();
-              assert.equal(counts.length,2);
-              const [currentCount,previousCount]=counts.map(count=>Number(count.replaceAll('.','')));
-              assert.ok(currentCount>0 && currentCount<2090);
-              assert.ok(previousCount>0);
-              const dailyVariation=((currentCount/60)/(previousCount/61)-1)*100;
-              const expectedDelta=(dailyVariation>0?'+':'')+
-                dailyVariation.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
-              assert.equal(await ai.locator('.obs-trend').innerText(),expectedDelta);
-              assert.ok((await comparisonDetails.innerText()).includes(expectedDelta));
-
-              const validTotal=await ai.locator('.obs-leaderboard-number').innerText();
-              await endDate.fill('2025-12-31');
-              assert.ok(await page.locator('.obs-period-error').isVisible());
-              assert.equal(await ai.locator('.obs-leaderboard-number').innerText(),validTotal);
-              await endDate.fill('2026-06-30');
-              await startDate.fill('2025-07-01');
-              await comparisonYear.selectOption('2025');
-              assert.equal(await page.locator('.obs-period-error').isVisible(),false);
-              assert.equal(await ai.locator('.obs-leaderboard-number').innerText(),'2.090');
-              await page.getByRole('button',{name:'Conhecimento Acadêmico',exact:true}).click();
-              assert.match(await ai.innerText(),/840/);
-              assert.equal(await page.locator('#topic-bars .obs-bar-fill.market').count(),0);
-              assert.match(await ai.locator('.obs-trend').innerText(),/^[+-]?[\d,]+%$/);
-              await page.getByRole('button',{name:'Informações de Mercado',exact:true}).click();
-              assert.match(await ai.innerText(),/1.250/);
-              assert.equal(await page.locator('#topic-bars .obs-bar-fill.academic').count(),0);
-              await page.getByRole('button',{name:'Todas as origens',exact:true}).click();
-              assert.equal(await page.locator('#topic-bars .obs-bar-fill').count(),38);
-              assert.equal(await page.getByRole('button',{name:/Mostrar apenas|Ver todos os/}).count(),0);
-              assert.match(await page.locator('.obs-subline').innerText(),/19 de 19 temas/);
-              for (const [index,count] of [[0,6],[1,6],[2,7]]) {
-                const link=page.locator('.obs-axis-nav a').nth(index+1);
-                const text=await link.locator('strong').innerText();
-                await link.click();
-                await page.waitForFunction(({count,text})=>document.querySelectorAll('#topic-bars button').length===count &&
-                  document.querySelector('.obs-axis-nav a[aria-current="page"] strong')?.textContent===text,{count,text});
-                assert.ok((await page.locator('#theme').innerText()).length>0);
-                assert.match(await page.locator('.obs-subline').innerText(),new RegExp(count+' de '+count+' temas'));
-              }
-              await page.locator('.obs-axis-nav a').first().click();
-              await page.waitForFunction(()=>document.querySelector('.obs-axis-nav a[aria-current="page"] strong')?.textContent==='Todos os eixos');
-              const selectContrast = await page.getByLabel('Ordenar por').evaluate(select => {
-                const style = el => {
-                  const c = getComputedStyle(el);
-                  return { background: c.backgroundColor, color: c.color };
-                };
-                return { control: style(select), options: [...select.options].map(style), selected: select.selectedOptions[0].text };
-              });
-              assert.deepEqual(selectContrast.control,{background:'rgb(23, 39, 61)',color:'rgb(237, 244, 253)'});
-              assert.equal(selectContrast.options.length,3);
-              assert.equal(selectContrast.options[1].color,'rgb(237, 244, 253)');
-              assert.equal(selectContrast.options[2].background,'rgb(23, 39, 61)');
-              assert.equal(await page.getByLabel('Ordenar por').evaluate(el=>getComputedStyle(el).colorScheme),'dark');
-              assert.match(await page.locator('.obs-leaderboard-head').innerText(),/Variação em %/);
-              await page.getByLabel('Ordenar por').selectOption('name');
-              assert.equal(await bars.first().getAttribute('aria-label'),'Agentic AI');
-              await page.getByLabel('Ordenar por').selectOption('variation');
-              assert.equal(await bars.first().getAttribute('aria-label'),'Agentic AI');
-              assert.equal(await bars.last().getAttribute('aria-label'),'Inovação');
-              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
-              await page.getByRole('button',{name:'Conhecimento Acadêmico',exact:true}).click();
-              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
-              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),false);
-              for (const [label,total] of [['Conhecimento Acadêmico',840],['Informações de Mercado',1250]]) {
-                await page.getByRole('button',{name:label,exact:true}).click();
-                assert.equal(await comparisonYear.isEnabled(),true);
-                for (const year of ['2025','2024']) {
-                  await comparisonYear.selectOption(year);
-                  const values=(await comparisonDetails.locator('div > b').allTextContents()).map(text=>Number(text.replaceAll('.','')));
-                  assert.equal(values[0],total);
-                  assert.ok(values[1]>0 && values[1]<1800);
-                  const previousDays=year==='2024'?366:365;
-                  const delta=((values[0]/365)/(values[1]/previousDays)-1)*100;
-                  const expected=(delta>0?'+':'')+delta.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
-                  assert.equal(await ai.locator('.obs-trend').innerText(),expected);
-                  assert.ok((await comparisonDetails.innerText()).includes(expected));
-                }
-              }
-              await comparisonYear.selectOption('2025');
-              await page.getByRole('button',{name:'Todas as origens',exact:true}).click();
-              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'variation');
-              await page.getByLabel('Ordenar por').focus();
-              assert.equal(await page.getByLabel('Ordenar por').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
-              await page.getByLabel('Ordenar por').selectOption('count');
-              for (const element of await bars.all()) {
-                await element.focus();
-                await element.press('Enter');
-                assert.equal(await page.locator('#theme').innerText(),await element.getAttribute('aria-label'));
-              }
+              await page.getByLabel('Fim',{exact:true}).selectOption('2025-12');
+              assert.equal(await page.locator('main tbody tr').count(),1);
+              await page.getByLabel('Fim',{exact:true}).selectOption('2026-11');
+              assert.equal(await page.locator('main tbody tr').count(),12);
               assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               await page.screenshot({path:'evidencias/dashboard-'+name+'.png',fullPage:true});
-              await page.getByRole('link',{name:'Dados do piloto',exact:true}).click();
-              await page.getByText('410 publicações com sugestões automáticas',{exact:false}).waitFor();
-              assert.equal(await page.getByLabel('Início',{exact:true}).count(),0);
-              assert.equal(await page.getByLabel('Fim',{exact:true}).count(),0);
-              assert.equal(await page.getByRole('combobox',{name:'Ano de comparação',exact:true}).count(),0);
-              assert.equal(await bars.count(),19);
-              assert.equal(await page.getByLabel('Ordenar por').locator('option[value="variation"]').evaluate(option=>option.disabled),true);
-              assert.equal(await page.getByLabel('Ordenar por').inputValue(),'count');
-              assert.match(await page.locator('.obs-detail-comparison').innerText(),/Indisponível/);
               await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
               await page.getByLabel('Instituição',{exact:true}).waitFor();
               assert.equal(await page.locator('#obs-institution option').count(),49);
