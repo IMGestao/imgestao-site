@@ -3,6 +3,9 @@ on:
   push:
     branches: [feature/observatorio-im-beta-04]
     paths: ['.github/workflows/observatorio-beta04.yml','hub/classification/build_observatorio_beta04.py']
+concurrency:
+  group: observatorio-beta04-integration
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -65,6 +68,13 @@ jobs:
           replace('src/features/insights/pages/InsightsPage.jsx','Explorar temas no Observatório','Explorar o conhecimento acadêmico no Observatório IM')
           replace('src/shared/seo/seoConfig.js','Explore os 19 temas estratégicos da IM em painel analítico demonstrativo com origem, período, participação e tendências.','Explore publicações acadêmicas, áreas do conhecimento, disciplinas, subáreas e assuntos em um painel analítico com séries mensais e referências originais.')
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta04-verified-public-data
+          path: |
+            public/observatorio/beta04/
+            src/features/observatorio/beta04-summary.json
+          retention-days: 7
       - name: Build and existing SEO checks
         run: npm ci && npm run build
       - name: Browser regression on built site
@@ -76,7 +86,7 @@ jobs:
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
           import assert from 'node:assert/strict';
-          import {readFileSync,mkdirSync} from 'node:fs';
+          import {readFileSync,mkdirSync,readdirSync} from 'node:fs';
           const data=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/hierarchy.json','utf8'));
           const browser=await chromium.launch({channel:'chrome'});
           const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
@@ -113,12 +123,15 @@ jobs:
               await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
               await page.locator('#obs-institution').waitFor();
               assert.equal(await page.locator('#obs-institution option').count(),49);
-              for(const route of ['/','/insights','/sobre-a-im','/glossario','/temas/estrategia-empresarial','/insights/planejamento-estrategico-empresas']){
+              const dist=process.env.GITHUB_WORKSPACE+'/dist';
+              const routes=readdirSync(dist,{recursive:true}).filter(p=>p.endsWith('.html')&&!p.startsWith('404')&&!p.startsWith('observatorio/')).map(p=>p==='index.html'?'/':'/'+p.replace(/index\.html$/,'').replace(/\.html$/,''));
+              for(const route of routes){
                 const response=await page.goto('http://127.0.0.1:4173'+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('header #rd-nav a[href="/observatorio/"]').count(),1);
                 assert.equal(await page.locator('footer a[href="/observatorio/"]').count(),1);
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' '+width);
+                assert.ok(await page.locator('main').count(),route+' main');
               }
               assert.deepEqual(errors,[]);
               console.log('BETA04_BROWSER_APPROVED',width);
@@ -138,5 +151,6 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add src public/observatorio/beta04
           git diff --cached --stat | tail -5
+          git diff --cached --quiet && exit 0
           git commit -m 'Activate tested Beta 0.4 knowledge dashboard and site navigation'
           git push origin HEAD:feature/observatorio-im-beta-04
