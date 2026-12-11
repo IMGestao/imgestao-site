@@ -1,0 +1,78 @@
+name: Academic Silver - Monthly partition benchmark
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-parquet-monthly.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==20.0.0
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16368198486'
+          run-id: '48475833055'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source
+      - name: Benchmark monthly publication partitions without altering Dropbox
+        run: |
+          python - <<'PY'
+          import sqlite3, pathlib, json, hashlib, struct
+          import pyarrow as pa, pyarrow.parquet as pq
+          root=pathlib.Path('source')
+          dbs=list(root.rglob('openalex-silver.sqlite'))
+          assert len(dbs)==1, dbs
+          db=sqlite3.connect(dbs[0].resolve().as_uri()+'?mode=ro',uri=True)
+          assert db.execute('PRAGMA quick_check').fetchone()[0]=='ok'
+          out=pathlib.Path('benchmark'); out.mkdir()
+          def ident(s): return '"'+s.replace('"','""')+'"'
+          def digest(rows,h):
+              for row in rows:
+                  for v in row:
+                      if v is None: tag,b=b'n',b''
+                      elif isinstance(v,bytes): tag,b=b'b',v
+                      elif isinstance(v,int): tag,b=b'i',str(v).encode()
+                      elif isinstance(v,float): tag,b=b'f',struct.pack('>d',v)
+                      else: tag,b=b's',v.encode()
+                      h.update(tag+len(b).to_bytes(8,'big')+b)
+          cols=[r[1] for r in db.execute('PRAGMA table_info(publications)')]
+          schema=pa.schema([(c,pa.int64() if c in ('cited_by_count','open_access') else pa.string()) for c in cols])
+          expr="CASE WHEN length(publication_date)>=7 THEN substr(publication_date,1,7) ELSE 'unknown' END"
+          periods=db.execute("SELECT "+expr+",count(*) FROM publications GROUP BY 1 ORDER BY 1").fetchall()
+          report={'scope':'publications table only; includes out-of-window and unknown dates','partitions':[]}
+          for period,expected in periods:
+              target=out/(period+'.parquet')
+              h=hashlib.sha256(); count=0
+              cur=db.execute("SELECT * FROM publications WHERE "+expr+"=? ORDER BY publication_id",(period,))
+              with pq.ParquetWriter(target,schema,compression='zstd') as w:
+                  while rows:=cur.fetchmany(8192):
+                      digest(rows,h); count+=len(rows)
+                      w.write_table(pa.Table.from_arrays([pa.array([r[j] for r in rows],type=t) for j,t in enumerate(schema.types)],schema=schema))
+              h2=hashlib.sha256(); n=0
+              for batch in pq.ParquetFile(target).iter_batches(batch_size=8192):
+                  values=batch.to_pydict()
+                  digest(zip(*(values[c] for c in cols)),h2); n+=batch.num_rows
+              assert n==count==expected and h.digest()==h2.digest(),period
+              report['partitions'].append(dict(period=period,rows=n,bytes=target.stat().st_size,hash=h.hexdigest()))
+              target.unlink()
+          report['total_rows']=sum(x['rows'] for x in report['partitions'])
+          assert report['total_rows']==db.execute('SELECT count(*) FROM publications').fetchone()[0]==593936
+          report['total_bytes']=sum(x['bytes'] for x in report['partitions'])
+          report['annual_date_rows']=sum(x['rows'] for x in report['partitions'] if '2025-12'<=x['period']<='2026-11')
+          report['unpartitioned_baseline_bytes']=54989761
+          pathlib.Path('benchmark/report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: academic-parquet-monthly-benchmark
+          path: benchmark/report.json
+          retention-days: 7
