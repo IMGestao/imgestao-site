@@ -1,3 +1,4 @@
+import AcademicCoverage from "./AcademicCoverage";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import SiteHeader from "../../shared/layout/SiteHeader";
@@ -69,7 +70,8 @@ export default function ObservatorioPage() {
   const [params] = useSearchParams();
   const hydrated = useSyncExternalStore(subscribe, clientReady, serverReady);
   if (hydrated && params.get("dados") === "instituicoes") return <InstitutionalEdition />;
-  return <Dashboard params={params} hydrated={hydrated}/>;
+  if (hydrated && params.get("dados") === "piloto") return <Dashboard params={params} hydrated={hydrated}/>;
+  return <AcademicCoverage/>;
 }
 
 function Dashboard({params,hydrated}) {
