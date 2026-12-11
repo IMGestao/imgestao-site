@@ -15,6 +15,27 @@ const base="/observatorio/beta04/";
 const sum=(arr,first,last)=>arr.slice(first,last+1).reduce((a,b)=>a+b,0);
 const normalize=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 
+// A keyed instance owns the request and state for exactly one topic.
+function PublicationReferences({topicId,start,end}){
+  const [samples,setSamples]=useState(null);
+  const [sampleError,setSampleError]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch(base+"publications/"+topicId+".json",{signal:controller.signal})
+      .then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()})
+      .then(rows=>{
+        if(!Array.isArray(rows))throw Error("Referências inválidas");
+        if(!controller.signal.aborted)setSamples(rows);
+      })
+      .catch(e=>{
+        if(!controller.signal.aborted&&e.name!=="AbortError")setSampleError("Não foi possível carregar as referências.");
+      });
+    return()=>controller.abort();
+  },[topicId]);
+  const sampleRows=(samples||[]).filter(r=>r.month>=summary.months[start]&&r.month<=summary.months[end]);
+  return <section className="beta04-panel" id="beta-publications"><h2>Referências de publicações</h2><p className="beta04-muted">Até duas referências por mês, selecionadas da base auditada. Não representa a lista integral.</p>{sampleError?<p role="alert">{sampleError}</p>:samples===null?<p role="status">Carregando referências...</p>:sampleRows.length?<ul className="beta04-publications">{sampleRows.map((r,i)=><li key={i}><span>{r.date}</span>{r.url?<a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a>:<strong>{r.title}</strong>}</li>)}</ul>:<p>Sem referências no período selecionado.</p>}<a href={"https://openalex.org/"+topicId} target="_blank" rel="noopener noreferrer">Consultar assunto no OpenAlex (catálogo externo)</a></section>;
+}
+
 export default function AcademicDashboard(){
   const [data,setData]=useState(null);
   const [error,setError]=useState("");
@@ -24,14 +45,24 @@ export default function AcademicDashboard(){
   const [end,setEnd]=useState(summary.months.length-1);
   const [search,setSearch]=useState("");
   const [limit,setLimit]=useState(24);
-  const [samples,setSamples]=useState(null);
-  const [sampleError,setSampleError]=useState("");
-  useEffect(()=>{const controller=new AbortController();setError("");fetch(base+"hierarchy.json",{signal:controller.signal}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(d=>{if(d.sourceRevision!==summary.sourceRevision||d.topics!==summary.topics)throw Error("Edição divergente");setData(d)}).catch(e=>{if(e.name!=="AbortError")setError("Não foi possível carregar a hierarquia acadêmica.")});return()=>controller.abort()},[retry]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch(base+"hierarchy.json",{signal:controller.signal})
+      .then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()})
+      .then(d=>{
+        if(d.sourceRevision!==summary.sourceRevision||d.topics!==summary.topics)throw Error("Edição divergente");
+        if(!controller.signal.aborted)setData(d);
+      })
+      .catch(e=>{
+        if(!controller.signal.aborted&&e.name!=="AbortError")setError("Não foi possível carregar a hierarquia acadêmica.");
+      });
+    return()=>controller.abort();
+  },[retry]);
+  const retryHierarchy=()=>{setError("");setRetry(x=>x+1)};
   const nodeMap=useMemo(()=>new Map((data?.nodes||[]).map(n=>[n.id,n])),[data]);
   const selected=nodeMap.get(path.at(-1));
   const area=path[0];
   const isTopic=selected?.level===4;
-  useEffect(()=>{setSamples(null);setSampleError("");if(!isTopic)return;const controller=new AbortController();fetch(base+"publications/"+selected.id+".json",{signal:controller.signal}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(setSamples).catch(e=>{if(e.name!=="AbortError")setSampleError("Não foi possível carregar as referências.")});return()=>controller.abort()},[isTopic,selected?.id]);
   const choose=(id,level)=>{setPath(p=>[...p.slice(0,level-1),id]);setSearch("");setLimit(24)};
   const reset=()=>{setPath([]);setSearch("");setLimit(24);setStart(0);setEnd(summary.months.length-1)};
   const range=arr=>sum(arr,start,end);
@@ -44,7 +75,6 @@ export default function AcademicDashboard(){
   const filtered=children.filter(n=>normalize(n.label).includes(normalize(search)));
   const visible=filtered.slice(0,limit);
   const topicCount=selected?.topics??summary.topics;
-  const sampleRows=(samples||[]).filter(r=>r.month>=summary.months[start]&&r.month<=summary.months[end]);
   const rangeLabel=summary.months[start]+" a "+summary.months[end];
   const topChildren=path.length?children.slice(0,8):counts;
   const chartMax=Math.max(1,...topChildren.map(n=>n.count??n.works));
@@ -66,13 +96,13 @@ export default function AcademicDashboard(){
         <div className="beta04-content">
           <div className="beta04-kpis" aria-live="polite"><article><span>{selected?"Publicações associadas":"Publicações únicas"}</span><strong id="obs-period-total">{fmt(total)}</strong><small>{rangeLabel}</small></article><article><span>Instituições na edição</span><strong>{fmt(summary.institutions)}</strong><small>Período anual completo</small></article><article><span>Temas no agrupamento</span><strong>{fmt(topicCount)}</strong><small>Catálogo anual</small></article><article><span>Palavras-chave distintas</span><strong>{fmt(summary.keywords)}</strong><small>Base anual completa</small></article></div>
           <nav className="beta04-trail" aria-label="Hierarquia selecionada"><button type="button" onClick={()=>{setPath([]);setSearch("");setLimit(24)}}>Todas as áreas</button>{path.map((id,i)=><button type="button" key={id} onClick={()=>choose(id,i+1)}>{nodeMap.get(id)?.label||id}</button>)}</nav>
-          {error&&<p role="alert">{error} <button onClick={()=>setRetry(x=>x+1)}>Tentar novamente</button></p>}
+          {error&&<p role="alert">{error} <button onClick={retryHierarchy}>Tentar novamente</button></p>}
           {!data&&!error&&<p role="status">Carregando hierarquia acadêmica...</p>}
           <div className="beta04-visuals"><section className="beta04-panel"><h2>{selected?.label||"Mapa do conhecimento"}</h2><p className="beta04-muted">{selected?"Publicações distintas por agrupamento. As categorias podem se sobrepor.":"Distribuição exclusiva por área predominante, derivada dos temas originais."}</p>
             {!path.length?<div className="beta04-map">{counts.map(n=><button key={n.id} data-area={n.id} type="button" disabled={!data||n.id==="unknown"||n.id==="conflict"} style={{"--tile":colors[n.id],"--weight":Math.max(n.works,rootTotal*.035)}} onClick={()=>choose(n.id,1)}><span>{n.label}</span><strong>{fmt(n.works)}</strong><small>{percent(n.works,rootTotal)}</small></button>)}</div>:!isTopic?<><label htmlFor="beta-search">Buscar neste nível</label><input id="beta-search" value={search} onChange={e=>{setSearch(e.target.value);setLimit(24)}} placeholder="Pesquisar nome do agrupamento"/><div className="beta04-children">{visible.map(n=><button key={n.id} type="button" onClick={()=>choose(n.id,n.level)}><span>{n.label}</span><strong>{fmt(n.count)}</strong><small>{percent(n.count,total)}</small></button>)}</div>{filtered.length>limit&&<button className="beta04-reset" onClick={()=>setLimit(n=>n+24)}>Mostrar mais ({filtered.length-limit})</button>}{!filtered.length&&<p>Nenhum resultado.</p>}</>:<div className="beta04-topic"><strong>{fmt(total)} publicações associadas</strong><p>Assunto original do OpenAlex. A lista de referências abaixo apresenta uma amostra da coleta, não todas as publicações.</p></div>}
           </section><section className="beta04-panel"><h2>{path.length?"Ranking do nível":"Participação por área"}</h2><div className="beta04-bars">{topChildren.map(n=><button type="button" key={n.id} disabled={!data||!path.length&&["unknown","conflict"].includes(n.id)} onClick={()=>choose(n.id,n.level||1)}><span>{n.label}</span><div><i style={{width:((n.count??n.works)/chartMax*100)+"%",background:colors[n.id]||colors[area]||"#438ecb"}}/></div><strong>{fmt(n.count??n.works)}</strong></button>)}</div>{isTopic&&<p>Este é o último nível temático.</p>}</section></div>
           <section className="beta04-panel"><h2>Evolução mensal</h2><div className="beta04-chart" role="img" aria-label="Publicações por mês">{series.map((n,i)=><div key={summary.months[start+i]}><span>{fmt(n)}</span><i style={{height:Math.max(2,n/max*100)+"%",background:colors[area]||"#438ecb"}}/><small>{summary.months[start+i].slice(5)}/{summary.months[start+i].slice(2,4)}</small></div>)}</div><details><summary>Consultar tabela mensal</summary><table id="obs-monthly-coverage"><thead><tr><th scope="col">Mês</th><th scope="col">Publicações</th></tr></thead><tbody>{series.map((n,i)=><tr key={summary.months[start+i]}><th scope="row">{summary.months[start+i]}</th><td>{fmt(n)}</td></tr>)}</tbody></table></details><p className="beta04-muted">Comparação anual indisponível: edição anterior ainda não consolidada.</p></section>
-          {isTopic&&<section className="beta04-panel" id="beta-publications"><h2>Referências de publicações</h2><p className="beta04-muted">Até duas referências por mês, selecionadas da base auditada. Não representa a lista integral.</p>{sampleError?<p role="alert">{sampleError}</p>:samples===null?<p role="status">Carregando referências...</p>:sampleRows.length?<ul className="beta04-publications">{sampleRows.map((r,i)=><li key={i}><span>{r.date}</span>{r.url?<a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a>:<strong>{r.title}</strong>}</li>)}</ul>:<p>Sem referências no período selecionado.</p>}<a href={"https://openalex.org/"+selected.id} target="_blank" rel="noopener noreferrer">Consultar assunto no OpenAlex (catálogo externo)</a></section>}
+           {isTopic&&<PublicationReferences key={selected.id} topicId={selected.id} start={start} end={end}/>}
           <section className="beta04-panel beta04-method"><h2>Metodologia e cobertura</h2><p>Hierarquia acadêmica: edição de referência do OpenAlex, fixada por hash. As três áreas agregam quatro domínios científicos. As contagens podem diferir da análise anterior, que priorizava os domínios registrados na coleta. A distribuição exclusiva usa unanimidade ou maioria estrita dos temas; as incidências em níveis inferiores podem se sobrepor. {fmt(summary.withTopics)} publicações possuem temas associados na edição anual. Nomes originais dos assuntos e disciplinas são mantidos para rastreabilidade. Ao entrar em uma área, o indicador passa da classificação exclusiva para a incidência de temas, que inclui obras multidisciplinares.</p><p>Período anual: dezembro de 2025 a novembro de 2026. Nenhum indicador da taxonomia estratégica IM foi publicado como validado.</p></section>
         </div>
       </div>
