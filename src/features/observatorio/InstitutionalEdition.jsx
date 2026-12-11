@@ -52,7 +52,7 @@ export default function InstitutionalEdition() {
             <nav className="obs-editions" aria-label="Base de dados">
               <Link to="/observatorio/?dados=instituicoes" aria-current="page">Publicações por instituição</Link>
               <Link to="/observatorio/?dados=piloto">Dados do piloto</Link>
-              <Link to="/observatorio/">Demonstração</Link>
+              <Link to="/observatorio/">Exploração acadêmica</Link>
             </nav>
             <h2>Publicações por instituição</h2>
             <p>Volumes da coleta OpenAlex por vínculo institucional.</p>
