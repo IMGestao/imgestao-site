@@ -1,8 +1,6 @@
 name: Dropbox - Persistir base academica auditada
 on:
-  push:
-    branches: [fix/persist-academic-audit-dropbox]
-    paths: ['.github/workflows/persist-academic-audit-dropbox.yml', 'hub/storage/persist_academic_audit.py']
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
@@ -23,7 +21,7 @@ jobs:
           python-version: '3.12'
       - name: Transferir e verificar integridade
         env:
-          TRANSFER_APPROVED: 'yes'
+          TRANSFER_APPROVED: 'no'
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
