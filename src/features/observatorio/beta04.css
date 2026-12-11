@@ -22,7 +22,7 @@
 .beta04-panel h2{font-size:17px;line-height:1.35;margin:0 0 8px;font-weight:600;overflow-wrap:anywhere}
 .beta04-panel p{margin:8px 0;overflow-wrap:anywhere}.beta04-panel a{color:#a9def5;text-decoration:underline}
 .beta04-map{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0}
-.beta04-map button{flex:var(--weight) 1 110px;min-height:115px;background:color-mix(in srgb,var(--tile) 30%,#183448);border:1px solid var(--tile);border-radius:5px;color:#fff;text-align:left;padding:13px;display:grid;align-content:center;gap:3px;cursor:pointer}
+.beta04-map button{flex:var(--weight) 1 110px;min-width:0;max-width:100%;overflow-wrap:anywhere;min-height:115px;background:color-mix(in srgb,var(--tile) 30%,#183448);border:1px solid var(--tile);border-radius:5px;color:#fff;text-align:left;padding:13px;display:grid;align-content:center;gap:3px;cursor:pointer}
 .beta04-map button strong{font-size:clamp(17px,2vw,25px);font-variant-numeric:tabular-nums}
 .beta04-map button small,.beta04-children small{color:#d2e3ee;font-size:12px}
 .beta04 button:disabled{cursor:default;opacity:.8}
@@ -43,3 +43,12 @@
 .beta04-method{font-size:13px}.beta04 :focus-visible{outline:2px solid #b9e5f5;outline-offset:3px}
 @media(max-width:1050px){.beta04-layout{grid-template-columns:minmax(0,1fr)}.beta04-filters details[open]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.beta04-filters details>summary{grid-column:1/-1}.beta04-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.beta04-shell{width:calc(100% - 24px)}.beta04-visuals{grid-template-columns:minmax(0,1fr)}.beta04-filters details[open]{display:block}.beta04-kpis article,.beta04-panel{padding:12px}.beta04-map button{min-height:82px;flex:1 1 42%}.beta04-chart{gap:3px;height:175px}.beta04-chart span{font-size:8px;writing-mode:vertical-rl;transform:rotate(180deg)}.beta04-chart small{font-size:8px}.beta04-chart div{grid-template-rows:40px 1fr 22px}.beta04-children{grid-template-columns:minmax(0,1fr)}}
+
+/* Constrain dashboard intrinsic widths without hiding document overflow. */
+.beta04,.beta04-shell,.beta04-layout,.beta04-content,.beta04-visuals,.beta04-map,.beta04-chart,.beta04-panel,.beta04-filters{box-sizing:border-box;min-width:0;max-width:100%}
+.beta04-layout>* ,.beta04-visuals>* ,.beta04-kpis>*{min-width:0;max-width:100%}
+.beta04-map button span,.beta04-map button strong,.beta04-map button small{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.beta04-filters details,.beta04-filters details>div,.beta04-filters select{min-width:0;max-width:100%}
+.beta04-chart span{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.beta04-chart div{min-width:0}
+.beta04-panel table{table-layout:fixed;overflow-wrap:anywhere}
