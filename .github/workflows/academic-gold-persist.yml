@@ -17,6 +17,7 @@ jobs:
           run-id: '48717509680'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: gold
+          merge-multiple: true
       - name: Validate and persist immutable edition
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
@@ -27,8 +28,12 @@ jobs:
           import os,json,pathlib,hashlib,urllib.request as u,urllib.error
           from urllib.parse import urlencode
           root=pathlib.Path('gold')
-          a=json.loads((root/'academic-coverage.json').read_text())
-          t=json.loads((root/'academic-topics-experimental.json').read_text())
+          def locate(name):
+              matches=list(root.rglob(name))
+              assert len(matches)==1, (name,[str(p) for p in matches])
+              return matches[0]
+          a=json.loads(locate('academic-coverage.json').read_text())
+          t=json.loads(locate('academic-topics-experimental.json').read_text())
           rev='0166254701111240000000350a9cca1'
           assert a['sourceRevision']==t['sourceRevision']==rev
           assert a['status']=='audited' and a['uniqueWorks']==592803 and a['institutionCount']==48
@@ -50,7 +55,7 @@ jobs:
                   assert api('files/get_metadata',{'path':folder})['.tag']=='folder'
           report=[]
           for name in ['academic-coverage.json','academic-topics-experimental.json']:
-              data=(root/name).read_bytes(); path=base+'/'+name
+              data=locate(name).read_bytes(); path=base+'/'+name
               def headers(arg): return dict(auth,**{'Dropbox-API-Arg':json.dumps(arg,ensure_ascii=True),'Content-Type':'application/octet-stream'})
               try:
                   with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/upload',data=data,headers=headers({'path':path,'mode':'add','autorename':False,'strict_conflict':True,'mute':True})),timeout=60) as r: json.load(r)
