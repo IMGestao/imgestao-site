@@ -16,6 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - name: Localizar o Preview do commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +53,23 @@ jobs:
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
           import assert from 'node:assert/strict';
-          import {mkdirSync} from 'node:fs';
+          import {mkdirSync,readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          const read=name=>JSON.parse(readFileSync(join(process.env.GITHUB_WORKSPACE,'src/features/observatorio',name),'utf8'));
+          const coverage=read('academic-coverage.json');
+          const edition=read('openalex-annual.json');
+          const catalog=read('institution-categories.json');
+          const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
+          const date=iso=>iso.split('-').reverse().join('/');
+          const previous=iso=>(Number(iso.slice(0,4))-1)+iso.slice(4);
+          const group=id=>catalog.institutions.filter(item=>item.category===id);
+          const available=items=>items.filter(item=>edition.institutions.some(record=>record.name===item.name));
+          const volume=name=>edition.institutions.find(item=>item.name===name)?.works;
+          const monthly=coverage.monthly;
+          assert.equal(coverage.status,'audited');
+          assert.equal(monthly.reduce((sum,item)=>sum+item.works,0),coverage.uniqueWorks);
+          assert.equal(coverage.uniqueWorks,edition.uniqueWorks);
+          assert.equal(coverage.institutionCount,edition.institutions.length);
           const browser = await chromium.launch({channel:'chrome'});
           mkdirSync('evidencias');
           try {
@@ -87,13 +106,32 @@ jobs:
               page.on('response', r => {if(r.status()>=400) errors.push(r.status()+' '+r.url())});
               await page.goto(process.env.PREVIEW+'/observatorio/');
               await page.getByText('Beta 0.3', {exact:false}).first().waitFor();
-              assert.match(await page.locator('main').innerText(),/592\.803/);
-              assert.equal(await page.locator('main tbody tr').count(),12);
+              const startFilter=page.getByLabel('Início',{exact:true});
+              const endFilter=page.getByLabel('Fim',{exact:true});
+              const total=page.locator('#obs-period-total');
+              const table=page.locator('#obs-monthly-coverage tbody tr');
+              assert.equal(await startFilter.getAttribute('id'),'obs-period-start');
+              assert.equal(await endFilter.getAttribute('id'),'obs-period-end');
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
-              await page.getByLabel('Fim',{exact:true}).selectOption('2025-12');
-              assert.equal(await page.locator('main tbody tr').count(),1);
-              await page.getByLabel('Fim',{exact:true}).selectOption('2026-11');
-              assert.equal(await page.locator('main tbody tr').count(),12);
+              const verifyRange=async(first,last)=>{
+                const expected=monthly.slice(first,last+1);
+                await page.waitForFunction(({count,value})=>document.querySelectorAll('#obs-monthly-coverage tbody tr').length===count && document.querySelector('#obs-period-total')?.textContent===value,{count:expected.length,value:fmt(expected.reduce((sum,item)=>sum+item.works,0))});
+                assert.equal(await startFilter.inputValue(),expected[0].month);
+                assert.equal(await endFilter.inputValue(),expected.at(-1).month);
+                assert.deepEqual(await table.allTextContents(),expected.map(item=>item.month+fmt(item.works)));
+              };
+              await verifyRange(0,monthly.length-1);
+              await endFilter.selectOption(monthly[0].month);
+              await verifyRange(0,0);
+              await startFilter.selectOption(monthly[2].month);
+              await verifyRange(2,2);
+              await endFilter.selectOption(monthly[1].month);
+              await verifyRange(1,1);
+              await endFilter.selectOption(monthly.at(-1).month);
+              await verifyRange(1,monthly.length-1);
+              await startFilter.selectOption(monthly[0].month);
+              await verifyRange(0,monthly.length-1);
+              console.log(name+' filtros e totais reconciliados com Gold');
               assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               await page.screenshot({path:'evidencias/dashboard-'+name+'.png',fullPage:true});
               await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
@@ -101,18 +139,19 @@ jobs:
               assert.equal(await page.locator('#obs-institution option').count(),49);
               const category=page.getByRole('combobox',{name:'Categoria',exact:true});
               assert.equal(await category.locator('option').count(),7);
-              assert.match(await page.locator('.obs-institution-metrics').innerText(),/81.243/);
+              assert.equal(await page.locator('.obs-institution-metrics strong').first().innerText(),fmt(edition.uniqueWorks));
+              assert.equal(await page.locator('.obs-institution-metrics strong').nth(1).innerText(),available(catalog.institutions).length+' de '+catalog.institutions.length);
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),48);
               await category.selectOption('brazilian-universities');
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),6);
               await page.getByLabel('Instituição',{exact:true}).selectOption('Universidade de São Paulo');
-              assert.match(await page.locator('.obs-institution-metrics').innerText(),/35.511/);
+              assert.equal(await page.locator('.obs-institution-metrics strong').first().innerText(),fmt(volume('Universidade de São Paulo')));
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),1);
               await category.selectOption('international-universities');
               assert.equal(await page.getByLabel('Instituição',{exact:true}).inputValue(),'');
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),37);
               assert.match(await page.locator('.obs-institution-table tbody').innerText(),/Harvard University/);
-              assert.match(await page.locator('.obs-institution-metrics').innerText(),/Sem dados/);
+              assert.equal(await page.locator('.obs-institution-metrics strong').nth(1).innerText(),available(group('international-universities')).length+' de '+group('international-universities').length);
               for (const value of ['multilateral-think-tanks','international-press','national-press']) {
                 await category.selectOption(value);
                 assert.ok(await page.locator('.obs-institution-empty').isVisible());
@@ -120,8 +159,8 @@ jobs:
               await category.selectOption('national-research');
               assert.equal(await page.locator('.obs-institution-table tbody tr').count(),5);
               await category.selectOption('');
-              assert.match(await page.getByRole('combobox',{name:'Período disponível'}).innerText(),/07\/12\/2025 a 07\/12\/2026/);
-              assert.match(await page.locator('.obs-institution-period').innerText(),/07\/12\/2024 a 07\/12\/2025/);
+              assert.equal(await page.getByRole('combobox',{name:'Período disponível'}).innerText(),date(edition.start)+' a '+date(edition.end));
+              assert.equal(await page.locator('.obs-institution-period').innerText(),'Comparação com '+date(previous(edition.start))+' a '+date(previous(edition.end)));
               assert.equal(await page.locator('.obs-institution-table tbody tr').filter({hasText:'Indisponível'}).count(),48);
               assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               await page.screenshot({path:'evidencias/instituicoes-'+name+'.png',fullPage:true});
