@@ -42,7 +42,13 @@ for term,label in db.execute("SELECT DISTINCT t.id,t.label FROM annual a JOIN pu
     node(key,sub,label,4)
     rows.append(dict(term_id=term,area=area,field=field,subfield=sub,topic=key))
 assert len(rows)==4389 and len({r["topic"] for r in rows})==4389
-assert collections.Counter(r["area"] for r in rows)=={"exact":1472,"human":1495,"bio":1422}
+# The pinned official taxonomy is the canonical hierarchy for this dashboard.
+# Previously reconciled macroareas used observed Bronze domains first; differences
+# are reported explicitly, never silently forced to match the prior edition.
+topic_counts=collections.Counter(r["area"] for r in rows)
+previous_topics={"exact":1472,"human":1495,"bio":1422}
+assert set(topic_counts)==set(previous_topics) and sum(topic_counts.values())==4389
+print("BETA04_TAXONOMY_COMPARISON",json.dumps(dict(current=topic_counts,previous=previous_topics)),flush=True)
 db.register("map_input",pa.Table.from_pylist(rows))
 db.execute("CREATE TABLE topic_map AS SELECT * FROM map_input")
 db.execute("CREATE TABLE links AS SELECT a.publication_id,a.month,m.area,m.field,m.subfield,m.topic FROM annual a JOIN publication_terms p USING(publication_id) JOIN topic_map m USING(term_id)")
@@ -61,9 +67,13 @@ db.execute("CREATE TABLE chosen AS SELECT publication_id,CASE WHEN max(n)*2>sum(
 exclusive={a:[0]*len(months) for a in ["exact","human","bio","conflict","unknown"]}
 for area,month,n in db.execute("SELECT coalesce(c.area,'unknown'),a.month,count(*) FROM annual a LEFT JOIN chosen c USING(publication_id) GROUP BY ALL").fetchall():
     exclusive[area][months.index(month)]=n
-assert {k:sum(v) for k,v in exclusive.items()}==dict(exact=205396,human=132028,bio=243056,conflict=5724,unknown=6599)
+exclusive_totals={k:sum(v) for k,v in exclusive.items()}
+previous_exclusive=dict(exact=205396,human=132028,bio=243056,conflict=5724,unknown=6599)
+assert sum(exclusive_totals.values())==592803 and exclusive_totals["unknown"]==6599
 assert all(sum(v[i] for v in exclusive.values())==audit["monthly"][m] for i,m in enumerate(months))
-assert {k:nodes[k]["works"] for k in ["exact","human","bio"]}==dict(exact=261946,human=188895,bio=293205)
+incidence={k:nodes[k]["works"] for k in ["exact","human","bio"]}
+assert all(exclusive_totals[k]<=incidence[k]<=586204 for k in incidence)
+print("BETA04_MACROAREA_COMPARISON",json.dumps(dict(current=exclusive_totals,previous=previous_exclusive,incidence=incidence)),flush=True)
 for n in nodes.values():
     if n["parent"]:
         assert all(x<=y for x,y in zip(n["monthly"],nodes[n["parent"]]["monthly"]))
@@ -72,7 +82,7 @@ out.mkdir(parents=True,exist_ok=True)
 samples=out/"publications";samples.mkdir(exist_ok=True)
 def save(path,value):
     path.write_text(json.dumps(value,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
-summary=dict(version="0.4",status="reconciled_native_topic_incidence",sourceRevision="0166254701111240000000350a9cca1",taxonomySha256=digest,months=months,monthly=[audit["monthly"][m] for m in months],works=592803,institutions=48,topics=4389,keywords=699800,exclusive=exclusive,withTopics=586204,nodes=sorted(nodes.values(),key=lambda n:(n["level"],n["id"])))
+summary=dict(version="0.4",status="reconciled_native_topic_incidence",sourceRevision="0166254701111240000000350a9cca1",taxonomySha256=digest,taxonomyPolicy="pinned_official_hierarchy",previousMacroareas=previous_exclusive,previousTopicCounts=previous_topics,topicCounts=dict(topic_counts),months=months,monthly=[audit["monthly"][m] for m in months],works=592803,institutions=48,topics=4389,keywords=699800,exclusive=exclusive,withTopics=586204,nodes=sorted(nodes.values(),key=lambda n:(n["level"],n["id"])))
 save(out/"hierarchy.json",summary)
 # Only a bounded subset of public bibliographic metadata is exposed; never the raw Silver.
 # Two records per topic and month, deterministically sorted, with an original DOI/OpenAlex link.
