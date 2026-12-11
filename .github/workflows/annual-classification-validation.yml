@@ -1,0 +1,37 @@
+name: OpenAlex - Validar classificacao anual
+on:
+  pull_request:
+    branches: [feature/observatorio-im-beta-01]
+    paths:
+      - '.github/workflows/annual-classification-validation.yml'
+      - 'hub/classification/validate_annual_candidates.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/annual-classification-validation' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/observatorio-im-beta-01'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: openalex-annual-calendar
+          run-id: 48450537694
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts
+      - name: Reconciliar classificacao e preparar revisao cega
+        run: python -B hub/classification/validate_annual_candidates.py --silver artifacts/openalex-silver.sqlite --manifest artifacts/annual-manifest.json --original artifacts/classification --output validation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: annual-classification-validation
+          path: validation/
+          retention-days: 14
+          if-no-files-found: error
