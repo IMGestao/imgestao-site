@@ -1,0 +1,134 @@
+name: Observatorio Beta 0.4 - release verified data
+on:
+  push:
+    branches: [feature/observatorio-im-beta-04]
+    paths: ['.github/workflows/observatorio-beta04-release.yml','src/features/observatorio/beta04.css']
+concurrency:
+  group: observatorio-beta04-integration
+  cancel-in-progress: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16558382622'
+          run-id: '48852595491'
+          github-token: ${{ github.token }}
+          path: .
+      - name: Verify restored data and activate dashboard
+        run: |
+          python - <<'PY'
+          import pathlib,json
+          p=pathlib.Path('public/observatorio/beta04/hierarchy.json')
+          d=json.loads(p.read_text())
+          assert d['sourceRevision']=='0166254701111240000000350a9cca1'
+          assert d['taxonomySha256']=='9d98f950bb26b0b6c4ae3458b83536db049668ee32492bcb9c8dbed1a1972c3c'
+          assert d['works']==592803 and sum(d['monthly'])==592803 and d['topics']==4389
+          assert sum(sum(v) for v in d['exclusive'].values())==592803
+          assert all(sum(v[i] for v in d['exclusive'].values())==m for i,m in enumerate(d['monthly']))
+          assert len(list(p.parent.glob('publications/*.json')))==4389
+          assert len([n for n in d['nodes'] if n['level']==4])==4389
+          d.pop('nodes')
+          root=pathlib.Path('src/features/observatorio')
+          (root/'beta04-summary.json').write_text(json.dumps(d,ensure_ascii=False,separators=(',',':')))
+          def replace(path,old,new):
+              p=pathlib.Path(path);s=p.read_text()
+              if new in s:return
+              assert old in s,path
+              p.write_text(s.replace(old,new,1))
+          replace(root/'ObservatorioPage.jsx','import AcademicCoverage from "./AcademicCoverage";','import AcademicDashboard from "./AcademicDashboard";')
+          replace(root/'ObservatorioPage.jsx','return <AcademicCoverage/>;','return <AcademicDashboard/>;')
+          replace(root/'InstitutionalEdition.jsx','>Demonstração</Link>','>Exploração acadêmica</Link>')
+          replace('src/shared/layout/SiteHeader.jsx','  { label: "Sobre a IM", href: "/sobre-a-im" },','  { label: "Observatório", href: "/observatorio/" },\n  { label: "Sobre a IM", href: "/sobre-a-im" },')
+          replace('src/shared/layout/SiteFooter.jsx','<Link to="/insights">Insights</Link>','<Link to="/insights">Insights</Link><Link to="/observatorio/">Observatório IM</Link>')
+          replace('src/features/insights/pages/HomePage.jsx','Explore os temas de estratégia, governança e transformação em uma esfera interativa.','Explore a produção acadêmica por áreas, disciplinas, subáreas e assuntos em um painel interativo de inteligência do conhecimento.')
+          replace('src/features/insights/pages/InsightsPage.jsx','Explorar temas no Observatório','Explorar o conhecimento acadêmico no Observatório IM')
+          replace('src/shared/seo/seoConfig.js','Explore os 19 temas estratégicos da IM em painel analítico demonstrativo com origem, período, participação e tendências.','Explore publicações acadêmicas, áreas do conhecimento, disciplinas, subáreas e assuntos em um painel analítico com séries mensais e referências originais.')
+          PY
+      - name: Build and existing SEO checks
+        run: npm ci && npm run build
+      - name: Browser regression on built site
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          npm exec vite preview -- --host 127.0.0.1 --port 4173 > /tmp/beta04-server.log 2>&1 &
+          for attempt in {1..25}; do curl -fsS http://127.0.0.1:4173/observatorio/ >/dev/null && break; sleep 1; done
+          cd "$RUNNER_TEMP/qa"
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          import {readFileSync,mkdirSync,readdirSync} from 'node:fs';
+          const data=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/hierarchy.json','utf8'));
+          const browser=await chromium.launch({channel:'chrome'});
+          const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
+          mkdirSync('evidencias',{recursive:true});
+          try{
+            for(const width of [390,820,1440]){
+              const page=await browser.newPage({viewport:{width,height:900}});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.goto('http://127.0.0.1:4173/observatorio/');
+              await page.getByText('Beta 0.4',{exact:false}).first().waitFor();
+              await page.waitForFunction(()=>!document.querySelector('#beta-level-1').disabled);
+              assert.equal(await page.locator('#obs-period-total').innerText(),fmt(data.works));
+              assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
+              await page.locator('#obs-period-end').selectOption('0');
+              await page.waitForFunction(v=>document.querySelector('#obs-period-total').textContent===v,fmt(data.monthly[0]));
+              await page.locator('#obs-period-end').selectOption('11');
+              for(const id of ['exact','human','bio']){
+                await page.locator('[data-area='+id+']').click();
+                const area=data.nodes.find(n=>n.id===id);
+                assert.equal(await page.locator('#obs-period-total').innerText(),fmt(area.works));
+                let parent=id;
+                for(const level of [2,3,4]){
+                  const node=data.nodes.find(n=>n.parent===parent);
+                  await page.locator('#beta-level-'+level).selectOption(node.id);
+                  assert.equal(await page.locator('#obs-period-total').innerText(),fmt(node.works));
+                  parent=node.id;
+                }
+                await page.locator('#beta-publications ul li').first().waitFor();
+                assert.ok(await page.locator('#beta-publications ul li').count()<=24);
+                await page.getByRole('button',{name:'Limpar filtros'}).click();
+              }
+              await page.evaluate(()=>document.fonts.ready);
+              await page.screenshot({path:'evidencias/beta04-'+width+'.png',fullPage:true});
+              const overflow=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left< -1)}).slice(0,20).map(e=>({tag:e.tagName,className:String(e.className),right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)}))}));
+              assert.ok(overflow.document<=overflow.viewport,JSON.stringify(overflow));
+              await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
+              await page.locator('#obs-institution').waitFor();
+              assert.equal(await page.locator('#obs-institution option').count(),49);
+              const dist=process.env.GITHUB_WORKSPACE+'/dist';
+              const routes=readdirSync(dist,{recursive:true}).filter(p=>p.endsWith('.html')&&!p.startsWith('404')&&!p.startsWith('observatorio/')).map(p=>p==='index.html'?'/':'/'+p.replace(/index\.html$/,'').replace(/\.html$/,''));
+              for(const route of routes){
+                const response=await page.goto('http://127.0.0.1:4173'+route);
+                assert.equal(response.status(),200);
+                assert.equal(await page.locator('header #rd-nav a[href="/observatorio/"]').count(),1);
+                assert.equal(await page.locator('footer a[href="/observatorio/"]').count(),1);
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' '+width);
+                assert.ok(await page.locator('main').count(),route+' main');
+              }
+              assert.deepEqual(errors,[]);
+              console.log('BETA04_BROWSER_APPROVED',width);
+              await page.close();
+            }
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta04-browser-evidence
+          path: ${{ runner.temp }}/qa/evidencias/
+          retention-days: 7
+      - name: Commit only validated public aggregates and application
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src public/observatorio/beta04
+          git diff --cached --stat | tail -5
+          git diff --cached --quiet && exit 0
+          git commit -m 'Activate tested Beta 0.4 knowledge dashboard and site navigation'
+          git push origin HEAD:feature/observatorio-im-beta-04
