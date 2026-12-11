@@ -1,0 +1,142 @@
+name: Observatorio Beta 0.4 - generate and test
+on:
+  push:
+    branches: [feature/observatorio-im-beta-04]
+    paths: ['.github/workflows/observatorio-beta04.yml','hub/classification/build_observatorio_beta04.py']
+permissions:
+  contents: write
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install duckdb==1.3.2 pyarrow==20.0.0
+      - name: Download and independently verify current Silver package
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,pathlib,urllib.request as u,zipfile
+          from urllib.parse import urlencode
+          token=json.load(u.urlopen(u.Request('https://api.dropboxapi.com/oauth2/token',data=urlencode(dict(grant_type='refresh_token',refresh_token=os.environ['DROPBOX_REFRESH_TOKEN'],client_id=os.environ['DROPBOX_APP_KEY'],client_secret=os.environ['DROPBOX_APP_SECRET'])).encode()),timeout=120))['access_token']
+          print('::add-mask::'+token)
+          dest='/IM Estratégia e Gestão/Dados/Silver/Acadêmico/openalex-annual-calendar.zip'
+          headers={'Authorization':'Bearer '+token,'Dropbox-API-Arg':json.dumps({'path':dest},ensure_ascii=True)}
+          h=hashlib.sha256(); size=0
+          with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/download',data=b'',headers=headers),timeout=120) as r,open('silver.zip','wb') as f:
+              meta=json.loads(r.headers['Dropbox-API-Result'])
+              while block:=r.read(4*1024*1024):
+                  f.write(block);size+=len(block);h.update(hashlib.sha256(block).digest())
+          assert meta['id']=='id:69YxGOdAZ98AAAAAAAAAFw'
+          assert meta['rev']=='0166254701111240000000350a9cca1'
+          assert size==meta['size']==1459306041
+          assert h.hexdigest()==meta['content_hash']=='737691911c4c4d8c05ed44554cffd1c1e47d0cb3bb6e0952f10f76122a460122'
+          with zipfile.ZipFile('silver.zip') as z:
+              assert z.testzip() is None
+              z.extractall('source')
+          print('DROPBOX_DOWNLOAD_VERIFIED',size,h.hexdigest(),flush=True)
+          PY
+      - name: Generate verified hierarchy and activate dashboard
+        run: |
+          python hub/classification/build_observatorio_beta04.py
+          python - <<'PY'
+          import pathlib,json
+          p=pathlib.Path('public/observatorio/beta04/hierarchy.json')
+          d=json.loads(p.read_text());d.pop('nodes')
+          root=pathlib.Path('src/features/observatorio')
+          (root/'beta04-summary.json').write_text(json.dumps(d,ensure_ascii=False,separators=(',',':')))
+          def replace(path,old,new):
+              p=pathlib.Path(path);s=p.read_text()
+              if new in s:return
+              assert old in s,path
+              p.write_text(s.replace(old,new,1))
+          replace(root/'ObservatorioPage.jsx','import AcademicCoverage from "./AcademicCoverage";','import AcademicDashboard from "./AcademicDashboard";')
+          replace(root/'ObservatorioPage.jsx','return <AcademicCoverage/>;','return <AcademicDashboard/>;')
+          replace(root/'InstitutionalEdition.jsx','>Demonstração</Link>','>Exploração acadêmica</Link>')
+          replace('src/shared/layout/SiteHeader.jsx','  { label: "Sobre a IM", href: "/sobre-a-im" },','  { label: "Observatório", href: "/observatorio/" },\n  { label: "Sobre a IM", href: "/sobre-a-im" },')
+          replace('src/shared/layout/SiteFooter.jsx','<Link to="/insights">Insights</Link>','<Link to="/insights">Insights</Link><Link to="/observatorio/">Observatório IM</Link>')
+          replace('src/features/insights/pages/HomePage.jsx','Explore os temas de estratégia, governança e transformação em uma esfera interativa.','Explore a produção acadêmica por áreas, disciplinas, subáreas e assuntos em um painel interativo de inteligência do conhecimento.')
+          replace('src/features/insights/pages/InsightsPage.jsx','Explorar temas no Observatório','Explorar o conhecimento acadêmico no Observatório IM')
+          replace('src/shared/seo/seoConfig.js','Explore os 19 temas estratégicos da IM em painel analítico demonstrativo com origem, período, participação e tendências.','Explore publicações acadêmicas, áreas do conhecimento, disciplinas, subáreas e assuntos em um painel analítico com séries mensais e referências originais.')
+          PY
+      - name: Build and existing SEO checks
+        run: npm ci && npm run build
+      - name: Browser regression on built site
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          npm exec vite preview -- --host 127.0.0.1 --port 4173 > /tmp/beta04-server.log 2>&1 &
+          for attempt in {1..25}; do curl -fsS http://127.0.0.1:4173/observatorio/ >/dev/null && break; sleep 1; done
+          cd "$RUNNER_TEMP/qa"
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          import {readFileSync,mkdirSync} from 'node:fs';
+          const data=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/hierarchy.json','utf8'));
+          const browser=await chromium.launch({channel:'chrome'});
+          const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
+          mkdirSync('evidencias',{recursive:true});
+          try{
+            for(const width of [390,820,1440]){
+              const page=await browser.newPage({viewport:{width,height:900}});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.goto('http://127.0.0.1:4173/observatorio/');
+              await page.getByText('Beta 0.4',{exact:false}).first().waitFor();
+              await page.waitForFunction(()=>!document.querySelector('#beta-level-1').disabled);
+              assert.equal(await page.locator('#obs-period-total').innerText(),fmt(data.works));
+              assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
+              await page.locator('#obs-period-end').selectOption('0');
+              await page.waitForFunction(v=>document.querySelector('#obs-period-total').textContent===v,fmt(data.monthly[0]));
+              await page.locator('#obs-period-end').selectOption('11');
+              for(const id of ['exact','human','bio']){
+                await page.locator('[data-area='+id+']').click();
+                const area=data.nodes.find(n=>n.id===id);
+                assert.equal(await page.locator('#obs-period-total').innerText(),fmt(area.works));
+                let parent=id;
+                for(const level of [2,3,4]){
+                  const node=data.nodes.find(n=>n.parent===parent);
+                  await page.locator('#beta-level-'+level).selectOption(node.id);
+                  assert.equal(await page.locator('#obs-period-total').innerText(),fmt(node.works));
+                  parent=node.id;
+                }
+                await page.locator('#beta-publications ul li').first().waitFor();
+                assert.ok(await page.locator('#beta-publications ul li').count()<=24);
+                await page.getByRole('button',{name:'Limpar filtros'}).click();
+              }
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              await page.screenshot({path:'evidencias/beta04-'+width+'.png',fullPage:true});
+              await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
+              await page.locator('#obs-institution').waitFor();
+              assert.equal(await page.locator('#obs-institution option').count(),49);
+              for(const route of ['/','/insights','/sobre-a-im','/glossario','/temas/estrategia-empresarial','/insights/planejamento-estrategico-empresas']){
+                const response=await page.goto('http://127.0.0.1:4173'+route);
+                assert.equal(response.status(),200);
+                assert.equal(await page.locator('header #rd-nav a[href="/observatorio/"]').count(),1);
+                assert.equal(await page.locator('footer a[href="/observatorio/"]').count(),1);
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' '+width);
+              }
+              assert.deepEqual(errors,[]);
+              console.log('BETA04_BROWSER_APPROVED',width);
+              await page.close();
+            }
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta04-browser-evidence
+          path: ${{ runner.temp }}/qa/evidencias/
+          retention-days: 7
+      - name: Commit only validated public aggregates and application
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src public/observatorio/beta04
+          git diff --cached --stat | tail -5
+          git commit -m 'Activate tested Beta 0.4 knowledge dashboard and site navigation'
+          git push origin HEAD:feature/observatorio-im-beta-04
