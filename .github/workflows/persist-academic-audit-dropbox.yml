@@ -23,6 +23,7 @@ jobs:
           python-version: '3.12'
       - name: Transferir e verificar integridade
         env:
+          TRANSFER_APPROVED: 'yes'
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
