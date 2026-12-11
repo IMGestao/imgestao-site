@@ -2,7 +2,7 @@ name: Observatorio Beta 0.4 - release verified data
 on:
   push:
     branches: [feature/observatorio-im-beta-04]
-    paths: ['.github/workflows/observatorio-beta04-release.yml','src/features/observatorio/beta04.css']
+    paths: ['.github/workflows/observatorio-beta04-release.yml','src/features/observatorio/beta04.css','src/index.css','src/shared/layout/SiteHeader.jsx']
 concurrency:
   group: observatorio-beta04-integration
   cancel-in-progress: true
@@ -86,6 +86,33 @@ jobs:
           const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
           mkdirSync('evidencias',{recursive:true});
           try{
+            const headerPage=await browser.newPage();
+            for(const width of [390,820,1100,1280,1281,1366,1440,1920,2048]){
+              await headerPage.setViewportSize({width,height:900});
+              let reference;
+              for(const route of ['/','/insights','/observatorio/']){
+                await headerPage.goto('http://127.0.0.1:4173'+route);
+                await headerPage.evaluate(()=>document.fonts.ready);
+                const toggle=headerPage.locator('.rd-menu-toggle');
+                if(width<=1280){
+                  assert.ok(await toggle.isVisible(),route+' mobile menu '+width);
+                  await toggle.click();
+                }else assert.equal(await toggle.isVisible(),false,route+' desktop menu '+width);
+                const bounds=await headerPage.locator('.rd-header').evaluate(h=>{
+                  const rect=e=>e.getBoundingClientRect();
+                  const nav=h.querySelector('.rd-nav');
+                  const links=[...nav.querySelectorAll('a')];
+                  return {height:rect(h).height,navWidth:rect(nav).width,allLinksVisible:links.every(a=>{const r=rect(a);return r.width>0&&r.height>0&&r.left>=0&&r.right<=document.documentElement.clientWidth+0.5}),document:document.documentElement.scrollWidth,viewport:innerWidth};
+                });
+                assert.ok(bounds.allLinksVisible,JSON.stringify({route,width,bounds}));
+                assert.ok(bounds.document<=bounds.viewport,JSON.stringify({route,width,bounds}));
+                if(width<=1280)await toggle.click();
+                const height=await headerPage.locator('.rd-header').evaluate(h=>h.getBoundingClientRect().height);
+                if(reference===undefined)reference=height;else assert.equal(height,reference,route+' header height '+width);
+              }
+              console.log('BETA04_HEADER_APPROVED',width);
+            }
+            await headerPage.close();
             for(const width of [390,820,1440]){
               const page=await browser.newPage({viewport:{width,height:900}});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
