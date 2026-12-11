@@ -1,52 +1,248 @@
 {
-  "start": "2025-12-07",
-  "end": "2026-12-07",
-  "source": "https://github.com/IMGestao/imgestao-site/blob/e2a9e9aef17511e3049e1be6f5d2ab2c7fec02b8/docs/etl/openalex-coleta-anual-2026.md",
-  "uniqueWorks": 81243,
+  "start": "2025-12-01",
+  "end": "2026-11-30",
+  "source": "https://github.com/IMGestao/imgestao-site/actions/runs/48475833055",
+  "uniqueWorks": 592803,
   "institutions": [
     {
+      "id": "INST-001",
       "name": "Fundação Getulio Vargas",
-      "works": 1736
+      "works": 1798
     },
     {
+      "id": "INST-002",
       "name": "Universidade de São Paulo",
-      "works": 35511
+      "works": 36121
     },
     {
+      "id": "INST-003",
       "name": "Insper",
-      "works": 287
+      "works": 292
     },
     {
+      "id": "INST-004",
       "name": "Fundação Dom Cabral",
       "works": 166
     },
     {
+      "id": "INST-005",
       "name": "Instituto de Pesquisa Econômica Aplicada",
-      "works": 196
+      "works": 205
     },
     {
+      "id": "INST-006",
       "name": "Universidade Estadual de Campinas",
-      "works": 12787
+      "works": 12907
     },
     {
+      "id": "INST-007",
       "name": "Universidade Federal do Rio de Janeiro",
-      "works": 11265
+      "works": 11377
     },
     {
+      "id": "INST-008",
       "name": "Universidade Federal de Minas Gerais",
-      "works": 10369
+      "works": 10561
     },
     {
+      "id": "INST-009",
       "name": "Universidade Federal do Rio Grande do Sul",
-      "works": 11517
+      "works": 11621
     },
     {
+      "id": "INST-010",
       "name": "Pontifícia Universidade Católica do Rio de Janeiro",
-      "works": 2708
+      "works": 2738
     },
     {
+      "id": "INST-012",
       "name": "Instituto de Pesquisas Tecnológicas",
-      "works": 130
+      "works": 131
+    },
+    {
+      "id": "INST-013",
+      "name": "Harvard University",
+      "works": 53763
+    },
+    {
+      "id": "INST-014",
+      "name": "Yale University",
+      "works": 21086
+    },
+    {
+      "id": "INST-015",
+      "name": "Columbia University",
+      "works": 17878
+    },
+    {
+      "id": "INST-016",
+      "name": "University of Pennsylvania",
+      "works": 22848
+    },
+    {
+      "id": "INST-017",
+      "name": "Cornell University",
+      "works": 21327
+    },
+    {
+      "id": "INST-018",
+      "name": "Brown University",
+      "works": 9383
+    },
+    {
+      "id": "INST-019",
+      "name": "Dartmouth College",
+      "works": 5381
+    },
+    {
+      "id": "INST-020",
+      "name": "Stanford University",
+      "works": 32257
+    },
+    {
+      "id": "INST-021",
+      "name": "Massachusetts Institute of Technology",
+      "works": 18274
+    },
+    {
+      "id": "INST-022",
+      "name": "University of California, Berkeley",
+      "works": 16639
+    },
+    {
+      "id": "INST-023",
+      "name": "University of Chicago",
+      "works": 20220
+    },
+    {
+      "id": "INST-024",
+      "name": "Duke University",
+      "works": 19812
+    },
+    {
+      "id": "INST-025",
+      "name": "University of Michigan",
+      "works": 26267
+    },
+    {
+      "id": "INST-026",
+      "name": "Carnegie Mellon University",
+      "works": 9682
+    },
+    {
+      "id": "INST-027",
+      "name": "California Institute of Technology",
+      "works": 9998
+    },
+    {
+      "id": "INST-028",
+      "name": "University of California, Los Angeles",
+      "works": 20836
+    },
+    {
+      "id": "INST-029",
+      "name": "University of Oxford",
+      "works": 36364
+    },
+    {
+      "id": "INST-030",
+      "name": "University of Cambridge",
+      "works": 24248
+    },
+    {
+      "id": "INST-031",
+      "name": "Imperial College London",
+      "works": 22936
+    },
+    {
+      "id": "INST-032",
+      "name": "London School of Economics and Political Science",
+      "works": 3658
+    },
+    {
+      "id": "INST-033",
+      "name": "University College London",
+      "works": 30845
+    },
+    {
+      "id": "INST-034",
+      "name": "King's College London",
+      "works": 17150
+    },
+    {
+      "id": "INST-035",
+      "name": "University of Edinburgh",
+      "works": 17659
+    },
+    {
+      "id": "INST-036",
+      "name": "University of Manchester",
+      "works": 16721
+    },
+    {
+      "id": "INST-037",
+      "name": "University of Warwick",
+      "works": 16134
+    },
+    {
+      "id": "INST-038",
+      "name": "University of Bristol",
+      "works": 10507
+    },
+    {
+      "id": "INST-039",
+      "name": "University of Glasgow",
+      "works": 12393
+    },
+    {
+      "id": "INST-040",
+      "name": "University of Birmingham",
+      "works": 12128
+    },
+    {
+      "id": "INST-041",
+      "name": "University of Leeds",
+      "works": 9696
+    },
+    {
+      "id": "INST-042",
+      "name": "University of Southampton",
+      "works": 9546
+    },
+    {
+      "id": "INST-043",
+      "name": "Durham University",
+      "works": 6147
+    },
+    {
+      "id": "INST-044",
+      "name": "University of St Andrews",
+      "works": 3725
+    },
+    {
+      "id": "INST-045",
+      "name": "University of Bath",
+      "works": 4066
+    },
+    {
+      "id": "INST-046",
+      "name": "University of Nottingham",
+      "works": 11028
+    },
+    {
+      "id": "INST-047",
+      "name": "Princeton University",
+      "works": 9717
+    },
+    {
+      "id": "INST-048",
+      "name": "Northwestern University",
+      "works": 16785
+    },
+    {
+      "id": "INST-049",
+      "name": "New York University",
+      "works": 20024
     }
   ]
 }
