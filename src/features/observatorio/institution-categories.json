@@ -1,0 +1,222 @@
+{
+  "categories": [
+    {
+      "id": "international-universities",
+      "name": "Universidades internacionais"
+    },
+    {
+      "id": "brazilian-universities",
+      "name": "Universidades brasileiras"
+    },
+    {
+      "id": "multilateral-think-tanks",
+      "name": "Organismos multilaterais e Think Tanks"
+    },
+    {
+      "id": "national-research",
+      "name": "Instituições nacionais de pesquisa, gestão e dados"
+    },
+    {
+      "id": "international-press",
+      "name": "Imprensa especializada internacional"
+    },
+    {
+      "id": "national-press",
+      "name": "Imprensa especializada nacional"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "Fundação Getulio Vargas",
+      "category": "national-research"
+    },
+    {
+      "name": "Universidade de São Paulo",
+      "category": "brazilian-universities"
+    },
+    {
+      "name": "Insper",
+      "category": "national-research"
+    },
+    {
+      "name": "Fundação Dom Cabral",
+      "category": "national-research"
+    },
+    {
+      "name": "Instituto de Pesquisa Econômica Aplicada",
+      "category": "national-research"
+    },
+    {
+      "name": "Universidade Estadual de Campinas",
+      "category": "brazilian-universities"
+    },
+    {
+      "name": "Universidade Federal do Rio de Janeiro",
+      "category": "brazilian-universities"
+    },
+    {
+      "name": "Universidade Federal de Minas Gerais",
+      "category": "brazilian-universities"
+    },
+    {
+      "name": "Universidade Federal do Rio Grande do Sul",
+      "category": "brazilian-universities"
+    },
+    {
+      "name": "Pontifícia Universidade Católica do Rio de Janeiro",
+      "category": "brazilian-universities"
+    },
+    {
+      "name": "Instituto de Pesquisas Tecnológicas",
+      "category": "national-research"
+    },
+    {
+      "name": "Harvard University",
+      "category": "international-universities"
+    },
+    {
+      "name": "Yale University",
+      "category": "international-universities"
+    },
+    {
+      "name": "Columbia University",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Pennsylvania",
+      "category": "international-universities"
+    },
+    {
+      "name": "Cornell University",
+      "category": "international-universities"
+    },
+    {
+      "name": "Brown University",
+      "category": "international-universities"
+    },
+    {
+      "name": "Dartmouth College",
+      "category": "international-universities"
+    },
+    {
+      "name": "Stanford University",
+      "category": "international-universities"
+    },
+    {
+      "name": "Massachusetts Institute of Technology",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of California, Berkeley",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Chicago",
+      "category": "international-universities"
+    },
+    {
+      "name": "Duke University",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Michigan",
+      "category": "international-universities"
+    },
+    {
+      "name": "Carnegie Mellon University",
+      "category": "international-universities"
+    },
+    {
+      "name": "California Institute of Technology",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of California, Los Angeles",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Oxford",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Cambridge",
+      "category": "international-universities"
+    },
+    {
+      "name": "Imperial College London",
+      "category": "international-universities"
+    },
+    {
+      "name": "London School of Economics and Political Science",
+      "category": "international-universities"
+    },
+    {
+      "name": "University College London",
+      "category": "international-universities"
+    },
+    {
+      "name": "King's College London",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Edinburgh",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Manchester",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Warwick",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Bristol",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Glasgow",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Birmingham",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Leeds",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Southampton",
+      "category": "international-universities"
+    },
+    {
+      "name": "Durham University",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of St Andrews",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Bath",
+      "category": "international-universities"
+    },
+    {
+      "name": "University of Nottingham",
+      "category": "international-universities"
+    },
+    {
+      "name": "Princeton University",
+      "category": "international-universities"
+    },
+    {
+      "name": "Northwestern University",
+      "category": "international-universities"
+    },
+    {
+      "name": "New York University",
+      "category": "international-universities"
+    }
+  ]
+}

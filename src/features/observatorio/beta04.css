@@ -1,0 +1,54 @@
+.beta04{background:#102239;color:#edf5fb;padding:18px 0 38px;line-height:1.5}
+.beta04-shell{width:min(1560px,calc(100% - 40px));margin:auto}
+.beta04-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:16px 0 24px}
+.beta04-heading h1{font-size:clamp(28px,3vw,42px);letter-spacing:-.035em;line-height:1.1;margin:4px 0}
+.beta04-heading p{margin:3px 0;color:#b8ccda}.beta04-kicker{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.beta04-nav,.beta04-trail{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.beta04-nav a,.beta04-trail button,.beta04-reset{padding:9px 12px;border:1px solid #526c82;border-radius:6px;background:#1c354a;color:#edf5fb;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
+.beta04-nav a[aria-current=page]{border-color:#90cee7;background:#25455a}
+.beta04-layout{display:grid;grid-template-columns:minmax(190px,235px) minmax(0,1fr);gap:16px;align-items:start}
+.beta04-content{min-width:0;display:grid;gap:14px}
+.beta04-filters,.beta04-panel,.beta04-kpis article{background:#172e43;border:1px solid #3a5267;border-radius:8px;padding:16px;min-width:0}
+.beta04-filters summary,.beta04-panel summary{cursor:pointer;font-weight:600}
+.beta04-filters label,.beta04-panel label{display:block;font-size:12px;color:#bed0dd;margin:12px 0 5px}
+.beta04-filters select,.beta04-panel input{width:100%;min-width:0;background:#203b50;color:#edf5fb;border:1px solid #617b90;border-radius:5px;padding:9px;font:inherit;font-size:13px}
+.beta04-filters select:disabled{opacity:.5}.beta04-reset{margin-top:12px}
+.beta04-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.beta04-kpis article{display:grid;gap:3px;padding:13px}
+.beta04-kpis span,.beta04-kpis small,.beta04-muted{font-size:12px;color:#b7cad8}
+.beta04-kpis strong{font-size:clamp(20px,2.3vw,31px);font-variant-numeric:tabular-nums;color:#e5f5ff;line-height:1.2;overflow-wrap:anywhere}
+.beta04-trail button{max-width:100%;overflow-wrap:anywhere;text-align:left}
+.beta04-visuals{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px;align-items:start}
+.beta04-panel h2{font-size:17px;line-height:1.35;margin:0 0 8px;font-weight:600;overflow-wrap:anywhere}
+.beta04-panel p{margin:8px 0;overflow-wrap:anywhere}.beta04-panel a{color:#a9def5;text-decoration:underline}
+.beta04-map{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0}
+.beta04-map button{flex:var(--weight) 1 110px;min-width:0;max-width:100%;overflow-wrap:anywhere;min-height:115px;background:color-mix(in srgb,var(--tile) 30%,#183448);border:1px solid var(--tile);border-radius:5px;color:#fff;text-align:left;padding:13px;display:grid;align-content:center;gap:3px;cursor:pointer}
+.beta04-map button strong{font-size:clamp(17px,2vw,25px);font-variant-numeric:tabular-nums}
+.beta04-map button small,.beta04-children small{color:#d2e3ee;font-size:12px}
+.beta04 button:disabled{cursor:default;opacity:.8}
+.beta04-children{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+.beta04-children button{display:grid;gap:4px;text-align:left;min-width:0;overflow-wrap:anywhere;cursor:pointer;padding:11px;color:#edf5fb;background:#234158;border:1px solid #506b80;border-radius:5px;font:inherit;font-size:13px}
+.beta04-children strong{font-size:20px}.beta04 button:not(:disabled):hover{border-color:#b0ddf0;filter:brightness(1.12)}
+.beta04-bars{display:grid;gap:13px;margin-top:18px}
+.beta04-bars button{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:5px;text-align:left;color:inherit;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.beta04-bars span{font-size:13px;overflow-wrap:anywhere;grid-column:1/-1}
+.beta04-bars button div{height:10px;background:#30495d;border-radius:3px;overflow:hidden;margin-top:6px}
+.beta04-bars i{display:block;height:100%;border-radius:3px}.beta04-bars strong{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.beta04-chart{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;align-items:end;gap:6px;height:220px;margin:22px 0}
+.beta04-chart div{height:100%;display:grid;grid-template-rows:24px 1fr 22px;align-items:end;justify-items:center;min-width:0}
+.beta04-chart i{align-self:end;width:65%;max-width:42px;border-radius:4px 4px 0 0}
+.beta04-chart span,.beta04-chart small{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.beta04-panel table{width:100%;border-collapse:collapse;margin-top:10px}.beta04-panel td,.beta04-panel th{padding:6px;border-bottom:1px solid #38546b;text-align:left;font-size:13px}
+.beta04-publications{list-style:none;padding:0}.beta04-publications li{display:grid;gap:3px;border-bottom:1px solid #38546b;padding:12px 0;overflow-wrap:anywhere}.beta04-publications li span{font-size:12px;color:#b7cad8}
+.beta04-method{font-size:13px}.beta04 :focus-visible{outline:2px solid #b9e5f5;outline-offset:3px}
+@media(max-width:1050px){.beta04-layout{grid-template-columns:minmax(0,1fr)}.beta04-filters details[open]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.beta04-filters details>summary{grid-column:1/-1}.beta04-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.beta04-shell{width:calc(100% - 24px)}.beta04-visuals{grid-template-columns:minmax(0,1fr)}.beta04-filters details[open]{display:block}.beta04-kpis article,.beta04-panel{padding:12px}.beta04-map button{min-height:82px;flex:1 1 42%}.beta04-chart{gap:3px;height:175px}.beta04-chart span{font-size:8px;writing-mode:vertical-rl;transform:rotate(180deg)}.beta04-chart small{font-size:8px}.beta04-chart div{grid-template-rows:40px 1fr 22px}.beta04-children{grid-template-columns:minmax(0,1fr)}}
+
+/* Constrain dashboard intrinsic widths without hiding document overflow. */
+.beta04,.beta04-shell,.beta04-layout,.beta04-content,.beta04-visuals,.beta04-map,.beta04-chart,.beta04-panel,.beta04-filters{box-sizing:border-box;min-width:0;max-width:100%}
+.beta04-layout>* ,.beta04-visuals>* ,.beta04-kpis>*{min-width:0;max-width:100%}
+.beta04-map button span,.beta04-map button strong,.beta04-map button small{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.beta04-filters details,.beta04-filters details>div,.beta04-filters select{min-width:0;max-width:100%}
+.beta04-chart span{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.beta04-chart div{min-width:0}
+.beta04-panel table{table-layout:fixed;overflow-wrap:anywhere}

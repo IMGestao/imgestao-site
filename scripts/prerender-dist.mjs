@@ -57,7 +57,7 @@ function injectSeo(html, meta) {
 }
 
 function writeRouteHtml(route, template, { html, meta }, is404 = false) {
-  const filename = is404 ? "404.html" : route === "/" ? "index.html" : route.slice(1) + ".html";
+  const filename = is404 ? "404.html" : route.endsWith("/") ? route.slice(1) + "index.html" : route.slice(1) + ".html";
   const outputPath = path.join(DIST_DIR, filename);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   const document = injectSeo(template, meta).replace('<div id="root"></div>', () => '<div id="root"' + (is404 ? '' : ' data-prerendered="true"') + '>' + html + '</div>');
@@ -67,6 +67,7 @@ async function main() {
   const template = fs.readFileSync(path.join(DIST_DIR, "index.html"), "utf8");
   const { routes, renderPage } = await import(pathToFileURL(path.join(ROOT, ".ssg", "entry-server.js")).href);
   for (const route of routes) writeRouteHtml(route, template, renderPage(route));
+  writeRouteHtml("/observatorio/", template, renderPage("/observatorio/"));
   writeRouteHtml("/404", template, renderPage("/404"), true);
 }
 main();

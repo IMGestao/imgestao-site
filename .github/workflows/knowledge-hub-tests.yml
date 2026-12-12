@@ -1,0 +1,46 @@
+name: IM Knowledge Hub - Tests
+
+on:
+  pull_request:
+    paths:
+      - 'hub/**'
+      - 'docs/data-model/**'
+      - '.github/workflows/**'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression-tests:
+    name: Testes de regressao
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Obter codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Testar conectores
+        run: |
+          python -B -m unittest discover -s hub/connectors -v
+
+      - name: Testar ETL
+        env:
+          PYTHONPATH: hub/connectors
+        run: |
+          python -B -m unittest discover -s hub/etl -v
+
+      - name: Testar classificacao
+        run: |
+          python -B -m unittest discover -s hub/classification -v
+
+      - name: Testar cadastro institucional
+        run: |
+          python -B -m unittest discover -s hub/catalog -v
