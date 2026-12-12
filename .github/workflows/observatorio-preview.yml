@@ -8,7 +8,7 @@ on:
       - '.github/workflows/observatorio-preview.yml'
 permissions:
   contents: read
-  issues: read
+  checks: read
   pull-requests: read
 jobs:
   navegador:
@@ -23,17 +23,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR: ${{ github.event.pull_request.number }}
         run: |
-          for attempt in {1..40}; do
-            preview=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" | jq -r --arg sha "${HEAD_SHA:0:7}" '.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body | select(contains($sha) and contains("Deploy successful"))' | grep -Eo 'https://[0-9a-f]{8}\.imgestao-site\.pages\.dev' | head -1 || true)
-            if [[ -n "$preview" ]]; then
-              echo "PREVIEW=$preview" >> "$GITHUB_ENV"
-              echo "$preview/observatorio/"
-              exit 0
+          # Consultar o check oficial do Cloudflare para o SHA exato, mesmo
+          # quando o deploy aconteceu antes de a pull request ser aberta.
+          for attempt in {1..60}; do
+            if checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?check_name=Cloudflare%20Pages&filter=latest&per_page=100"); then
+              preview=$(printf '%s\n' "$checks" | jq -r --arg sha "$HEAD_SHA" '.check_runs[] | select(.name == "Cloudflare Pages" and .app.slug == "cloudflare-workers-and-pages" and .head_sha == $sha and .status == "completed" and .conclusion == "success") | .output.summary // empty' | grep -Eo "https://[0-9a-f]{8}\.imgestao-site\.pages\.dev['\"<)]" | sed 's/.$//' | head -n 1 || true)
+              if [[ -n "$preview" ]]; then
+                echo "PREVIEW=$preview" >> "$GITHUB_ENV"
+                echo "Cloudflare Preview validado para $HEAD_SHA: $preview/observatorio/"
+                exit 0
+              fi
+              printf '%s\n' "$checks" | jq -c '[.check_runs[] | select(.name == "Cloudflare Pages" and .app.slug == "cloudflare-workers-and-pages") | {head_sha,status,conclusion}]'
+            else
+              echo "Consulta dos checks indisponível; nova tentativa $attempt/60."
             fi
             sleep 5
           done
+          echo "::error::Não foi localizado um Preview imutável aprovado pelo Cloudflare para o commit $HEAD_SHA."
           exit 1
       - name: Verificar versão publicada e preparar rotas
         run: |
