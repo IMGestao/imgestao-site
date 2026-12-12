@@ -79,3 +79,19 @@
 .beta04-period-presets button{min-height:38px;padding:5px 3px}
 @media(min-width:701px) and (max-width:1050px){.beta04-filters details>.beta04-period{grid-column:1/-1}.beta04-period-fields{max-width:360px}.beta04-period-presets>div{grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px}.beta04-month-panel{max-width:340px}}
 @media(min-width:1051px){.beta04-period-trigger svg{display:none}}
+
+/* Unified institutional exploration and ranking. */
+.beta04-institution-fields{min-width:0;max-width:100%}
+.beta04-institution-ranking{scroll-margin-top:100px}
+.beta04-rank-summary{display:flex;flex-wrap:wrap;gap:6px 20px;margin:12px 0;color:#bed0dd;font-size:12px}
+.beta04-rank-summary strong{color:#edf5fb;font-variant-numeric:tabular-nums}
+.beta04-rank-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.beta04-rank-list li{min-width:0}
+.beta04-rank-list button{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:5px 8px;align-items:center;width:100%;min-height:52px;padding:8px;border:1px solid #3a5267;border-radius:5px;background:#203b50;color:#edf5fb;text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.beta04-rank-name{overflow-wrap:anywhere}
+.beta04-rank-position{color:#adc6da;font-variant-numeric:tabular-nums;text-align:center}
+.beta04-rank-list strong{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.beta04-rank-track{grid-column:2/-1;display:block;height:6px;border-radius:4px;background:#30495d;overflow:hidden}
+.beta04-rank-track i{display:block;height:100%;border-radius:4px;background:#438ecb}
+.beta04-back-rank{margin:0 0 0 5px}
+@media(max-width:700px){.beta04-rank-list button{font-size:12px;grid-template-columns:22px minmax(0,1fr) auto}.beta04-back-rank{display:block;margin:7px 0 0}}

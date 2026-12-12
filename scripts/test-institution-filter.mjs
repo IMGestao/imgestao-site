@@ -7,6 +7,7 @@ const read=path=>JSON.parse(readFileSync(path,'utf8'));
 const base='public/observatorio/beta04/';
 const edition=read('src/features/observatorio/openalex-annual.json');
 const globalData=read(base+'hierarchy.json');
+const catalog=read('src/features/observatorio/institution-categories.json');
 const index=read('src/features/observatorio/institution-filter-index.json');
 assert.equal(index.status,'ready');
 assert.equal(index.sourceRevision,globalData.sourceRevision);
@@ -79,6 +80,47 @@ try{
     await panel.getByRole('button',{name:'Cancelar',exact:true}).click();
     await page.locator('[data-period-preset="0"]').click();
     console.log('MONTH_PICKER_APPROVED',width);
+    const ranking=page.locator('#ranking-institucional');
+    const category=page.locator('#beta-institution-category');
+    const rankTotal=ranking.locator('#beta-rank-links');
+    await rankTotal.waitFor();
+    assert.equal(await rankTotal.innerText(),fmt(725045));
+    assert.equal(await ranking.locator('[data-rank-institution]').count(),10);
+    await ranking.getByRole('button',{name:'Visualizar todas as instituições (48)',exact:true}).click();
+    assert.equal(await ranking.locator('[data-rank-institution]').count(),48);
+    for(const [group,expected] of [['brazilian-universities',6],['international-universities',37],['national-research',5]]){
+      await category.selectOption(group);
+      assert.equal(await select.locator('option').count(),expected+1);
+      assert.equal(await ranking.locator('#beta-rank-count').innerText(),String(expected));
+      const allowed=catalog.institutions.filter(i=>i.category===group);
+      assert.equal(await rankTotal.innerText(),fmt(edition.institutions.filter(i=>allowed.some(x=>x.name===i.name)).reduce((a,b)=>a+b.works,0)));
+      assert.equal(await page.locator('#obs-period-total').innerText(),fmt(globalData.works));
+    }
+    await category.selectOption('international-press');
+    assert.ok(await page.locator('#beta-ranking-empty').isVisible());
+    assert.equal(await select.isDisabled(),true);
+    await category.selectOption('');
+    await page.locator('[data-period-preset="3"]').click();
+    const expectedRank=all.map(d=>({id:d.institutionId,works:range(d.monthly,globalData.months.length-3,globalData.months.length-1)})).sort((a,b)=>b.works-a.works);
+    assert.equal(await rankTotal.innerText(),fmt(expectedRank.reduce((a,b)=>a+b.works,0)));
+    const top=ranking.locator('[data-rank-institution]').first();
+    assert.equal(await top.locator('[data-rank-count]').innerText(),fmt(expectedRank[0].works));
+    await page.locator('[data-area="exact"]').click();
+    const thematic=all.map(d=>({id:d.institutionId,works:range(d.nodes.find(n=>n.id==='exact')?.monthly||[],globalData.months.length-3,globalData.months.length-1)})).sort((a,b)=>b.works-a.works);
+    await page.waitForFunction(v=>document.querySelector('#beta-rank-links')?.textContent===v,fmt(thematic.reduce((a,b)=>a+b.works,0)));
+    const first=ranking.locator('[data-rank-institution]').first();
+    assert.equal(await first.locator('[data-rank-count]').innerText(),fmt(thematic[0].works));
+    const selectedId=await first.getAttribute('data-rank-institution');
+    await first.click();
+    await page.waitForFunction(v=>document.querySelector('#obs-period-total')?.textContent===v,fmt(thematic.find(x=>x.id===selectedId).works));
+    assert.equal(await select.inputValue(),selectedId);
+    assert.equal(await page.locator('#beta-level-1').inputValue(),'exact');
+    await page.getByRole('button',{name:'Voltar ao ranking institucional',exact:true}).click();
+    await page.waitForFunction(v=>document.querySelector('#beta-rank-links')?.textContent===v,fmt(thematic.reduce((a,b)=>a+b.works,0)));
+    await page.getByRole('button',{name:'Limpar filtros'}).click();
+    await page.waitForFunction(v=>document.querySelector('#obs-period-total')?.textContent===v,fmt(globalData.works));
+    console.log('UNIFIED_EXPLORATION_APPROVED',width);
+
 
     for(const inst of candidates){
       const scoped=all.find(i=>i.institutionId===inst.id);
