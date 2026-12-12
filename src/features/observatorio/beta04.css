@@ -52,3 +52,46 @@
 .beta04-chart span{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .beta04-chart div{min-width:0}
 .beta04-panel table{table-layout:fixed;overflow-wrap:anywhere}
+
+/* Compact year/month selector. Inline panel avoids mobile viewport clipping. */
+.beta04-period{min-width:0;margin:14px 0 8px;padding:10px 0 0;border:0;border-top:1px solid #3a5267}
+.beta04-period legend{font-size:13px;font-weight:600;color:#edf5fb;padding:0 6px 0 0}
+.beta04-period-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.beta04-period-label{display:block;font-size:12px;color:#bed0dd;margin:0 0 5px}
+.beta04-period button{background:#203b50;color:#edf5fb;border:1px solid #526c82;border-radius:5px;font:inherit;font-size:12px;min-width:0;cursor:pointer;box-sizing:border-box}
+.beta04-period-trigger{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;width:100%;padding:6px 3px;font-variant-numeric:tabular-nums}
+.beta04-period-trigger svg{flex:none;color:#adc6da;width:14px}
+.beta04-period-trigger span{white-space:nowrap}
+.beta04-month-panel{margin:8px 0;padding:8px;background:#142b40;border:1px solid #526c82;border-radius:7px}
+.beta04-month-heading{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;text-align:center;gap:4px;margin-bottom:7px}
+.beta04-month-heading button{height:40px;font-size:24px;line-height:1}
+.beta04-month-heading strong{font-variant-numeric:tabular-nums}
+.beta04-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.beta04-month-grid button{min-height:44px;padding:4px 1px}
+.beta04-period button[aria-pressed=true],.beta04-period button[aria-expanded=true],.beta04-period .beta04-month-confirm{background:#245775;border-color:#90cee7;color:#fff}
+.beta04-period button:disabled{color:#8295a6;background:#172e43;border-color:#30495d;opacity:.75}
+.beta04-month-hint{font-size:11px;color:#b7cad8;margin:7px 0}
+.beta04-month-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.beta04-month-actions button{min-height:40px;padding:4px 2px}
+.beta04-period-presets{margin-top:10px}
+.beta04-period-presets>span{display:block;color:#bed0dd;font-size:11px;margin-bottom:5px}
+.beta04-period-presets>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.beta04-period-presets button{min-height:38px;padding:5px 3px}
+@media(min-width:701px) and (max-width:1050px){.beta04-filters details>.beta04-period{grid-column:1/-1}.beta04-period-fields{max-width:360px}.beta04-period-presets>div{grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px}.beta04-month-panel{max-width:340px}}
+@media(min-width:1051px){.beta04-period-trigger svg{display:none}}
+
+/* Unified institutional exploration and ranking. */
+.beta04-institution-fields{min-width:0;max-width:100%}
+.beta04-institution-ranking{scroll-margin-top:100px}
+.beta04-rank-summary{display:flex;flex-wrap:wrap;gap:6px 20px;margin:12px 0;color:#bed0dd;font-size:12px}
+.beta04-rank-summary strong{color:#edf5fb;font-variant-numeric:tabular-nums}
+.beta04-rank-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.beta04-rank-list li{min-width:0}
+.beta04-rank-list button{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:5px 8px;align-items:center;width:100%;min-height:52px;padding:8px;border:1px solid #3a5267;border-radius:5px;background:#203b50;color:#edf5fb;text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.beta04-rank-name{overflow-wrap:anywhere}
+.beta04-rank-position{color:#adc6da;font-variant-numeric:tabular-nums;text-align:center}
+.beta04-rank-list strong{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.beta04-rank-track{grid-column:2/-1;display:block;height:6px;border-radius:4px;background:#30495d;overflow:hidden}
+.beta04-rank-track i{display:block;height:100%;border-radius:4px;background:#438ecb}
+.beta04-back-rank{margin:0 0 0 5px}
+@media(max-width:700px){.beta04-rank-list button{font-size:12px;grid-template-columns:22px minmax(0,1fr) auto}.beta04-back-rank{display:block;margin:7px 0 0}}

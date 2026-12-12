@@ -4,6 +4,9 @@ on:
     paths:
       - 'src/**'
       - 'scripts/prerender-dist.mjs'
+      - 'scripts/generate-institution-ranking.mjs'
+      - 'scripts/test-institution-filter.mjs'
+      - 'package.json'
       - 'public/observatorio/**'
       - '.github/workflows/observatorio-preview.yml'
 permissions:
@@ -12,7 +15,7 @@ permissions:
   pull-requests: read
 jobs:
   navegador:
-    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao' || github.head_ref == 'feature/observatorio-seletor-periodo' || github.head_ref == 'feature/observatorio-analise-unificada') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -61,15 +64,20 @@ jobs:
           const data=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/hierarchy.json','utf8'));
           const browser=await chromium.launch({channel:'chrome'});
           const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
+          const pickMonth=async(page,side,value)=>{
+            await page.locator('#obs-period-'+side).click();
+            const panel=page.locator('#obs-period-month-panel');
+            const year=value.slice(0,4);
+            for(let attempt=0;attempt<20;attempt++){
+              const shown=await panel.locator('[data-picker-year]').getAttribute('data-picker-year');
+              if(shown===year)break;
+              await panel.getByRole('button',{name:shown>year?'Ano anterior':'Próximo ano',exact:true}).click();
+            }
+            await panel.locator('[data-period-month="'+value+'"]').click();
+            await panel.getByRole('button',{name:'Confirmar',exact:true}).click();
+            assert.equal(await page.locator('#obs-period-'+side).getAttribute('data-value'),value);
+          };
           const edition=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/openalex-annual.json','utf8'));
-          const catalog=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/institution-categories.json','utf8'));
-          const date=s=>s.split('-').reverse().join('/');
-          const previous=s=>(Number(s.slice(0,4))-1)+s.slice(4);
-          const works=name=>edition.institutions.find(x=>x.name===name)?.works;
-          const group=id=>catalog.institutions.filter(x=>x.category===id);
-          const available=rows=>rows.filter(x=>works(x.name)!=null);
-          const total=rows=>available(rows).reduce((sum,x)=>sum+works(x.name),0);
-          const metric=async(page,value)=>assert.equal(await page.locator('.obs-institution-metrics strong').first().innerText(),value);
           const coverage=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/academic-coverage.json','utf8'));
           assert.equal(data.works,edition.uniqueWorks);
           assert.equal(data.works,coverage.uniqueWorks);
@@ -136,9 +144,9 @@ jobs:
               await page.waitForFunction(()=>!document.querySelector('#beta-level-1').disabled);
               assert.equal(await page.locator('#obs-period-total').innerText(),fmt(data.works));
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
-              await page.locator('#obs-period-end').selectOption('0');
+              await pickMonth(page,'end',data.months[0]);
               await page.waitForFunction(v=>document.querySelector('#obs-period-total').textContent===v,fmt(data.monthly[0]));
-              await page.locator('#obs-period-end').selectOption('11');
+              await pickMonth(page,'end',data.months.at(-1));
               for(const id of ['exact','human','bio']){
                 await page.locator('[data-area='+id+']').click();
                 const area=data.nodes.find(n=>n.id===id);
@@ -158,35 +166,11 @@ jobs:
               await page.screenshot({path:'evidencias/beta04-'+width+'.png',fullPage:true});
               const overflow=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left< -1)}).slice(0,20).map(e=>({tag:e.tagName,className:String(e.className),right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)}))}));
               assert.ok(overflow.document<=overflow.viewport,JSON.stringify(overflow));
-              await page.getByRole('link',{name:'Publicações por instituição',exact:true}).click();
-              await page.locator('#obs-institution').waitFor();
-              assert.equal(await page.locator('#obs-institution option').count(),49);
-              const category=page.getByRole('combobox',{name:'Categoria',exact:true});
-              assert.equal(await category.locator('option').count(),7);
-              await metric(page,fmt(edition.uniqueWorks));
-              assert.equal(await page.locator('.obs-institution-metrics strong').nth(1).innerText(),available(catalog.institutions).length+' de '+catalog.institutions.length);
-              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),48);
-              await category.selectOption('brazilian-universities');
-              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),6);
-              await page.getByLabel('Instituição',{exact:true}).selectOption('Universidade de São Paulo');
-              await metric(page,fmt(works('Universidade de São Paulo')));
-              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),1);
-              await category.selectOption('international-universities');
-              assert.equal(await page.getByLabel('Instituição',{exact:true}).inputValue(),'');
-              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),37);
-              assert.match(await page.locator('.obs-institution-table tbody').innerText(),/Harvard University/);
-              await metric(page,available(group('international-universities')).length?fmt(total(group('international-universities'))):'Sem dados');
-              assert.equal(await page.locator('.obs-institution-metrics strong').nth(1).innerText(),available(group('international-universities')).length+' de '+group('international-universities').length);
-              for (const value of ['multilateral-think-tanks','international-press','national-press']) {
-                await category.selectOption(value);
-                assert.ok(await page.locator('.obs-institution-empty').isVisible());
-              }
-              await category.selectOption('national-research');
-              assert.equal(await page.locator('.obs-institution-table tbody tr').count(),5);
-              await category.selectOption('');
-              assert.equal((await page.getByRole('combobox',{name:'Período disponível'}).innerText()).trim(),date(edition.start)+' a '+date(edition.end));
-              assert.equal(await page.locator('.obs-institution-period').innerText(),'Comparação com '+date(previous(edition.start))+' a '+date(previous(edition.end)));
-              assert.equal(await page.locator('.obs-institution-table tbody tr').filter({hasText:'Indisponível'}).count(),48);
+              assert.equal(await page.getByRole('link',{name:'Publicações por instituição',exact:true}).count(),0);
+              await page.goto(process.env.PREVIEW+'/observatorio/?dados=instituicoes');
+              await page.waitForURL(url=>url.pathname==='/observatorio/'&&!url.searchParams.has('dados'));
+              await page.locator('#beta-institution').waitFor();
+              assert.equal(await page.locator('#beta-institution option').count(),49);
               assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               const dist=process.env.GITHUB_WORKSPACE+'/dist';
               const routes=readdirSync(dist,{recursive:true}).filter(p=>p.endsWith('.html')&&!p.startsWith('404')&&!p.startsWith('observatorio/')).map(p=>p==='index.html'?'/':'/'+p.replace(/index\.html$/,'').replace(/\.html$/,''));
