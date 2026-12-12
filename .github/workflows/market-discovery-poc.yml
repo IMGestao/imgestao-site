@@ -1,0 +1,36 @@
+name: Market Source Discovery - PoC 01
+
+on:
+  pull_request:
+    branches:
+      - feature/observatorio-im-beta-01
+    paths:
+      - hub/market/discovery_poc.py
+      - .github/workflows/market-discovery-poc.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discovery:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feature/market-source-discovery-poc01'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test parser and catalog
+        run: python -B hub/market/discovery_poc.py --self-test
+      - name: Probe GDELT aggregate counts
+        run: python -B hub/market/discovery_poc.py --output market-results/discovery.json
+      - name: Preserve diagnostic output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-discovery-2026-11
+          path: market-results/discovery.json
+          if-no-files-found: warn
+          retention-days: 7
