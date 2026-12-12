@@ -12,7 +12,7 @@ permissions:
   pull-requests: read
 jobs:
   navegador:
-    if: ((github.head_ref == 'feature/observatorio-im-beta-04' && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -197,6 +197,14 @@ jobs:
             }
           }finally{await browser.close()}
           JS
+      - name: Validate institutional filter when published
+        run: |
+          if test -f src/features/observatorio/institution-filter-index.json && node -e "process.exit(require('./src/features/observatorio/institution-filter-index.json').status==='ready'?0:1)"; then
+            PLAYWRIGHT_ROOT="$RUNNER_TEMP/qa" node scripts/test-institution-filter.mjs
+          else
+            echo "Institutional aggregates not yet available"
+            if [[ "$GITHUB_HEAD_REF" == "feature/observatorio-filtro-instituicao" ]]; then exit 1; fi
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
