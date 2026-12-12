@@ -12,7 +12,7 @@ permissions:
   pull-requests: read
 jobs:
   navegador:
-    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao' || github.head_ref == 'feature/observatorio-seletor-periodo') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -61,6 +61,19 @@ jobs:
           const data=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/hierarchy.json','utf8'));
           const browser=await chromium.launch({channel:'chrome'});
           const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
+          const pickMonth=async(page,side,value)=>{
+            await page.locator('#obs-period-'+side).click();
+            const panel=page.locator('#obs-period-month-panel');
+            const year=value.slice(0,4);
+            for(let attempt=0;attempt<20;attempt++){
+              const shown=await panel.locator('[data-picker-year]').getAttribute('data-picker-year');
+              if(shown===year)break;
+              await panel.getByRole('button',{name:shown>year?'Ano anterior':'Próximo ano',exact:true}).click();
+            }
+            await panel.locator('[data-period-month="'+value+'"]').click();
+            await panel.getByRole('button',{name:'Confirmar',exact:true}).click();
+            assert.equal(await page.locator('#obs-period-'+side).getAttribute('data-value'),value);
+          };
           const edition=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/openalex-annual.json','utf8'));
           const catalog=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/institution-categories.json','utf8'));
           const date=s=>s.split('-').reverse().join('/');
@@ -136,9 +149,9 @@ jobs:
               await page.waitForFunction(()=>!document.querySelector('#beta-level-1').disabled);
               assert.equal(await page.locator('#obs-period-total').innerText(),fmt(data.works));
               assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
-              await page.locator('#obs-period-end').selectOption('0');
+              await pickMonth(page,'end',data.months[0]);
               await page.waitForFunction(v=>document.querySelector('#obs-period-total').textContent===v,fmt(data.monthly[0]));
-              await page.locator('#obs-period-end').selectOption('11');
+              await pickMonth(page,'end',data.months.at(-1));
               for(const id of ['exact','human','bio']){
                 await page.locator('[data-area='+id+']').click();
                 const area=data.nodes.find(n=>n.id===id);
