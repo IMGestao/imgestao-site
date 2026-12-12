@@ -8,6 +8,8 @@ import summary from "./beta04-summary.json";
 import annual from "./openalex-annual.json";
 import institutionIndex from "./institution-filter-index.json";
 import "./beta04.css";
+import PeriodFilter from "./PeriodFilter";
+import {formatMonth} from "./periodFormat";
 
 const fmt=n=>new Intl.NumberFormat("pt-BR").format(n);
 const percent=(n,d)=>d?(n/d*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—";
@@ -54,6 +56,7 @@ function DashboardScope({institution,setInstitution,start,setStart,end,setEnd}){
   const [error,setError]=useState("");
   const [retry,setRetry]=useState(0);
   const [path,setPath]=useState([]);
+  const [periodReset,setPeriodReset]=useState(0);
   const [search,setSearch]=useState("");
   const [limit,setLimit]=useState(24);
   useEffect(()=>{
@@ -76,7 +79,7 @@ function DashboardScope({institution,setInstitution,start,setStart,end,setEnd}){
   const area=path[0];
   const isTopic=selected?.level===4;
   const choose=(id,level)=>{setPath(p=>[...p.slice(0,level-1),id]);setSearch("");setLimit(24)};
-  const reset=()=>{setInstitution("");setPath([]);setSearch("");setLimit(24);setStart(0);setEnd(summary.months.length-1)};
+  const reset=()=>{setPeriodReset(n=>n+1);setInstitution("");setPath([]);setSearch("");setLimit(24);setStart(0);setEnd(summary.months.length-1)};
   const scoped=institution?data:summary;
   const metrics=scoped||summary;
   const institutionName=auditedInstitutions.find(x=>x.id===institution)?.name;
@@ -90,7 +93,7 @@ function DashboardScope({institution,setInstitution,start,setStart,end,setEnd}){
   const filtered=children.filter(n=>normalize(n.label).includes(normalize(search)));
   const visible=filtered.slice(0,limit);
   const topicCount=selected?.topics??metrics.topics;
-  const rangeLabel=summary.months[start]+" a "+summary.months[end];
+  const rangeLabel=formatMonth(summary.months[start])+" a "+formatMonth(summary.months[end]);
   const topChildren=path.length?children.slice(0,8):counts;
   const chartMax=Math.max(1,...topChildren.map(n=>n.count??n.works));
   function selectLevel(level){
@@ -105,8 +108,7 @@ function DashboardScope({institution,setInstitution,start,setStart,end,setEnd}){
         <aside className="beta04-filters"><details open><summary>Filtros de exploração</summary><p className="beta04-muted">Conhecimento Acadêmico · OpenAlex</p>
           <label htmlFor="beta-institution">Instituição</label><select id="beta-institution" value={institution} disabled={!institutionReady} onChange={e=>setInstitution(e.target.value)}><option value="">Todas as instituições</option>{auditedInstitutions.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
           {!institutionReady&&<p className="beta04-muted">Filtro institucional em validação técnica.</p>}
-          <label htmlFor="obs-period-start">Início</label><select id="obs-period-start" value={start} onChange={e=>{const n=Number(e.target.value);setStart(n);if(n>end)setEnd(n)}}>{summary.months.map((m,i)=><option key={m} value={i}>{m}</option>)}</select>
-          <label htmlFor="obs-period-end">Fim</label><select id="obs-period-end" value={end} onChange={e=>{const n=Number(e.target.value);setEnd(n);if(n<start)setStart(n)}}>{summary.months.map((m,i)=><option key={m} value={i}>{m}</option>)}</select>
+          <PeriodFilter key={periodReset} months={summary.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
           {["Área do conhecimento","Disciplina","Subárea","Assunto"].map((label,i)=><div key={label}><label htmlFor={"beta-level-"+(i+1)}>{label}</label>{selectLevel(i+1)}</div>)}
           <button type="button" className="beta04-reset" onClick={reset}>Limpar filtros</button><p className="beta04-muted">Informações de mercado e os 19 temas estratégicos validados ainda indisponíveis.</p>
         </details></aside>
