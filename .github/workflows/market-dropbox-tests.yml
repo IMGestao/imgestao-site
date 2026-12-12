@@ -1,0 +1,19 @@
+name: Market Dropbox - isolation tests
+on:
+  pull_request:
+    branches: [feature/observatorio-im-beta-01]
+    paths:
+      - hub/market/dropbox_market_validate.py
+      - .github/workflows/market-dropbox-tests.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B hub/market/dropbox_market_validate.py --self-test
