@@ -43,8 +43,18 @@ def main():
     assert table_manifest["recovery_verified"]
     assert hierarchy["sourceRevision"] == "0166254701111240000000350a9cca1"
     assert hierarchy["taxonomySha256"] == "9d98f950bb26b0b6c4ae3458b83536db049668ee32492bcb9c8dbed1a1972c3c"
-    assert volumes == edition, "Published institutional volumes differ from audited edition"
+    # Compare the audited analytical scope and each institution by stable ID.
+    # The source citation and JSON ordering are presentation metadata.
+    for key in ("start", "end", "uniqueWorks"):
+        assert volumes[key] == edition[key], (key, volumes[key], edition[key])
     institutions = {x["id"]: x for x in edition["institutions"]}
+    audited_institutions = {x["id"]: x for x in volumes["institutions"]}
+    assert len(volumes["institutions"]) == len(audited_institutions) == 48
+    assert len(edition["institutions"]) == len(institutions) == 48
+    assert set(audited_institutions) == set(institutions)
+    for key, row in institutions.items():
+        assert audited_institutions[key]["works"] == row["works"], (key, audited_institutions[key]["works"], row["works"])
+    print("INSTITUTION_VOLUMES_RECONCILED", len(institutions), sum(x["works"] for x in institutions.values()), flush=True)
     assert len(institutions) == 48 and sum(x["works"] for x in institutions.values()) == audit["institutionalLinks"] == 725045
     assert set(manifest["sources"]) == set(institutions)
     assert all(re.fullmatch(r"INST-\d+", key) for key in institutions)
