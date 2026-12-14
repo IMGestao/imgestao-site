@@ -44,3 +44,7 @@ jobs:
       - name: Testar cadastro institucional
         run: |
           python -B -m unittest discover -s hub/catalog -v
+
+      - name: Testar adaptadores de armazenamento simulados
+        run: |
+          python -B -m unittest discover -s hub/storage -v
