@@ -11,7 +11,15 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 EXPECTED = "ti@imgestao.com.br"
-PREFIX = "/IM Estrategia e Gestao/Dados"
+PREFIX = "/IM Estratégia e Gestão/Dados"
+FOLDERS = ("/IM Estratégia e Gestão", PREFIX, *(
+    PREFIX + suffix for suffix in ("/Bronze", "/Bronze/Mercado", "/Silver",
+    "/Silver/Mercado", "/Gold", "/Gold/Mercado", "/Backup", "/Logs")))
+
+class DropboxError(RuntimeError):
+    def __init__(self, status, tag=None, path_tag=None):
+        super().__init__(f"Dropbox HTTP {status}")
+        self.status, self.tag, self.path_tag = status, tag, path_tag
 NAMES = ("DROPBOX_MARKET_APP_KEY", "DROPBOX_MARKET_APP_SECRET",
          "DROPBOX_MARKET_REFRESH_TOKEN")
 
@@ -21,7 +29,17 @@ def request(url, data, headers):
             return response.read()
     except HTTPError as exc:
         # Do not emit request bodies, tokens or provider response details.
-        raise RuntimeError(f"Dropbox HTTP {exc.code}") from None
+        tag = path_tag = None
+        try:
+            error = json.loads(exc.read()).get("error", {})
+            if isinstance(error, dict):
+                tag = error.get(".tag")
+                detail = error.get("path", {})
+                if isinstance(detail, dict):
+                    path_tag = detail.get(".tag")
+        except (ValueError, TypeError, OSError, AttributeError):
+            pass
+        raise DropboxError(exc.code, tag, path_tag) from None
 
 def token():
     values = {key: os.environ.get(key) for key in NAMES}
@@ -51,7 +69,20 @@ class Client:
                        {**self.headers, "Dropbox-API-Arg": json.dumps(args),
                         "Content-Type": "application/octet-stream"})
 
-def validate(client, write_probe=False):
+def ensure_folders(client):
+    for path in FOLDERS:
+        try:
+            metadata = client.rpc("files/get_metadata", {"path": path})
+        except DropboxError as exc:
+            if (exc.status, exc.tag, exc.path_tag) != (409, "path", "not_found"):
+                raise
+            client.rpc("files/create_folder_v2", {"path": path, "autorename": False})
+            metadata = client.rpc("files/get_metadata", {"path": path})
+        if metadata.get(".tag") != "folder" or metadata.get("path_lower") != path.lower():
+            raise RuntimeError("Folder verification failed")
+    return len(FOLDERS)
+
+def validate(client, write_probe=False, provision=False):
     identity = client.rpc("users/get_current_account")
     if str(identity.get("email", "")).strip().casefold() != EXPECTED.casefold():
         raise RuntimeError("Account mismatch: refusing all writes")
@@ -63,6 +94,8 @@ def validate(client, write_probe=False):
               "allocated_bytes": allocated, "free_bytes": (
                   max(0, allocated-used) if isinstance(allocated,int) and isinstance(used,int) else None),
               "write_probe": "not_requested"}
+    if provision and not write_probe:
+        raise RuntimeError("Provisioning requires a successful write probe")
     if write_probe:
         # Root is app-relative. Only a unique, newly created probe is removed.
         path = "/.im-market-probe-" + secrets.token_hex(16) + ".json"
@@ -75,6 +108,8 @@ def validate(client, write_probe=False):
             result["write_probe"] = "verified"
         finally:
             client.rpc("files/delete_v2", {"path": uploaded["id"]})
+    if provision:
+        result["folders_verified"] = ensure_folders(client)
     return result
 
 class Tests(unittest.TestCase):
@@ -83,6 +118,29 @@ class Tests(unittest.TestCase):
         client.rpc.return_value = {"email": "imgestao@outlook.com"}
         with self.assertRaises(RuntimeError):
             validate(client, True)
+        client.rpc.assert_called_once_with("users/get_current_account")
+        client.content.assert_not_called()
+
+    def test_folder_idempotence(self):
+        client = Mock()
+        client.rpc.side_effect = [{".tag": "folder", "path_lower": path.lower()} for path in FOLDERS]
+        self.assertEqual(ensure_folders(client), 10)
+        self.assertTrue(all(call.args[0] == "files/get_metadata" for call in client.rpc.call_args_list))
+
+    def test_folder_creation(self):
+        client = Mock()
+        responses = []
+        for path in FOLDERS:
+            responses.extend([DropboxError(409, "path", "not_found"), {},
+                              {".tag": "folder", "path_lower": path.lower()}])
+        client.rpc.side_effect = responses
+        self.assertEqual(ensure_folders(client), 10)
+
+    def test_wrong_account_no_provision(self):
+        client = Mock()
+        client.rpc.return_value = {"email": "imgestao@outlook.com"}
+        with self.assertRaises(RuntimeError):
+            validate(client, True, True)
         client.rpc.assert_called_once_with("users/get_current_account")
         client.content.assert_not_called()
 
@@ -106,12 +164,22 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--write-probe", action="store_true")
+    parser.add_argument("--provision", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         unittest.main(argv=["market-storage"], verbosity=2)
     else:
         try:
-            print(json.dumps(validate(Client(token()), args.write_probe), indent=2))
+            report = validate(Client(token()), args.write_probe, args.provision)
+            # Public repository: report outcomes, not precise private quota usage.
+            free = report.pop("free_bytes")
+            capacity = report.pop("allocated_bytes")
+            report.pop("used_bytes")
+            report["quota_read"] = free is not None
+            report["capacity_gb"] = round(capacity / 1e9, 2) if isinstance(capacity, int) else None
+            report["free_space_band_gb"] = ("below_0.1" if free < 1e8 else
+                "0.1_to_1" if free < 1e9 else "at_least_1") if free is not None else None
+            print(json.dumps(report, indent=2))
         except (RuntimeError, OSError, ValueError, KeyError, TypeError) as exc:
             # Avoid logging exception bodies that could contain credentials.
             print(str(exc) if isinstance(exc, RuntimeError) else "Storage validation failed")
