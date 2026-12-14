@@ -1,0 +1,30 @@
+name: Market Dropbox - authenticated validation
+on:
+  push:
+    branches:
+      - feature/market-dropbox-isolation
+    paths:
+      - hub/market/dropbox_market_validate.py
+      - .github/workflows/market-dropbox-live.yml
+permissions:
+  contents: read
+concurrency:
+  group: market-dropbox-live
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.repository == 'IMGestao/imgestao-site' && github.ref == 'refs/heads/feature/market-dropbox-isolation' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run isolation and provisioning tests
+        run: python3 -B hub/market/dropbox_market_validate.py --self-test
+      - name: Verify account and storage, then provision folders
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: python3 -B hub/market/dropbox_market_validate.py --write-probe --provision
