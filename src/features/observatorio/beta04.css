@@ -82,7 +82,7 @@
 
 /* Unified institutional exploration and ranking. */
 .beta04-institution-fields{min-width:0;max-width:100%}
-.beta04-institution-ranking{scroll-margin-top:100px}
+.beta04-institution-ranking{scroll-margin-top:calc(var(--rd-header-offset,var(--rd-header-height)) + 16px)}
 .beta04-rank-summary{display:flex;flex-wrap:wrap;gap:6px 20px;margin:12px 0;color:#bed0dd;font-size:12px}
 .beta04-rank-summary strong{color:#edf5fb;font-variant-numeric:tabular-nums}
 .beta04-rank-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
