@@ -1,4 +1,5 @@
 import AcademicDashboard from "./AcademicDashboard";
+import MarketDashboard from "./MarketDashboard";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import SiteHeader from "../../shared/layout/SiteHeader";
@@ -69,6 +70,7 @@ export default function ObservatorioPage() {
   const [params] = useSearchParams();
   const hydrated = useSyncExternalStore(subscribe, clientReady, serverReady);
   if (hydrated && params.get("dados") === "instituicoes") return <Navigate replace to="/observatorio/" />;
+  if (hydrated && params.get("dados") === "mercado") return <MarketDashboard/>;
   if (hydrated && params.get("dados") === "piloto") return <Dashboard params={params} hydrated={hydrated}/>;
   return <AcademicDashboard/>;
 }
@@ -134,6 +136,7 @@ function Dashboard({params,hydrated}) {
             <p>Compare publicações acadêmicas e de mercado por tema estratégico.</p>
           </div>
           <nav className="obs-editions" aria-label="Base de dados">
+            <Link to="/observatorio/">Exploração acadêmica</Link><Link to="/observatorio/?dados=mercado">Informações de mercado</Link>
             <Link to={linkTo(false,-1)} aria-current={!pilot?"page":undefined}>Painel temático</Link>
             <Link to={linkTo(true,-1)} aria-current={pilot?"page":undefined}>Dados do piloto</Link>
           </nav>

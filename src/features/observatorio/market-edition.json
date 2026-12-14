@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "status": "pending",
+  "plannedMonths": [
+    "2026-11"
+  ],
+  "themes": [
+    {
+      "id": "inteligencia_artificial",
+      "name": "Inteligência Artificial"
+    },
+    {
+      "id": "ciberseguranca",
+      "name": "Cibersegurança"
+    },
+    {
+      "id": "automacao_robotica",
+      "name": "Automação e robótica"
+    }
+  ],
+  "sources": [
+    {
+      "id": "reuters.com",
+      "name": "Reuters",
+      "country": "GB",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "restofworld.org",
+      "name": "Rest of World",
+      "country": "US",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "technologyreview.com",
+      "name": "MIT Technology Review",
+      "country": "US",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "arstechnica.com",
+      "name": "Ars Technica",
+      "country": "US",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "techcrunch.com",
+      "name": "TechCrunch",
+      "country": "US",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "tecnoblog.net",
+      "name": "Tecnoblog",
+      "country": "BR",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "agenciabrasil.ebc.com.br",
+      "name": "Agência Brasil",
+      "country": "BR",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "canaltech.com.br",
+      "name": "Canaltech",
+      "country": "BR",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "sifted.eu",
+      "name": "Sifted",
+      "country": "GB",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "theregister.com",
+      "name": "The Register",
+      "country": "GB",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "asia.nikkei.com",
+      "name": "Nikkei Asia",
+      "country": "JP",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "techinasia.com",
+      "name": "Tech in Asia",
+      "country": "SG",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "techcabal.com",
+      "name": "TechCabal",
+      "country": "NG",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "disruptafrica.com",
+      "name": "Disrupt Africa",
+      "country": "",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "itnews.com.au",
+      "name": "iTnews",
+      "country": "AU",
+      "countryStatus": "provisional"
+    }
+  ],
+  "months": [],
+  "rows": [],
+  "references": [],
+  "source": "https://github.com/IMGestao/imgestao-site/pull/64"
+}

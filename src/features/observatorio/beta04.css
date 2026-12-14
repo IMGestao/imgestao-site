@@ -95,3 +95,11 @@
 .beta04-rank-track i{display:block;height:100%;border-radius:4px;background:#438ecb}
 .beta04-back-rank{margin:0 0 0 5px}
 @media(max-width:700px){.beta04-rank-list button{font-size:12px;grid-template-columns:22px minmax(0,1fr) auto}.beta04-back-rank{display:block;margin:7px 0 0}}
+
+.market-status{border-left:3px solid #b6a06b}
+.market-dashboard .beta04-trail a{padding:8px 12px;border:1px solid #526c82;border-radius:6px;background:#1c354a;color:#edf5fb;font-size:13px;text-decoration:none}
+.market-dashboard .beta04-trail a:hover{text-decoration:underline}
+.market-ranking .beta04-bars button{grid-template-columns:minmax(0,1fr) 78px}
+.market-ranking .beta04-bars button[aria-pressed=true]{outline:1px solid #90cee7;border-radius:4px;padding:4px}
+.market-dashboard .beta04-kpis strong{font-size:clamp(18px,2vw,28px)}
+.market-dashboard .beta04-chart small{white-space:normal;text-align:center}

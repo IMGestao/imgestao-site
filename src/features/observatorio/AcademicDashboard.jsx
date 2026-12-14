@@ -113,7 +113,7 @@ function DashboardScope({institution,chooseInstitution,category,changeCategory,i
   return <div className="rd-page obs-page"><SeoHead config={getObservatorioSeo()}/><SiteHeader/>
     <main className="obs beta04"><div className="beta04-shell">
       <nav className="obs-crumb" aria-label="Caminho de navegação"><Link to="/">Início</Link><span>/</span><Link to="/insights">Insights</Link><span>/</span><span aria-current="page">Observatório IM</span></nav>
-      <div className="beta04-heading"><div><p className="beta04-kicker">IM Knowledge Hub · Beta 0.4</p><h1>Observatório IM</h1><p>Inteligência do conhecimento acadêmico</p></div><nav className="beta04-nav" aria-label="Modos de exploração"><Link to="/observatorio/" aria-current="page">Exploração acadêmica</Link><Link to="/observatorio/?dados=piloto">Piloto estratégico</Link></nav></div>
+      <div className="beta04-heading"><div><p className="beta04-kicker">IM Knowledge Hub · Beta 0.4</p><h1>Observatório IM</h1><p>Inteligência do conhecimento acadêmico</p></div><nav className="beta04-nav" aria-label="Modos de exploração"><Link to="/observatorio/" aria-current="page">Exploração acadêmica</Link><Link to="/observatorio/?dados=mercado">Informações de mercado</Link><Link to="/observatorio/?dados=piloto">Piloto estratégico</Link></nav></div>
       <div className="beta04-layout">
         <aside className="beta04-filters"><details open><summary>Filtros de exploração</summary><p className="beta04-muted">Conhecimento Acadêmico · OpenAlex</p>
           <div className="beta04-institution-fields">
