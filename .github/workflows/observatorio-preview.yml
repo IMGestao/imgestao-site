@@ -15,7 +15,7 @@ permissions:
   pull-requests: read
 jobs:
   navegador:
-    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao' || github.head_ref == 'feature/observatorio-seletor-periodo' || github.head_ref == 'feature/observatorio-analise-unificada') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao' || github.head_ref == 'feature/observatorio-seletor-periodo' || github.head_ref == 'feature/observatorio-analise-unificada' || github.head_ref == 'feature/cabecalho-compacto-desktop') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -132,6 +132,37 @@ jobs:
                 if(width<=1280)await toggle.click();
                 const height=await headerPage.locator('.rd-header').evaluate(h=>h.getBoundingClientRect().height);
                 if(reference===undefined)reference=height;else assert.equal(height,reference,route+' header height '+width);
+                const header=headerPage.locator('.rd-header');
+                if(route==='/observatorio/'){
+                  await headerPage.waitForFunction(()=>document.documentElement.scrollHeight>innerHeight+250);
+                  if(width>=1024)assert.ok(height>=74&&height<=78,JSON.stringify({width,height}));
+                  await headerPage.evaluate(()=>window.scrollTo({top:350,behavior:'instant'}));
+                  if(width>=1024){
+                    await headerPage.waitForFunction(()=>{const h=document.querySelector('.rd-header');return h.dataset.compact==='true'&&h.getBoundingClientRect().height<=58});
+                    const compact=await header.evaluate(h=>({height:h.getBoundingClientRect().height,top:h.getBoundingClientRect().top,logo:h.querySelector('.rd-logo').getBoundingClientRect().width,menu:h.querySelector('.rd-menu-toggle').getBoundingClientRect().height}));
+                    assert.ok(compact.height>=54&&compact.height<=58,JSON.stringify({width,compact}));
+                    assert.ok(Math.abs(compact.top)<=1&&compact.logo>=35&&compact.logo<=37);
+                    if(width<=1280){
+                      assert.ok(compact.menu>=44);
+                      await toggle.click();
+                      assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+                      assert.equal(await headerPage.locator('#rd-nav a').count(),6);
+                      assert.ok(await headerPage.locator('#rd-nav a').first().isVisible());
+                      await toggle.click();
+                    }else{
+                      assert.ok(await headerPage.locator('#rd-nav a').first().isVisible());
+                    }
+                    assert.ok(await headerPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                    await headerPage.screenshot({path:'evidencias/header-compacto-'+width+'.png'});
+                  }else{
+                    assert.equal(await header.getAttribute('data-compact'),'false');
+                    assert.equal(await header.evaluate(h=>h.getBoundingClientRect().height),height);
+                  }
+                  await headerPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+                  await headerPage.waitForFunction(expected=>{const h=document.querySelector('.rd-header');return h.dataset.compact==='false'&&Math.abs(h.getBoundingClientRect().height-expected)<=1},height);
+                  if(width>=1024)await headerPage.screenshot({path:'evidencias/header-expandido-'+width+'.png'});
+                  console.log('COMPACT_HEADER_APPROVED',width);
+                }
               }
               console.log('BETA04_HEADER_APPROVED',width);
             }
