@@ -13,6 +13,8 @@ const items = [
 export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [compact, setCompact] = useState(false);
+  const compactRef = useRef(false);
+  const inlineRef = useRef(null);
   const headerRef = useRef(null);
   const toggleRef = useRef(null);
   const { pathname, hash } = useLocation();
@@ -25,7 +27,16 @@ export default function SiteHeader() {
     const update = () => {
       frame = 0;
       const y = window.scrollY;
-      setCompact(previous => desktop.matches && (previous ? y > 24 : y >= 120));
+      const next = desktop.matches && (compactRef.current ? y > 24 : y >= 120);
+      const inline = desktop.matches && !next;
+      if (compactRef.current !== next) {
+        compactRef.current = next;
+        setCompact(next);
+      }
+      if (inlineRef.current !== inline) {
+        inlineRef.current = inline;
+        setOpen(false);
+      }
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
