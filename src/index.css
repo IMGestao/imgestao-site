@@ -759,8 +759,8 @@ img {
 @media(max-width:520px){.rd-reading-aside ul{grid-template-columns:1fr}.rd-summary{padding:18px}.rd-reading-body table th,.rd-reading-body table td{padding:9px;font-size:14px}.rd-reading-body div:has(>table){overflow-x:auto}}
 
 /* Lightweight shared desktop header: stable sizing, compact on scroll.
-   Keep the existing mobile/tablet navigation below 1024px. */
-@media(min-width:1024px){
+   Keep the existing mobile/tablet navigation below 900px. */
+@media(min-width:900px){
   :root{--rd-header-height:76px}
   .rd-header{overflow-anchor:none;box-shadow:inset 0 -1px 0 #ffffff17}
   .rd-header .rd-header-inner{min-height:76px;padding-block:6px;gap:clamp(14px,1.4vw,26px);transition:min-height .18s ease,padding-block .18s ease}
@@ -775,7 +775,7 @@ img {
   .rd-header[data-compact="true"] .rd-logo{width:36px;height:36px}
   .rd-header[data-compact="true"] .rd-brand-positioning{font-size:clamp(11px,.9vw,13px)}
 }
-@media(min-width:1024px) and (prefers-reduced-motion:reduce){
+@media(min-width:900px) and (prefers-reduced-motion:reduce){
   .rd-header .rd-header-inner,.rd-header .rd-logo{transition:none}
 }
 
@@ -786,10 +786,10 @@ img {
 .rd-header .rd-nav.rd-nav-open>a:not(.rd-button){display:flex;align-items:center;min-height:44px;padding:8px 10px}
 .rd-header .rd-nav.rd-nav-open .rd-header-cta{margin:4px 0;min-height:44px;padding:8px 12px}
 .rd-header .rd-menu-toggle{flex:none}
-@media(max-width:1023px){
+@media(max-width:899px){
   .rd-header .rd-brand{flex:1 1 auto}
 }
-@media(min-width:1024px){
+@media(min-width:900px){
   .rd-header .rd-brand{flex:0 1 auto}
   .rd-header .rd-nav{flex:0 0 auto}
   .rd-header[data-compact="false"] .rd-menu-toggle{display:none}
@@ -801,7 +801,7 @@ img {
   .rd-header[data-compact="true"] .rd-nav{display:none}
   .rd-header[data-compact="true"] .rd-nav.rd-nav-open{display:flex}
 }
-@media(min-width:1024px) and (max-width:1200px){
+@media(min-width:900px) and (max-width:1200px){
   .rd-header .rd-header-inner{padding-inline:24px;gap:12px}
   .rd-header .rd-brand-positioning{font-size:11px;letter-spacing:.05em}
   .rd-header .rd-nav{font-size:13px}
@@ -812,3 +812,14 @@ img {
 }
 /* One offset for headings/sections, including Tailwind scroll-mt utilities. */
 .rd-header~main [id]{scroll-margin-top:calc(var(--rd-header-offset,var(--rd-header-height)) + 16px)}
+
+/* Narrow desktop viewports (including Chrome desktop mode on Android). */
+@media(min-width:900px) and (max-width:1023px){
+  .rd-header .rd-header-inner{padding-inline:20px;gap:10px}
+  .rd-header .rd-brand{gap:8px}
+  .rd-header .rd-brand-positioning{font-size:10.5px;letter-spacing:.045em}
+  .rd-header .rd-nav{font-size:13px}
+  .rd-header[data-compact="false"] .rd-nav,
+  .rd-header[data-compact="false"] .rd-nav.rd-nav-open{gap:10px}
+  .rd-header[data-compact="false"] .rd-header-cta{padding-inline:10px}
+}
