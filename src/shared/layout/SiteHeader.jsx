@@ -22,7 +22,7 @@ export default function SiteHeader() {
   useEffect(() => { if (!hash) window.scrollTo({ top: 0, behavior: "instant" }); }, [pathname, hash]);
   // Separate activation and release thresholds prevent a resize/scroll feedback loop.
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 900px)");
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -103,7 +103,7 @@ export default function SiteHeader() {
   useEffect(() => {
     if (!open) return;
     const outside = event => { if (!headerRef.current?.contains(event.target)) setOpen(false); };
-    const escape = event => { if (event.key === "Escape") { setOpen(false); toggleRef.current?.focus(); } };
+    const escape = event => { if (event.key === "Escape") { setOpen(false); toggleRef.current?.focus({ preventScroll: true }); } };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     return () => {
