@@ -110,14 +110,14 @@ jobs:
           mkdirSync('evidencias',{recursive:true});
           try{
             const headerPage=await browser.newPage();
-            for(const width of [390,820,1100,1280,1281,1366,1440,1920,2048]){
+            for(const width of [390,820,1023,1024,1100,1280,1281,1366,1440,1920,2048]){
               await headerPage.setViewportSize({width,height:900});
               let reference;
               for(const route of ['/','/insights','/observatorio/']){
                 await headerPage.goto(process.env.PREVIEW+route);
                 await headerPage.evaluate(()=>document.fonts.ready);
                 const toggle=headerPage.locator('.rd-menu-toggle');
-                if(width<=1280){
+                if(width<1024){
                   assert.ok(await toggle.isVisible(),route+' mobile menu '+width);
                   await toggle.click();
                 }else assert.equal(await toggle.isVisible(),false,route+' desktop menu '+width);
@@ -129,11 +129,11 @@ jobs:
                 });
                 assert.ok(bounds.allLinksVisible,JSON.stringify({route,width,bounds}));
                 assert.ok(bounds.document<=bounds.viewport,JSON.stringify({route,width,bounds}));
-                if(width<=1280)await toggle.click();
+                if(width<1024)await toggle.click();
                 const height=await headerPage.locator('.rd-header').evaluate(h=>h.getBoundingClientRect().height);
                 if(reference===undefined)reference=height;else assert.equal(height,reference,route+' header height '+width);
                 const header=headerPage.locator('.rd-header');
-                if(route==='/observatorio/'){
+                {
                   await headerPage.waitForFunction(()=>document.documentElement.scrollHeight>innerHeight+250);
                   if(width>=1024)assert.ok(height>=74&&height<=78,JSON.stringify({width,height}));
                   await headerPage.evaluate(()=>window.scrollTo({top:350,behavior:'instant'}));
@@ -142,18 +142,18 @@ jobs:
                     const compact=await header.evaluate(h=>({height:h.getBoundingClientRect().height,top:h.getBoundingClientRect().top,logo:h.querySelector('.rd-logo').getBoundingClientRect().width,menu:h.querySelector('.rd-menu-toggle').getBoundingClientRect().height}));
                     assert.ok(compact.height>=54&&compact.height<=58,JSON.stringify({width,compact}));
                     assert.ok(Math.abs(compact.top)<=1&&compact.logo>=35&&compact.logo<=37,JSON.stringify({width,compact}));
-                    if(width<=1280){
-                      assert.ok(compact.menu>=44);
-                      await toggle.click();
-                      assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-                      assert.equal(await headerPage.locator('#rd-nav a').count(),6);
-                      assert.ok(await headerPage.locator('#rd-nav a').first().isVisible());
-                      assert.ok(await header.evaluate(h=>Math.abs(h.getBoundingClientRect().height-56)<=2));
-                      await headerPage.keyboard.press('Escape');
-                      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
-                    }else{
-                      assert.ok(await headerPage.locator('#rd-nav a').first().isVisible());
-                    }
+                    assert.ok(compact.menu>=44);
+                    assert.ok(await toggle.isVisible());
+                    assert.equal(await headerPage.locator('#rd-nav a').first().isVisible(),false);
+                    await toggle.click();
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+                    assert.equal(await headerPage.locator('#rd-nav a').count(),6);
+                    assert.ok(await headerPage.locator('#rd-nav a').first().isVisible());
+                    assert.ok(await header.evaluate(h=>Math.abs(h.getBoundingClientRect().height-56)<=2));
+                    if(route==='/')await headerPage.screenshot({path:'evidencias/menu-compacto-home-'+width+'.png'});
+                    await headerPage.keyboard.press('Escape');
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                    await toggle.click();
                     assert.ok(await headerPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
                     await headerPage.screenshot({path:'evidencias/header-compacto-'+width+'.png'});
                   }else{
@@ -163,7 +163,17 @@ jobs:
                   }
                   await headerPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
                   await headerPage.waitForFunction(expected=>{const h=document.querySelector('.rd-header');return h.dataset.compact==='false'&&Math.abs(h.getBoundingClientRect().height-expected)<=1},height);
-                  if(width>=1024)await headerPage.screenshot({path:'evidencias/header-expandido-'+width+'.png'});
+                  if(width>=1024){
+                    assert.equal(await toggle.isVisible(),false);
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                    assert.ok(await headerPage.locator('#rd-nav a').first().isVisible());
+                    const inline=await header.evaluate(h=>{
+                      const nav=h.querySelector('#rd-nav'),r=h.getBoundingClientRect();
+                      return getComputedStyle(nav).position==='static'&&[...nav.querySelectorAll('a')].every(a=>{const b=a.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1&&b.right<=innerWidth});
+                    });
+                    assert.ok(inline,route+' horizontal menu '+width);
+                    if(route==='/')await headerPage.screenshot({path:'evidencias/header-expandido-home-'+width+'.png'});
+                  }
                   console.log('COMPACT_HEADER_APPROVED',width);
                 }
               }
