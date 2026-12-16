@@ -44,3 +44,7 @@ jobs:
       - name: Testar cadastro institucional
         run: |
           python -B -m unittest discover -s hub/catalog -v
+
+      - name: Testar corpus jornalistico com dados sinteticos
+        run: |
+          python -B -m unittest hub.market.test_news_corpus -v
