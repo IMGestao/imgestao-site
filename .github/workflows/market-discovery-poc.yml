@@ -39,8 +39,8 @@ jobs:
         run: |
           python -B hub/market/discovery_poc.py --self-test
           python -B hub/market/gkg_probe.py --self-test
-      - name: Probe one historical GDELT GKG archive
-        run: python -B hub/market/gkg_probe.py
+      - name: Probe three historical GDELT GKG archives
+        run: python -B hub/market/gkg_probe.py --stratified
       - name: Probe GDELT DOC on Tecnoblog
         if: >-
           !cancelled() && steps.tests.outcome == 'success' &&
