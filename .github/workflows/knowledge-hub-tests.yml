@@ -52,3 +52,6 @@ jobs:
       - name: Testar BigQuery e Hugging Face sem credenciais ou rede
         run: |
           python -B -m unittest hub.market.test_bigquery_discovery hub.market.test_hf_benchmark -v
+
+      - name: Testar metodologia de incidencias observadas
+        run: python -B -m unittest hub.market.test_observed_corpus -v
