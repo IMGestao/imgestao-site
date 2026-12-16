@@ -55,3 +55,6 @@ jobs:
 
       - name: Testar metodologia de incidencias observadas
         run: python -B -m unittest hub.market.test_observed_corpus -v
+
+      - name: Testar automacao GAL e controle de orcamento sem rede
+        run: python -B -m unittest hub.market.test_bigquery_batch -v

@@ -35,3 +35,42 @@ CI atual: testes sintéticos, nenhum download do modelo, nenhuma consulta extern
 ## Evidência manual inicial (16/12/2026)
 
 Projeto `im-knowledge-hub`, GAL particionado por `date` TIMESTAMP, consulta 01/11/2026 UTC: 99 registros, 94 pares veículo/URL literal, 5 redundâncias, 94 títulos e idiomas preenchidos; 7/15 domínios encontrados. Fonte: captura do console apresentada pelo proprietário. Não há métricas de bytes, duração ou cache do job. Não se trata de classificação real nem de cobertura do mês. Não publicar como edição mensal.
+
+
+## Automação local da consulta (incremento F09)
+
+Reutiliza exatamente a consulta diagnóstica da PoC e o catálogo de 15 veículos.
+O lote pode planejar todos os dias de novembro/2026; o padrão continua sendo
+somente 01/11. A data é a data do índice GAL, e não necessariamente publicação.
+A soma dos totais diários não representa URLs únicas mensais: o mesmo par
+veículo/URL pode reaparecer em dias diferentes. Não alimentar Gold/painel
+com estes agregados.
+
+No projeto im-knowledge-hub, com autenticação local ADC já configurada:
+
+    python -m hub.market.bigquery_batch --project im-knowledge-hub --start 2026-11-01 --end 2026-11-30 --output /tmp/gal-plan.json
+
+O comando faz apenas dry runs, sem execução de leitura faturável. Revise o
+relatório, a franquia restante e o dia piloto antes de executar. Para repetir
+somente o dia inicial sob limite cumulativo de 5 GiB:
+
+    python -m hub.market.bigquery_batch --project im-knowledge-hub --execute --budget-gib 5 --ledger /tmp/gal-pilot.sqlite --output /tmp/gal-day1.json
+
+Use diretório local persistente e privado em operação real (não /tmp volátil);
+não versionar nem copiar o ledger ou relatórios para a pasta pública.
+O ledger SQLite reserva o teto antes de cada consulta, registra bytes
+faturados e reaproveita resultados concluídos. O limite cumulativo vale
+para aquele ledger, não substitui a quota global do Google Cloud. Não criar
+outro ledger para contornar o orçamento. Uma falha ambígua bloqueia novas
+consultas até revisão manual do histórico de jobs; não apagar a reserva
+sem reconciliar os bytes. Cada execução exige arquivo de relatório novo.
+Zero observado não significa ausência de cobertura editorial.
+
+Para um lote real de mais de um dia é necessário --month-pilot-approved
+e orçamento explícito, somente após o aceite do teste diário e revisão
+da franquia disponível. A opção não constitui autorização editorial.
+O teto individual continua 5 GiB e o teto técnico do lote 150 GiB
+(não é uma autorização de consumo). Não há agendamento nem execução
+autenticada em CI: primeiro configurar IAM/WIF com identidade restrita,
+validar a região, a quota e autorizar o job piloto. Não criar chaves
+de serviço de longa duração nem habilitar faturamento.
