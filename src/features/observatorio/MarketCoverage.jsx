@@ -19,6 +19,7 @@ export default function MarketCoverage({sources, validatedMonths}) {
   const archive = coverage.dailyArchive;
   const sample = coverage.sample;
   const doc = coverage.doc;
+  const editorial = coverage.editorial;
   const validatedMonth = validatedMonths.includes(coverage.month);
   const detectedSources = sources.filter(source => archive?.daysObserved[source.id] > 0).length;
 
@@ -38,9 +39,12 @@ export default function MarketCoverage({sources, validatedMonths}) {
         GDELT DOC · O limite de requisições interrompeu a sondagem em {sources.find(source => source.id === doc.blockedSource)?.name ?? doc.blockedSource}. Os outros {doc.notAttempted} veículos ficaram sem consulta nessa execução.
       </p>}
       <p>O diagnóstico cobre os veículos do catálogo, independentemente dos filtros acima. As verificações medem presença no índice. A ausência nos arquivos lidos deixa a cobertura em aberto. O corpus mensal exige data de publicação conferida, deduplicação, classificação temática e validação dos direitos de uso.</p>
-      <table>
+      <h3 id="market-editorial-title">Validação editorial</h3>
+      {!validatedMonth && <p>Nenhum dos 15 veículos completou a validação editorial de novembro. A checagem cruzada confirmou datas de publicação em amostras de Ars Technica, Canaltech e The Register. Os indicadores dependem da cobertura mensal, da autorização de uso e da validação temática.</p>}
+      <p><a href={editorial.evidence}>Consultar fontes e critérios da validação editorial</a></p>
+      <table aria-labelledby="market-editorial-title">
         <thead>
-          <tr><th scope="col">Veículo</th><th scope="col">Índice GDELT</th><th scope="col">Corpus do mês</th></tr>
+          <tr><th scope="col">Veículo</th><th scope="col">Índice GDELT</th><th scope="col">Corpus editorial do mês</th></tr>
         </thead>
         <tbody>
           {sources.map(({id, name}) => (
@@ -50,7 +54,10 @@ export default function MarketCoverage({sources, validatedMonths}) {
                 {archive && <div>Arquivo diário · {dailyIndexStatus(archive, id)}</div>}
                 {sample && <div>Amostra de 15 min · {indexStatus[sample.sources[id] ?? "unverified"]}</div>}
               </td>
-              <td>{validatedMonth ? "Validado" : "Validação pendente"}</td>
+              <td>
+                <strong>{validatedMonth ? "Validado" : "Validação pendente"}</strong>
+                {!validatedMonth && <div className="beta04-muted">{editorial.reasons[id]}</div>}
+              </td>
             </tr>
           ))}
         </tbody>

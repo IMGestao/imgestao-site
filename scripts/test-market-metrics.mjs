@@ -27,6 +27,12 @@ test("coverage reports only index statuses for the pilot candidates",()=>{
   assert.equal(Object.values(daysObserved).filter(days=>days>0).length,7);
   assert.ok(coverage.evidence.every(({url})=>/^https:\/\/github\.com\/IMGestao\/imgestao-site\/actions\/runs\/\d+(?:\/artifacts\/\d+)?$/.test(url)));
 });
+test("editorial diagnostics account for every candidate without exposing item metadata",()=>{
+  const {editorial}=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-coverage.json",import.meta.url)));
+  assert.equal(editorial.evidence,"https://github.com/IMGestao/imgestao-site/issues/57");
+  assert.deepEqual(Object.keys(editorial.reasons).sort(),pending.sources.map(({id})=>id).sort());
+  assert.ok(Object.values(editorial.reasons).every(reason=>typeof reason==="string"&&reason.trim()&&!/https?:/i.test(reason)));
+});
 test("complete approved edition and overlapping topics",()=>{assert.equal(validateMarket(approved),true);const r=marketMetrics(approved,filters);assert.equal(r.total,12);assert.equal(r.byTheme.reduce((a,b)=>a+b.count,0),15);assert.deepEqual(r.monthly.map(m=>m.count),[8,4])});
 test("intersect topic, country, period and source",()=>{const r=marketMetrics(approved,{...filters,country:"BR",source:"a",theme:"x",end:"2026-10"});assert.equal(r.total,3);assert.equal(r.byCountry[0].count,3);assert.equal(r.references.length,1);assert.equal(marketMetrics(approved,{...filters,country:"US",start:"2026-11"}).total,0)});
 test("reject partial coverage, duplicates, provisional country and invalid counts",()=>{for(const d of [{...approved,rows:approved.rows.slice(1)},{...approved,rows:[...approved.rows,approved.rows[0]]},{...approved,sources:[{...approved.sources[0],countryStatus:"provisional"},approved.sources[1]]},{...approved,rows:[{...approved.rows[0],themes:{x:4,y:2}},...approved.rows.slice(1)]}])assert.equal(validateMarket(d),false)});

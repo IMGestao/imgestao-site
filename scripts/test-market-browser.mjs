@@ -22,6 +22,12 @@ try{
   assert.match(await coverage.getByRole("row",{name:/The Register/}).innerText(),/Detectado em 30 de 30 dias lidos/);
   assert.ok(await coverage.getByRole("link",{name:"Resultado do arquivo diário GKG"}).isVisible());
   assert.equal(await coverage.getByText("Validação pendente",{exact:true}).count(),15);
+  assert.ok(await coverage.getByRole("heading",{name:"Validação editorial",exact:true}).isVisible());
+  assert.ok(await coverage.getByText("Nenhum dos 15 veículos completou a validação editorial de novembro.",{exact:false}).isVisible());
+  assert.equal(await coverage.getByRole("link",{name:"Consultar fontes e critérios da validação editorial"}).getAttribute("href"),"https://github.com/IMGestao/imgestao-site/issues/57");
+  assert.equal(await coverage.locator("tbody tr td:last-child .beta04-muted").count(),15);
+  assert.match(await coverage.getByRole("row",{name:/Reuters/}).innerText(),/arquivo e a API exigem licença contratual/);
+  assert.match(await coverage.getByRole("row",{name:/Disrupt Africa/}).innerText(),/Arquivo mensal paginado/);
   assert.equal(await coverage.getByText("Amostra de 15 min · Detectado no índice",{exact:true}).count(),3);
   assert.match(await coverage.getByRole("row",{name:/TechCrunch/}).innerText(),/Detectado no índice/);
   assert.match(await coverage.getByRole("row",{name:/Tecnoblog/}).innerText(),/Sem registro na amostra/);

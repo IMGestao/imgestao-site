@@ -65,5 +65,25 @@
   "doc": {
     "blockedSource": "reuters.com",
     "notAttempted": 14
+  },
+  "editorial": {
+    "evidence": "https://github.com/IMGestao/imgestao-site/issues/57",
+    "reasons": {
+      "reuters.com": "O arquivo e a API exigem licença contratual. Uma amostra sindicada teve a data conferida.",
+      "restofworld.org": "RSS documentado. A licença para análise institucional e a cobertura mensal seguem pendentes.",
+      "technologyreview.com": "Os termos restringem a extração. O licenciamento é avaliado caso a caso.",
+      "arstechnica.com": "RSS para leitura. Os termos restringem extração e agregação de conteúdo.",
+      "techcrunch.com": "Arquivo mensal paginado. Os termos restringem a extração.",
+      "tecnoblog.net": "Data editorial conferida em amostra. As regras de acesso restringem as rotas de API e arquivo por data.",
+      "agenciabrasil.ebc.com.br": "RSS disponível e reprodução condicionada. A cobertura integral e a permissão para este uso seguem pendentes.",
+      "canaltech.com.br": "Data editorial conferida em amostra. A licença e o acesso ao arquivo mensal seguem pendentes.",
+      "sifted.eu": "Os termos restringem mineração e acesso automatizado.",
+      "theregister.com": "RSS para uso pessoal. A autorização para análise do corpus mensal segue pendente.",
+      "asia.nikkei.com": "RSS para uso pessoal. Os termos restringem mineração de dados.",
+      "techinasia.com": "Os termos permitem citações não comerciais limitadas. Outros usos têm licenciamento separado.",
+      "techcabal.com": "Os termos restringem a catalogação automatizada.",
+      "disruptafrica.com": "Arquivo mensal paginado e data editorial conferida em amostra. O veículo reserva os direitos.",
+      "itnews.com.au": "Canal de acompanhamento e datas amostrais identificados. A reprodução depende das condições do titular."
+    }
   }
 }
