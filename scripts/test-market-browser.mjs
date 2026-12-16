@@ -13,7 +13,7 @@ try{
   assert.ok(await page.getByRole("heading",{name:"Base de mercado em preparação"}).isVisible());
   assert.deepEqual(await page.locator(".beta04-kpis strong").allTextContents(),Array(4).fill("Sem dados"));
   const coverage=page.locator("#market-coverage");
-  assert.match(await coverage.getByRole("heading").innerText(), /Cobertura do piloto.*Nov\/2026/);
+  assert.match(await coverage.getByRole("heading",{level:2}).innerText(), /Cobertura do piloto.*Nov\/2026/);
   assert.equal(await coverage.locator("tbody tr").count(),15);
   assert.ok(await coverage.getByText("30 de 30 arquivos diários lidos.",{exact:false}).isVisible());
   assert.ok(await coverage.getByText("7 de 15 domínios candidatos apareceram no índice.",{exact:false}).isVisible());
