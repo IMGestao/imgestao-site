@@ -15,6 +15,12 @@ try{
   const coverage=page.locator("#market-coverage");
   assert.match(await coverage.getByRole("heading").innerText(), /Cobertura do piloto.*Nov\/2026/);
   assert.equal(await coverage.locator("tbody tr").count(),15);
+  assert.ok(await coverage.getByText("30 de 30 arquivos diários lidos.",{exact:false}).isVisible());
+  assert.ok(await coverage.getByText("7 de 15 domínios candidatos apareceram no índice.",{exact:false}).isVisible());
+  assert.match(await coverage.getByRole("row",{name:/Reuters/}).innerText(),/Sem registro em 30 dias lidos/);
+  assert.match(await coverage.getByRole("row",{name:/TechCrunch/}).innerText(),/Detectado em 29 de 30 dias lidos/);
+  assert.match(await coverage.getByRole("row",{name:/The Register/}).innerText(),/Detectado em 30 de 30 dias lidos/);
+  assert.ok(await coverage.getByRole("link",{name:"Resultado do arquivo diário GKG"}).isVisible());
   assert.equal(await coverage.getByText("Validação pendente",{exact:true}).count(),15);
   assert.equal(await coverage.getByText("Amostra de 15 min · Detectado no índice",{exact:true}).count(),3);
   assert.match(await coverage.getByRole("row",{name:/TechCrunch/}).innerText(),/Detectado no índice/);

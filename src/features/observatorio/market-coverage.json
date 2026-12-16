@@ -1,5 +1,27 @@
 {
   "month": "2026-11",
+  "dailyArchive": {
+    "name": "Arquivo diário GDELT GKG 1.0",
+    "daysRead": 30,
+    "daysExpected": 30,
+    "daysObserved": {
+      "reuters.com": 0,
+      "restofworld.org": 0,
+      "technologyreview.com": 20,
+      "arstechnica.com": 28,
+      "techcrunch.com": 29,
+      "tecnoblog.net": 0,
+      "agenciabrasil.ebc.com.br": 0,
+      "canaltech.com.br": 0,
+      "sifted.eu": 0,
+      "theregister.com": 30,
+      "asia.nikkei.com": 30,
+      "techinasia.com": 0,
+      "techcabal.com": 5,
+      "disruptafrica.com": 0,
+      "itnews.com.au": 22
+    }
+  },
   "sample": {
     "name": "Arquivo histórico GDELT GKG 2.1",
     "windowsRead": 4,
@@ -23,6 +45,10 @@
     }
   },
   "evidence": [
+    {
+      "label": "Resultado do arquivo diário GKG",
+      "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49702884953/artifacts/16954329998"
+    },
     {
       "label": "Verificação inicial GKG",
       "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49699019824"

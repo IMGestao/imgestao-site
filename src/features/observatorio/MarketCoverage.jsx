@@ -20,6 +20,7 @@ export default function MarketCoverage({sources, validatedMonths}) {
   const sample = coverage.sample;
   const doc = coverage.doc;
   const validatedMonth = validatedMonths.includes(coverage.month);
+  const detectedSources = sources.filter(source => archive?.daysObserved[source.id] > 0).length;
 
   return (
     <section className="beta04-panel" id="market-coverage" aria-labelledby="market-coverage-title">
@@ -27,7 +28,7 @@ export default function MarketCoverage({sources, validatedMonths}) {
       {archive && <p className="beta04-muted">
         {archive.name} · {archive.daysRead} de {archive.daysExpected} arquivos diários lidos.
         {archive.daysRead < archive.daysExpected && " Há lacunas na leitura do arquivo."}
-        {" A contagem registra dias em que o domínio apareceu no índice."}
+        {" "}{detectedSources} de {sources.length} domínios candidatos apareceram no índice. A contagem registra dias de presença por domínio.
       </p>}
       {sample && <p className="beta04-muted">
         {sample.name} · {sample.windowsRead} intervalos de 15 minutos lidos.

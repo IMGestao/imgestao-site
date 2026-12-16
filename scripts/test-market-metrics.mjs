@@ -19,13 +19,13 @@ test("coverage reports only index statuses for the pilot candidates",()=>{
   assert.deepEqual(Object.keys(coverage.sample.sources).sort(),pending.sources.map(({id})=>id).sort());
   const statuses=new Set(["index_observed","sample_not_observed","unverified","archive_gap"]);
   assert.ok(Object.values(coverage.sample.sources).every(status=>statuses.has(status)));
-  if (coverage.dailyArchive) {
-    const {daysRead,daysExpected,daysObserved}=coverage.dailyArchive;
-    assert.ok(Number.isInteger(daysRead)&&daysRead>=0&&daysRead<=daysExpected);
-    assert.deepEqual(Object.keys(daysObserved).sort(),pending.sources.map(({id})=>id).sort());
-    assert.ok(Object.values(daysObserved).every(days=>Number.isInteger(days)&&days>=0&&days<=daysRead));
-  }
-  assert.ok(coverage.evidence.every(({url})=>/^https:\/\/github\.com\/IMGestao\/imgestao-site\/actions\/runs\/\d+$/.test(url)));
+  const {daysRead,daysExpected,daysObserved}=coverage.dailyArchive;
+  assert.equal(daysExpected,30);
+  assert.equal(daysRead,daysExpected);
+  assert.deepEqual(Object.keys(daysObserved).sort(),pending.sources.map(({id})=>id).sort());
+  assert.ok(Object.values(daysObserved).every(days=>Number.isInteger(days)&&days>=0&&days<=daysRead));
+  assert.equal(Object.values(daysObserved).filter(days=>days>0).length,7);
+  assert.ok(coverage.evidence.every(({url})=>/^https:\/\/github\.com\/IMGestao\/imgestao-site\/actions\/runs\/\d+(?:\/artifacts\/\d+)?$/.test(url)));
 });
 test("complete approved edition and overlapping topics",()=>{assert.equal(validateMarket(approved),true);const r=marketMetrics(approved,filters);assert.equal(r.total,12);assert.equal(r.byTheme.reduce((a,b)=>a+b.count,0),15);assert.deepEqual(r.monthly.map(m=>m.count),[8,4])});
 test("intersect topic, country, period and source",()=>{const r=marketMetrics(approved,{...filters,country:"BR",source:"a",theme:"x",end:"2026-10"});assert.equal(r.total,3);assert.equal(r.byCountry[0].count,3);assert.equal(r.references.length,1);assert.equal(marketMetrics(approved,{...filters,country:"US",start:"2026-11"}).total,0)});
