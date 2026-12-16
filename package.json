@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/generate-institution-ranking.mjs && node scripts/generate-seo-files.mjs",
+    "prebuild": "node scripts/validate-market-snapshot.mjs && node scripts/generate-institution-ranking.mjs && node scripts/generate-seo-files.mjs",
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir .ssg && node scripts/prerender-dist.mjs && node scripts/validate-seo.mjs",
     "lint": "eslint .",
     "preview": "vite preview",

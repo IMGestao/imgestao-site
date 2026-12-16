@@ -11,7 +11,17 @@ try{
   await page.getByRole("link",{name:"Informações de mercado",exact:true}).click();
   await page.locator(".market-dashboard").waitFor();
   assert.ok(await page.getByRole("heading",{name:"Base de mercado em preparação"}).isVisible());
-  assert.equal(await page.locator("#market-kpi-0").innerText(),"Sem dados");
+  assert.deepEqual(await page.locator(".beta04-kpis strong").allTextContents(),Array(4).fill("Sem dados"));
+  const coverage=page.locator("#market-coverage");
+  assert.match(await coverage.getByRole("heading").innerText(), /Cobertura do piloto.*Nov\/2026/);
+  assert.equal(await coverage.locator("tbody tr").count(),15);
+  assert.equal(await coverage.getByText("Validação pendente",{exact:true}).count(),15);
+  assert.equal(await coverage.getByText("Amostra de 15 min · Detectado no índice",{exact:true}).count(),3);
+  assert.match(await coverage.getByRole("row",{name:/TechCrunch/}).innerText(),/Detectado no índice/);
+  assert.match(await coverage.getByRole("row",{name:/Tecnoblog/}).innerText(),/Sem registro na amostra/);
+  assert.ok(await coverage.getByRole("link",{name:"Amostra complementar GKG"}).isVisible());
+  assert.equal(await page.locator("#market-references .beta04-publications li").count(),0);
+  assert.ok(await page.locator("#market-evolution").getByText("Série temporal indisponível.",{exact:false}).isVisible());
   await page.locator("#market-country").selectOption("BR");
   assert.equal(await page.locator("#market-source option").count(),4);
   await page.locator("#market-source").selectOption("tecnoblog.net");

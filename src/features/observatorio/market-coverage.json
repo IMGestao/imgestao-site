@@ -1,0 +1,43 @@
+{
+  "month": "2026-11",
+  "sample": {
+    "name": "Arquivo histórico GDELT GKG 2.1",
+    "windowsRead": 4,
+    "windowsMissing": 0,
+    "sources": {
+      "reuters.com": "sample_not_observed",
+      "restofworld.org": "sample_not_observed",
+      "technologyreview.com": "sample_not_observed",
+      "arstechnica.com": "sample_not_observed",
+      "techcrunch.com": "index_observed",
+      "tecnoblog.net": "sample_not_observed",
+      "agenciabrasil.ebc.com.br": "sample_not_observed",
+      "canaltech.com.br": "sample_not_observed",
+      "sifted.eu": "sample_not_observed",
+      "theregister.com": "index_observed",
+      "asia.nikkei.com": "index_observed",
+      "techinasia.com": "sample_not_observed",
+      "techcabal.com": "sample_not_observed",
+      "disruptafrica.com": "sample_not_observed",
+      "itnews.com.au": "sample_not_observed"
+    }
+  },
+  "evidence": [
+    {
+      "label": "Verificação inicial GKG",
+      "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49699019824"
+    },
+    {
+      "label": "Amostra complementar GKG",
+      "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49699521909"
+    },
+    {
+      "label": "Sondagem mensal DOC",
+      "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49700600693"
+    }
+  ],
+  "doc": {
+    "blockedSource": "reuters.com",
+    "notAttempted": 14
+  }
+}
