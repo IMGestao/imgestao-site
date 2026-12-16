@@ -1,0 +1,49 @@
+name: Observatorio - integridade da baseline
+
+on:
+  pull_request:
+    branches:
+      - feature/observatorio-im-beta-01
+      - 'feature/**'
+      - 'codex/**'
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verificar ancestralidade e integridade do cabecalho compartilhado
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          central=refs/remotes/origin/feature/observatorio-im-beta-01
+          git rev-parse --verify "$central"
+          if ! git merge-base --is-ancestor "$central" HEAD; then
+            echo "::error::Sincronize a branch com a homologacao central antes de integrar."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$BASE_SHA" HEAD; then
+            echo "::error::Sincronize tambem a branch de destino especifica da PR."
+            exit 1
+          fi
+          if ! git diff --quiet "$central" HEAD -- src/shared/layout/SiteHeader.jsx src/index.css src/features/observatorio/observatorio.css; then
+            if [[ "$HEAD_BRANCH" != feature/cabecalho-* ]]; then
+              echo "::error::Alteracao em CSS ou cabecalho compartilhado: isole a mudanca em PR especifica e valide o navegador."
+              exit 1
+            fi
+            echo "::notice::Mudanca intencional no cabecalho: exige revisao e testes de navegador antes do merge."
+          fi
+          echo "BASELINE_APPROVED"
