@@ -4,33 +4,59 @@ on:
   pull_request:
     branches:
       - feature/observatorio-im-beta-01
+      - feature/market-source-discovery-poc01
     paths:
       - hub/market/discovery_poc.py
+      - hub/market/gkg_probe.py
       - .github/workflows/market-discovery-poc.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: market-gdelt-discovery
+  cancel-in-progress: false
+
 jobs:
   discovery:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feature/market-source-discovery-poc01'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.head_ref == 'feature/market-source-discovery-poc01' && github.base_ref == 'feature/observatorio-im-beta-01') ||
+      (github.head_ref == 'codex/observatorio-market-week1' && github.base_ref == 'feature/market-source-discovery-poc01')))
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Test parser and catalog
-        run: python -B hub/market/discovery_poc.py --self-test
-      - name: Probe GDELT aggregate counts
-        run: python -B hub/market/discovery_poc.py --output market-results/discovery.json
-      - name: Preserve diagnostic output
+        id: tests
+        run: |
+          python -B hub/market/discovery_poc.py --self-test
+          python -B hub/market/gkg_probe.py --self-test
+      - name: Check November DOC index by outlet
+        run: >-
+          python -B hub/market/discovery_poc.py
+          --theme all_indexed
+          --status-only
+          --output market-results/doc-november-status.json
+      - name: Check the bounded GKG archive sample
+        if: >-
+          !cancelled() && steps.tests.outcome == 'success' &&
+          github.event_name == 'workflow_dispatch'
+        run: python -B hub/market/gkg_probe.py --stratified
+      - name: Preserve diagnostic status
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: market-discovery-2026-11
-          path: market-results/discovery.json
+          name: market-discovery-status-2026-11
+          path: |
+            market-results/doc-november-status.json
+            market-results/gkg-status.json
           if-no-files-found: warn
           retention-days: 7
