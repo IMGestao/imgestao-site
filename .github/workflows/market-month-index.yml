@@ -1,0 +1,74 @@
+name: Market - November GKG archive coverage
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [codex/observatorio-market-week1]
+    paths:
+      - hub/market/gkg_month_coverage.py
+      - hub/market/gkg_daily_november_manifest.json
+      - hub/market/test_gkg_month_coverage.py
+      - .github/workflows/market-month-index.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: observatorio-market-month-index
+  cancel-in-progress: false
+
+jobs:
+  coverage:
+    if: github.event.action != 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/observatorio-gkg-month-coverage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate daily archive parser
+        run: python -B -m unittest discover -s hub/market -p test_gkg_month_coverage.py -v
+      - name: Read official November daily index archives
+        run: python -B hub/market/gkg_month_coverage.py --output market-index/coverage.json
+      - name: Upload index coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-gkg-v1-november-index-status
+          path: market-index/coverage.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  read-verified-report:
+    if: github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/observatorio-gkg-month-coverage'
+    permissions:
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49702884953
+          name: market-gkg-v1-november-index-status
+          path: verified-report
+      - name: Show verified aggregate coverage
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("verified-report/coverage.json").read_text(encoding="utf-8"))
+          assert result["schema_version"] == 1
+          assert result["month"] == "2026-11"
+          assert result["archive_days_read"] == result["archive_days_expected"] == 30
+          assert len({row["domain"] for row in result["sources"]}) == 15
+          print("VERIFIED_INDEX " + json.dumps({
+              "month": result["month"],
+              "archive_days_read": result["archive_days_read"],
+              "compressed_bytes_read": result["compressed_bytes_read"],
+              "sources": result["sources"],
+          }, separators=(",", ":")))
+          PY
