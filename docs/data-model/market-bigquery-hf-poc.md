@@ -1,6 +1,6 @@
 # Piloto de aquisição e classificação de mercado (Issue #69)
 
-Fluxo candidato: GAL/GEMG em BigQuery → validação editorial → corpus canônico (#67) → classificador IM e benchmark Hugging Face → Gold → R2 privado (#63) → painel (#65). Nenhuma troca de armazenamento ou publicação nesta etapa.
+Fluxo aprovado em 16/12/2026: GAL em BigQuery → normalização técnica de URLs por veículo → classificação → agregação por publicação/tema → Gold → R2 privado (#63) → painel (#65). O motor anterior #67 é legado de investigação editorial; o novo caminho usa `hub/market/observed_corpus.py`. GEMG é enriquecimento opcional, não gate de cobertura integral. Nenhuma troca de armazenamento ou publicação nesta etapa.
 
 ## BigQuery: primeiro teste (um dia)
 
@@ -24,10 +24,14 @@ Instale transformers, torch, sentencepiece e huggingface_hub em ambiente isolado
 ## Gates operacionais
 
 1. Dia piloto, presença dos 15 veículos e custo comprovados.
-2. Confirmar evidência de datas em GEMG/metadados dos editores, cobertura editorial, licenças e deduplicação canônica. Usar RSS/sitemaps autorizados para lacunas. Separar data de detecção e data publicada.
+2. Registrar por veículo as datas efetivamente consultadas, a proveniência, direitos aplicáveis e falhas. Usar data GAL explicitamente como data registrada no índice, não como publicação confirmada. Remover apenas repetição técnica de URL por veículo; preservar republicações em veículos diferentes. Não exigir censo editorial.
 3. Validar classificador e taxonomia em amostra estratificada; sem aprovar por teste sintético.
-4. Após aceite, ampliar ao mês, depois a 12 meses. Publicar apenas recortes aprovados; não representar lacunas como zero.
+4. Após aceite, ampliar ao mês, depois a 12 meses. Publicar recortes observados autorizados com cobertura e denominadores explícitos; zero observado não significa ausência de publicação, e falhas ficam nulas.
 5. Automatizar com Actions usando Workload Identity Federation limitada ao repositório/branch e identidade mínima; nenhum token de longa duração. A autenticação e o agendamento real ainda não foram configurados. Usar limites de execução, cache e checkpoints. Não criar workflows autenticados antes de configurar o projeto e as permissões.
 6. Reusar #63 para gravação Gold aprovada em R2 privado somente após autorização de migração. Preservar Dropbox e produção.
 
 CI atual: testes sintéticos, nenhum download do modelo, nenhuma consulta externa e nenhum uso de credenciais.
+
+## Evidência manual inicial (16/12/2026)
+
+Projeto `im-knowledge-hub`, GAL particionado por `date` TIMESTAMP, consulta 01/11/2026 UTC: 99 registros, 94 pares veículo/URL literal, 5 redundâncias, 94 títulos e idiomas preenchidos; 7/15 domínios encontrados. Fonte: captura do console apresentada pelo proprietário. Não há métricas de bytes, duração ou cache do job. Não se trata de classificação real nem de cobertura do mês. Não publicar como edição mensal.
