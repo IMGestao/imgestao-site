@@ -15,12 +15,11 @@ function dailyIndexStatus(archive, source) {
   return `Detectado em ${observed} de ${archive.daysRead} dias lidos`;
 }
 
-export default function MarketCoverage({sources, validatedMonths}) {
+export default function MarketCoverage({sources}) {
   const archive = coverage.dailyArchive;
   const sample = coverage.sample;
   const doc = coverage.doc;
   const editorial = coverage.editorial;
-  const validatedMonth = validatedMonths.includes(coverage.month);
   const detectedSources = sources.filter(source => archive?.daysObserved[source.id] > 0).length;
 
   return (
@@ -41,7 +40,7 @@ export default function MarketCoverage({sources, validatedMonths}) {
       <p>O diagnóstico cobre os veículos do catálogo, independentemente dos filtros acima. As verificações medem presença no índice. A ausência nos arquivos lidos deixa a cobertura em aberto. A metodologia utiliza a cobertura observada, sem exigir censo editorial. Repetições de URL no mesmo veículo são removidas; publicações de veículos distintos são preservadas.</p>
       <h3 id="market-editorial-title">Validação editorial</h3>
       <p className="beta04-muted">Diagnóstico histórico, não constitui requisito de cobertura integral para a nova metodologia.</p>
-      {!validatedMonth && <p>Nenhum dos 15 veículos completou a validação editorial de novembro. A checagem cruzada confirmou datas de publicação em amostras de Ars Technica, Canaltech e The Register. Esse diagnóstico anterior é histórico; cobertura integral não é mais requisito. A autorização de uso e a qualidade da classificação continuam relevantes.</p>}
+      <p>Nenhum dos 15 veículos completou a validação editorial de novembro. A checagem cruzada confirmou datas de publicação em amostras de Ars Technica, Canaltech e The Register. Esse diagnóstico anterior é histórico; cobertura integral não é mais requisito. A autorização de uso e a qualidade da classificação continuam relevantes.</p>
       <p><a href={editorial.evidence}>Consultar fontes e critérios da validação editorial</a></p>
       <table aria-labelledby="market-editorial-title">
         <thead>
@@ -56,8 +55,8 @@ export default function MarketCoverage({sources, validatedMonths}) {
                 {sample && <div>Amostra de 15 min · {indexStatus[sample.sources[id] ?? "unverified"]}</div>}
               </td>
               <td>
-                <strong>{validatedMonth ? "Validado" : "Validação pendente"}</strong>
-                {!validatedMonth && <div className="beta04-muted">{editorial.reasons[id]}</div>}
+                <strong>Validação pendente</strong>
+                <div className="beta04-muted">{editorial.reasons[id]}</div>
               </td>
             </tr>
           ))}
