@@ -1,6 +1,6 @@
 """Observed publication trends, not unique events or complete editorial coverage."""
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from hashlib import sha256
 from urllib.parse import urlsplit
 from hub.market.news_corpus import canonical_url, classify_topic, TERMS, CorpusBlocked
@@ -10,6 +10,7 @@ VERSION = "im-observed-publications-v2"
 def build_observed(month, catalog, coverage, metadata, *, date_basis="gal_index_date"):
     """Coverage: source -> {status, evidence, rights_evidence}.
     status is observed (query succeeded), unavailable, or not_attempted.
+    Each observed source must declare the UTC dates successfully queried (days).
     Metadata: existing NewsMetadata records; use detected_at for GAL index date
     (mixed publication/detection), never label that value editorial publication.
     A missing/unauthorized source remains null, never blocks other sources.
@@ -20,18 +21,26 @@ def build_observed(month, catalog, coverage, metadata, *, date_basis="gal_index_
     if set(coverage)-set(catalog):
         raise ValueError("unknown coverage source")
     rows = {}
+    covered_days = {}
     grouped = defaultdict(list)
     for source in catalog:
         c = coverage.get(source, {})
         status = c.get("status","not_attempted")
         if status not in ("observed","unavailable","not_attempted"):
             raise ValueError("invalid coverage status")
-        usable = status=="observed" and bool(str(c.get("evidence") or "").strip()) and bool(str(c.get("rights_evidence") or "").strip())
+        days = c.get("days", [])
+        if not isinstance(days, (list, tuple)) or len(set(days)) != len(days) or any(type(d) is not date or d.strftime("%Y-%m") != month for d in days):
+            raise ValueError("invalid observed days")
+        if status != "observed" and days:
+            raise ValueError("unavailable source cannot have observed days")
+        usable = status=="observed" and bool(days) and bool(str(c.get("evidence") or "").strip()) and bool(str(c.get("rights_evidence") or "").strip())
+        covered_days[source] = set(days) if usable else set()
         rows[source] = {"month":month,"source":source,"coverage":"observed" if usable else
             ("rights_or_evidence_pending" if status=="observed" else status),
             "total":0 if usable else None,
             "themes":{t:0 if usable else None for t in TERMS},
-            "unclassified":0 if usable else None,"excluded_records":0}
+            "unclassified":0 if usable else None,"excluded_records":0,
+            "observedDays":sorted(d.isoformat() for d in covered_days[source])}
     for item in metadata:
         if item.source not in catalog:
             raise ValueError("unknown journalism source")
@@ -51,6 +60,8 @@ def build_observed(month, catalog, coverage, metadata, *, date_basis="gal_index_
                 day=item.published_on
             if day.strftime("%Y-%m") != month:
                 continue
+            if day not in covered_days[item.source]:
+                raise ValueError("outside observed window")
             url=canonical_url(item.url)
             host=urlsplit(url).hostname
             if not any(host==h or host.endswith("."+h) for h in catalog[item.source].hosts):
