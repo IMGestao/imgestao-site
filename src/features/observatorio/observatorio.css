@@ -528,14 +528,14 @@
 
 }
 
-/* A barra acompanha a rolagem do painel. As dimensões vêm do cabeçalho compartilhado. */
+/* Use the shared sticky header and its measured height on every viewport. */
 .obs-page > .rd-header {
-  position: relative;
-  top: auto;
+  position: sticky;
+  top: 0;
 }
 
 .obs-page > .rd-header ~ main [id] {
-  scroll-margin-top: 16px;
+  scroll-margin-top: calc(var(--rd-header-offset, var(--rd-header-height)) + 16px);
 }
 
 
