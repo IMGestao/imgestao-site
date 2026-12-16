@@ -1,6 +1,6 @@
 import AcademicDashboard from "./AcademicDashboard";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import SiteHeader from "../../shared/layout/SiteHeader";
 import SiteFooter from "../../shared/layout/SiteFooter";
 import SeoHead from "../../shared/seo/SeoHead";
@@ -8,7 +8,6 @@ import { getObservatorioSeo } from "../../shared/seo/seoConfig";
 import { publicacoes } from "../insights/data/publicacoes";
 import { axes, topics } from "./topics";
 import edition from "./pilot.json";
-import InstitutionalEdition from "./InstitutionalEdition";
 import { defaultPeriod, formatPeriod, getComparison, getPeriodError, periodDays } from "./simulatedPeriods";
 import "./observatorio.css";
 
@@ -69,7 +68,7 @@ function amount(row, origin) { return origin === "all" ? row.academic + row.mark
 export default function ObservatorioPage() {
   const [params] = useSearchParams();
   const hydrated = useSyncExternalStore(subscribe, clientReady, serverReady);
-  if (hydrated && params.get("dados") === "instituicoes") return <InstitutionalEdition />;
+  if (hydrated && params.get("dados") === "instituicoes") return <Navigate replace to="/observatorio/" />;
   if (hydrated && params.get("dados") === "piloto") return <Dashboard params={params} hydrated={hydrated}/>;
   return <AcademicDashboard/>;
 }
@@ -137,7 +136,6 @@ function Dashboard({params,hydrated}) {
           <nav className="obs-editions" aria-label="Base de dados">
             <Link to={linkTo(false,-1)} aria-current={!pilot?"page":undefined}>Painel temático</Link>
             <Link to={linkTo(true,-1)} aria-current={pilot?"page":undefined}>Dados do piloto</Link>
-            <Link to="/observatorio/?dados=instituicoes">Publicações por instituição</Link>
           </nav>
           <p className="obs-data-disclosure" role="note">
             {pilot ? <>Dados reais do piloto im-f06-v1: {format(edition.sources.crossref)} registros Crossref e {format(edition.sources["google-news"])} notícias Google News. {format(edition.suggested)} publicações com sugestões automáticas, ainda não validadas. As janelas das origens são diferentes e não permitem comparação temporal.</>
