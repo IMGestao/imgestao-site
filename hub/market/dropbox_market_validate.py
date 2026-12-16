@@ -1,14 +1,21 @@
 """Isolated Dropbox market storage verification. No academic credential fallback."""
 import argparse
-import hashlib
 import json
 import os
 import secrets
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import Mock
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+# Keep the existing direct script entry point used by the Dropbox workflow.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from hub.storage.object_store import DropboxObjectStore, verify_object
 
 EXPECTED = "ti@imgestao.com.br"
 PREFIX = "/IM Estratégia e Gestão/Dados"
@@ -98,16 +105,15 @@ def validate(client, write_probe=False, provision=False):
         raise RuntimeError("Provisioning requires a successful write probe")
     if write_probe:
         # Root is app-relative. Only a unique, newly created probe is removed.
-        path = "/.im-market-probe-" + secrets.token_hex(16) + ".json"
+        key = ".im-market-probe-" + secrets.token_hex(16) + ".json"
         payload = b'{"purpose":"market-storage-integrity-test"}'
-        uploaded = json.loads(client.content("files/upload", path, payload))
+        store = DropboxObjectStore(client)
+        uploaded_id = store.put_new(key, payload)
         try:
-            downloaded = client.content("files/download", path)
-            if hashlib.sha256(payload).digest() != hashlib.sha256(downloaded).digest():
-                raise RuntimeError("Probe content mismatch")
+            verify_object(store, key, payload)
             result["write_probe"] = "verified"
         finally:
-            client.rpc("files/delete_v2", {"path": uploaded["id"]})
+            client.rpc("files/delete_v2", {"path": uploaded_id})
     if provision:
         result["folders_verified"] = ensure_folders(client)
     return result
@@ -159,6 +165,16 @@ class Tests(unittest.TestCase):
                                       b'{"purpose":"market-storage-integrity-test"}']
         self.assertEqual(validate(client, True)["write_probe"], "verified")
         client.rpc.assert_called_with("files/delete_v2", {"path": "id:probe"})
+
+    def test_corrupt_probe_cleans_only_the_created_object_and_skips_provisioning(self):
+        client = Mock()
+        client.rpc.side_effect = [{"email": EXPECTED}, {}, {}]
+        client.content.side_effect = [b'{"id":"id:generated-probe"}', b"corrupt"]
+        with self.assertRaisesRegex(RuntimeError, "Probe content mismatch"):
+            validate(client, True, True)
+        self.assertEqual([call.args[0] for call in client.rpc.call_args_list],
+                         ["users/get_current_account", "users/get_space_usage", "files/delete_v2"])
+        client.rpc.assert_called_with("files/delete_v2", {"path": "id:generated-probe"})
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
