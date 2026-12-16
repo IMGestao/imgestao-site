@@ -138,7 +138,9 @@ def run(output, *, domains=None, themes=None, status_only=False):
     consecutive_failures = 0
     for name, domain, region, theme, expression in queries:
         row = {"source": name, "domain": domain, "region": region, "theme": theme}
-        if not status_only:
+        if status_only:
+            row.update(validated_days=None, observed_index_days=None)
+        else:
             row.update(query_url=query_url(domain, expression), count=None, daily=None)
 
         if stop_reason is not None:
@@ -154,7 +156,12 @@ def run(output, *, domains=None, themes=None, status_only=False):
             else:
                 consecutive_failures = 0
                 row["status"] = "response_validated"
-                if not status_only:
+                if status_only:
+                    row.update(
+                        validated_days=len(daily),
+                        observed_index_days=sum(value > 0 for value in daily.values()),
+                    )
+                else:
                     row.update(daily=daily, count=sum(daily.values()))
 
         rows.append(row)
@@ -169,7 +176,8 @@ def save(output, rows, expected_queries, *, status_only):
     output.write_text(json.dumps({
         "provider": "The GDELT Project", "attribution": "https://www.gdeltproject.org/",
         "retrieved_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "period": "2026-11", "status": "exploratory_not_for_publication",
+        "period": "2026-11",
+        "expected_daily_bins": len(DAYS), "status": "exploratory_not_for_publication",
         "date_basis": "GDELT time bins; publication date not independently verified",
         "limitations": ["exact domains only; aliases unverified",
                         "query matches, not validated primary topics",
@@ -248,6 +256,10 @@ class Tests(unittest.TestCase):
         self.assertEqual([row["status"] for row in report["results"]], [
             "response_validated", "unavailable", "not_attempted", "not_attempted",
         ])
+        self.assertEqual(report["results"][0]["validated_days"], 30)
+        self.assertEqual(report["results"][0]["observed_index_days"], 30)
+        self.assertIsNone(report["results"][1]["validated_days"])
+        self.assertIsNone(report["results"][2]["observed_index_days"])
         for row in report["results"]:
             self.assertFalse({"count", "daily", "query_url"} & row.keys())
 

@@ -26,7 +26,7 @@ jobs:
       ((github.head_ref == 'feature/market-source-discovery-poc01' && github.base_ref == 'feature/observatorio-im-beta-01') ||
       (github.head_ref == 'codex/observatorio-market-week1' && github.base_ref == 'feature/market-source-discovery-poc01')))
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,26 +39,24 @@ jobs:
         run: |
           python -B hub/market/discovery_poc.py --self-test
           python -B hub/market/gkg_probe.py --self-test
-      - name: Probe three historical GDELT GKG archives
-        run: python -B hub/market/gkg_probe.py --stratified
-      - name: Probe GDELT DOC on Tecnoblog
-        if: >-
-          !cancelled() && steps.tests.outcome == 'success' &&
-          (github.event_name == 'workflow_dispatch' || github.head_ref == 'feature/market-source-discovery-poc01')
+      - name: Check November DOC index by outlet
         run: >-
           python -B hub/market/discovery_poc.py
-          --domain tecnoblog.net
           --theme all_indexed
-          --theme inteligencia_artificial
           --status-only
-          --output market-results/status.json
+          --output market-results/doc-november-status.json
+      - name: Check the bounded GKG archive sample
+        if: >-
+          !cancelled() && steps.tests.outcome == 'success' &&
+          github.event_name == 'workflow_dispatch'
+        run: python -B hub/market/gkg_probe.py --stratified
       - name: Preserve diagnostic status
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: market-discovery-status-2026-11
           path: |
-            market-results/status.json
+            market-results/doc-november-status.json
             market-results/gkg-status.json
           if-no-files-found: warn
           retention-days: 7
