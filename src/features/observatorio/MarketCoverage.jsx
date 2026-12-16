@@ -38,13 +38,14 @@ export default function MarketCoverage({sources, validatedMonths}) {
       {doc && <p className="beta04-muted">
         GDELT DOC · O limite de requisições interrompeu a sondagem em {sources.find(source => source.id === doc.blockedSource)?.name ?? doc.blockedSource}. Os outros {doc.notAttempted} veículos ficaram sem consulta nessa execução.
       </p>}
-      <p>O diagnóstico cobre os veículos do catálogo, independentemente dos filtros acima. As verificações medem presença no índice. A ausência nos arquivos lidos deixa a cobertura em aberto. O corpus mensal exige data de publicação conferida, deduplicação, classificação temática e validação dos direitos de uso.</p>
+      <p>O diagnóstico cobre os veículos do catálogo, independentemente dos filtros acima. As verificações medem presença no índice. A ausência nos arquivos lidos deixa a cobertura em aberto. A metodologia utiliza a cobertura observada, sem exigir censo editorial. Repetições de URL no mesmo veículo são removidas; publicações de veículos distintos são preservadas.</p>
       <h3 id="market-editorial-title">Validação editorial</h3>
-      {!validatedMonth && <p>Nenhum dos 15 veículos completou a validação editorial de novembro. A checagem cruzada confirmou datas de publicação em amostras de Ars Technica, Canaltech e The Register. Os indicadores dependem da cobertura mensal, da autorização de uso e da validação temática.</p>}
+      <p className="beta04-muted">Diagnóstico histórico, não constitui requisito de cobertura integral para a nova metodologia.</p>
+      {!validatedMonth && <p>Nenhum dos 15 veículos completou a validação editorial de novembro. A checagem cruzada confirmou datas de publicação em amostras de Ars Technica, Canaltech e The Register. Esse diagnóstico anterior é histórico; cobertura integral não é mais requisito. A autorização de uso e a qualidade da classificação continuam relevantes.</p>}
       <p><a href={editorial.evidence}>Consultar fontes e critérios da validação editorial</a></p>
       <table aria-labelledby="market-editorial-title">
         <thead>
-          <tr><th scope="col">Veículo</th><th scope="col">Índice GDELT</th><th scope="col">Corpus editorial do mês</th></tr>
+          <tr><th scope="col">Veículo</th><th scope="col">Índice GDELT</th><th scope="col">Diagnóstico editorial anterior</th></tr>
         </thead>
         <tbody>
           {sources.map(({id, name}) => (
@@ -62,6 +63,8 @@ export default function MarketCoverage({sources, validatedMonths}) {
           ))}
         </tbody>
       </table>
+      <h3>Consulta BigQuery · 01/11/2026 (UTC)</h3>
+      <p>Diagnóstico de um dia, informado pelo responsável a partir do console: 99 registros, 94 URLs distintas por veículo, cinco repetições literais, 94 títulos e idiomas preenchidos. Sete de 15 veículos tiveram registros. Não representa o mês nem uma classificação temática validada.</p>
       <ul>
         {coverage.evidence.map(({url, label}) => <li key={url}><a href={url}>{label}</a></li>)}
       </ul>
