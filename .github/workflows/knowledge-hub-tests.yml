@@ -61,3 +61,6 @@ jobs:
 
       - name: Testar descoberta tematica global sem rede
         run: python -B -m unittest hub.market.test_bigquery_source_discovery -v
+
+      - name: Testar descoberta semanal e persistencia privada sem rede
+        run: python -B -m unittest hub.market.test_bigquery_source_week hub.market.dropbox_market_validate -v
