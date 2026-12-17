@@ -4,7 +4,7 @@ import json
 import os
 import re
 from hub.storage.object_store import ExperimentalR2ObjectStore, verify_object
-from hub.market.dropbox_market_validate import Client, token, validate, PREFIX
+from hub.market.dropbox_market_validate import Client, DropboxError, token, validate, PREFIX
 
 BUCKET="im-knowledge-market"
 ARTIFACTS=(
@@ -43,15 +43,18 @@ def manifest_bytes():
 
 def migrate(source,store):
     validate(source)  # account identity required before any storage access
+    print("MARKET_DROPBOX_IDENTITY_VERIFIED", flush=True)
     payloads=[]
     for path,key,size,digest in ARTIFACTS:
         data=source.content("files/download",PREFIX+"/"+path)
         if len(data)!=size or sha(data)!=digest:
             raise RuntimeError("source snapshot integrity mismatch")
         payloads.append((key,data))
+    print("MARKET_SOURCE_SNAPSHOTS_VERIFIED", flush=True)
     # All source artifacts verified before any writes.
     for key,data in payloads:
         create_verified(store,key,data)
+    print("MARKET_R2_SNAPSHOTS_VERIFIED", flush=True)
     create_verified(store,MANIFEST_KEY,manifest_bytes())
     assert_ready(store)
     return {"verified_objects":len(payloads),"data_bytes":sum(len(d) for _,d in payloads),
@@ -87,15 +90,28 @@ def build_store():
 def main():
     try:
         store=build_store()
-        result=migrate(Client(token()),store)
+        print("MARKET_R2_CONFIG_FORMAT_VERIFIED", flush=True)
+        source=Client(token())
+        print("MARKET_DROPBOX_TOKEN_EXCHANGE_VERIFIED", flush=True)
+        result=migrate(source,store)
         print("MARKET_R2_CUTOVER_VERIFIED",json.dumps(result))
     except Exception as exc:
         # Never log provider response, credential, or private object data.
         print("MARKET_R2_CUTOVER_BLOCKED",type(exc).__name__)
         if isinstance(exc,RuntimeError) and str(exc) in (
                 "confirm dedicated private Standard bucket and usage before cutover",
-                "market R2 credentials missing"):
+                "market R2 credentials missing",
+                "invalid Cloudflare account identifier",
+                "Account mismatch: refusing all writes",
+                "source snapshot integrity mismatch",
+                "Probe content mismatch",
+                "R2 cutover integrity mismatch"):
             print(str(exc))
+        # Print only typed numeric HTTP status, never raw provider response.
+        status = (exc.status if isinstance(exc, DropboxError) else
+                  getattr(exc,"response",{}).get("ResponseMetadata",{}).get("HTTPStatusCode"))
+        if type(status) is int and 100 <= status <= 599:
+            print("MARKET_PROVIDER_HTTP_STATUS", status)
         raise SystemExit(1) from None
 
 if __name__=="__main__":
