@@ -13,7 +13,7 @@ jobs:
   verify:
     if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     permissions:
       contents: read
       id-token: write
@@ -142,3 +142,28 @@ jobs:
         run: |
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
           python3 -B -m hub.market.source_discovery_private --persist
+
+      - name: Verify weekly evidence and private catalog destination
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_bigquery_market_catalog -v
+          python3 -B -m hub.market.market_catalog_private --preflight
+      - name: Query complete November and assess candidates (5 GiB cap)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.bigquery_market_catalog
+      - name: Persist private candidate catalog without source activation
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.market_catalog_private --persist
