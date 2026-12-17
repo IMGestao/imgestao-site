@@ -58,13 +58,19 @@
       "TOP-019": 32,
       "TOP-005": 13,
       "TOP-006": 5
+    },
+    "statusCounts": {
+      "sem_correspondencia": 407479,
+      "candidato": 86331,
+      "revisao_documental": 98993
     }
   },
   "evidence": {
     "classificationRun": "https://github.com/IMGestao/imgestao-site/actions/runs/48475314434",
     "collectionRun": "https://github.com/IMGestao/imgestao-site/actions/runs/48450537694",
     "auditRun": "https://github.com/IMGestao/imgestao-site/actions/runs/48475833055",
-    "validationJob": "https://github.com/IMGestao/imgestao-site/actions/runs/48475314434/job/148909318765"
+    "validationJob": "https://github.com/IMGestao/imgestao-site/actions/runs/48475314434/job/148909318765",
+    "originalClassificationJob": "https://github.com/IMGestao/imgestao-site/actions/runs/48450537694/job/148825306521"
   },
   "provenanceNote": "Aggregate totals transcribed programmatically from the independent replay job log; reconciled with the audited public academic summary by window, unique works and institution count. No semantic approval. No monthly or institution-level strategic totals in this snapshot."
 }

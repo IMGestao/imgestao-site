@@ -68,6 +68,9 @@ try{
   await page.locator("#beta-institution").waitFor();
   const academicWorks=await page.locator("#obs-period-total").innerText();
   assert.equal(academicWorks,"592.803");
+  await waitText("#academic-edition-base",academicWorks);
+  const coverageCounts=await page.locator("[data-coverage-status]").allTextContents();
+  assert.deepEqual(coverageCounts,["86.331","407.479","98.993"]);
   await primary.getByRole("link",{name:"Temas estratégicos",exact:true}).click();
   await page.waitForURL("**/observatorio/temas/");
   await waitWorkspace("Temas estratégicos","#topic-bars");
@@ -77,6 +80,7 @@ try{
   assert.equal(await page.locator(".obs-axis-nav a").count(),4);
   assert.ok(await page.getByText("Classificação acadêmica ampliada — validação semântica pendente",{exact:true}).isVisible());
   await waitText("#strategy-academic-base",academicWorks);
+  assert.deepEqual(await page.locator("[data-coverage-status]").allTextContents(),coverageCounts);
   await waitText("#strategy-total","101.200");
   await waitText("#strategy-academic-total","101.200");
   await waitText("#strategy-market-total","Sem dados");

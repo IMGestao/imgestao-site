@@ -7,6 +7,7 @@ import institutionIndex from "./institution-filter-index.json";
 import "./beta04.css";
 import PeriodFilter from "./PeriodFilter";
 import {formatMonth} from "./periodFormat";
+import AcademicEditionCoverage from "./AcademicEditionCoverage";
 
 const fmt=n=>new Intl.NumberFormat("pt-BR").format(n);
 const percent=(n,d)=>d?(n/d*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—";
@@ -130,6 +131,7 @@ function DashboardScope({institution,chooseInstitution,category,changeCategory,i
           <section className="beta04-panel"><h2>Evolução mensal</h2><div className="beta04-chart" role="img" aria-label="Publicações por mês">{series.map((n,i)=><div key={summary.months[start+i]}><span>{fmt(n)}</span><i style={{height:Math.max(2,n/max*100)+"%",background:colors[area]||"#438ecb"}}/><small>{summary.months[start+i].slice(5)}/{summary.months[start+i].slice(2,4)}</small></div>)}</div><details><summary>Consultar tabela mensal</summary><table id="obs-monthly-coverage"><thead><tr><th scope="col">Mês</th><th scope="col">Publicações</th></tr></thead><tbody>{series.map((n,i)=><tr key={summary.months[start+i]}><th scope="row">{summary.months[start+i]}</th><td>{fmt(n)}</td></tr>)}</tbody></table></details><p className="beta04-muted">Comparação anual indisponível: edição anterior ainda não consolidada.</p></section>
            {!institution&&institutionReady&&<InstitutionalRanking key={selected?.id||"all"} nodeId={selected?.id||"all"} nodeLabel={selected?.label} start={start} end={end} months={summary.months} sourceRevision={summary.sourceRevision} taxonomySha256={summary.taxonomySha256} institutions={eligibleInstitutions} onSelect={id=>chooseInstitution(id,path)}/>}
            {isTopic&&<PublicationReferences key={selected.id} topicId={selected.id} fieldId={path[1]} institution={institution} start={start} end={end}/>}
+          <AcademicEditionCoverage/>
           <section className="beta04-panel beta04-method"><h2>Metodologia e cobertura</h2><p>Hierarquia acadêmica: edição de referência do OpenAlex, fixada por hash. As três áreas agregam quatro domínios científicos. As contagens podem diferir da análise anterior, que priorizava os domínios registrados na coleta. A distribuição exclusiva usa unanimidade ou maioria estrita dos temas; as incidências em níveis inferiores podem se sobrepor. {fmt(metrics.withTopics)} publicações possuem temas associados na edição anual. Nomes originais dos assuntos e disciplinas são mantidos para rastreabilidade. Ao entrar em uma área, o indicador passa da classificação exclusiva para a incidência de temas, que inclui obras multidisciplinares.</p><p>Período anual: dezembro de 2025 a novembro de 2026. Nenhum indicador da taxonomia estratégica IM foi publicado como validado. <a href={annual.source}>Consultar relatório da coleta</a>.</p>{institution&&<p>A seleção institucional segue os vínculos de coleta auditados; uma publicação pode integrar mais de uma instituição. Assuntos e palavras-chave dos cartões referem-se ao catálogo anual do escopo selecionado.</p>}</section>
           </>}
         </div>
