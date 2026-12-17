@@ -72,3 +72,48 @@ jobs:
           else
             echo "No thematic dry run requested"
           fi
+
+      - name: Global thematic discovery live one-day pilot
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_LIVE_20261101_V1" ]; then
+            echo "No thematic live query requested"
+            exit 0
+          fi
+          # Read project-wide job metadata, no data query. Fail closed if not authorized.
+          python3 - <<'PY'
+          import datetime as dt
+          from google.cloud import bigquery
+          client = bigquery.Client(project="im-knowledge-hub")
+          now = dt.datetime.now(dt.timezone.utc)
+          start = now.replace(day=1,hour=0,minute=0,second=0,microsecond=0)-dt.timedelta(days=1)
+          count = used = 0
+          for job in client.list_jobs(all_users=True,min_creation_time=start,max_results=10001):
+              count += 1
+              if count > 10000:
+                  raise SystemExit("Blocked: incomplete project job audit")
+              if job.job_type != "query":
+                  continue
+              if job.state != "DONE":
+                  raise SystemExit("Blocked: concurrent query job")
+              billed = job.total_bytes_billed
+              if billed is None:
+                  if job.error_result:
+                      continue
+                  raise SystemExit("Blocked: missing query billing metadata")
+              used += billed
+          # Conservative project-local ceiling, not account-wide billing guarantee.
+          print("PROJECT_MONTH_JOB_BYTES",used,"JOBS_INSPECTED",count)
+          if used + 128*1024**2 > 900*1024**3:
+              raise SystemExit("Blocked: exceeds conservative project budget")
+          PY
+          python3 -m hub.market.bigquery_source_discovery --execute --approved-remaining-bytes 134217728 --output "$RUNNER_TEMP/global-theme-live.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          report=json.loads((Path(os.environ["RUNNER_TEMP"])/"global-theme-live.json").read_text())
+          # Public repository: limited diagnostic sample of domain names and counts only.
+          # Never expose titles, URLs, credentials or the full candidate report.
+          sample=[{k:r[k] for k in ("host","distinct_urls","candidate_urls","candidate_share","axes","themes")} for r in report["candidates"][:25]]
+          print("GLOBAL_THEME_SAMPLE",json.dumps(sample,ensure_ascii=True))
+          PY
