@@ -1,4 +1,6 @@
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from unittest.mock import Mock,patch
 from hub.market import r2_market_cutover as m
 
@@ -56,5 +58,23 @@ class CutoverTests(unittest.TestCase):
     @patch.dict("os.environ",{"R2_MARKET_PRIVATE_CONFIRMED":"yes"},clear=True)
     def test_credentials_required(self):
         with self.assertRaises(RuntimeError): m.build_store()
+
+    @patch.dict("os.environ",{"R2_MARKET_PRIVATE_CONFIRMED":"yes", "R2_MARKET_ACCOUNT_ID":"not-an-account-id",
+        "R2_MARKET_ACCESS_KEY_ID":"test-key","R2_MARKET_SECRET_ACCESS_KEY":"test-secret"},clear=True)
+    def test_invalid_account_id_diagnosed_without_value(self):
+        out=StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            m.main()
+        self.assertIn("invalid Cloudflare account identifier",out.getvalue())
+        self.assertNotIn("not-an-account-id",out.getvalue())
+        self.assertNotIn("test-secret",out.getvalue())
+
+    @patch.object(m,"build_store",side_effect=RuntimeError("private-sensitive-value"))
+    def test_unknown_error_not_exposed(self,build):
+        out=StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            m.main()
+        self.assertIn("MARKET_R2_CUTOVER_BLOCKED RuntimeError",out.getvalue())
+        self.assertNotIn("private-sensitive-value",out.getvalue())
 
 if __name__=="__main__": unittest.main()
