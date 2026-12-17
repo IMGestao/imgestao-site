@@ -58,3 +58,6 @@ jobs:
 
       - name: Testar automacao GAL e controle de orcamento sem rede
         run: python -B -m unittest hub.market.test_bigquery_batch -v
+
+      - name: Testar descoberta tematica global sem rede
+        run: python -B -m unittest hub.market.test_bigquery_source_discovery -v
