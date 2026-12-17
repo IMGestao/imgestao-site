@@ -63,3 +63,12 @@ jobs:
           else
             echo "No global live query requested"
           fi
+
+      - name: Global thematic discovery dry run (explicit marker only)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "GLOBAL_THEME_DRY_20261101_V1" ]; then
+            python3 -m hub.market.bigquery_source_discovery --output "$RUNNER_TEMP/global-theme-dry.json"
+          else
+            echo "No thematic dry run requested"
+          fi
