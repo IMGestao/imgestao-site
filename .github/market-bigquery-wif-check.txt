@@ -7,3 +7,6 @@ GLOBAL_THEME_DRY_20261101_V1
 
 2026-12-17: owner authorized effective thematic discovery. One day, no paid API, 128 MiB cap, project usage audit before data query.
 GLOBAL_THEME_LIVE_20261101_V1
+
+2026-12-17: owner authorized six-language vocabulary, private persistence and seven-day discovery. One query, cap 1 GiB, verified market Dropbox only, no catalog approval.
+GLOBAL_THEME_WEEK_20261101_07_V2
