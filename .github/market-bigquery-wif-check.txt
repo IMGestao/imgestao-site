@@ -10,3 +10,6 @@ GLOBAL_THEME_LIVE_20261101_V1
 
 2026-12-17: owner authorized six-language vocabulary, private persistence and seven-day discovery. One query, cap 1 GiB, verified market Dropbox only, no catalog approval.
 GLOBAL_THEME_WEEK_20261101_07_V2
+
+2026-12-17: owner authorized consolidation of market catalog through global discovery. November 2026, cap 5 GiB, private Silver snapshot, no automatic source activation.
+GLOBAL_MARKET_CATALOG_202611_V1
