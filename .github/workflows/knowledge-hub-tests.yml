@@ -67,3 +67,6 @@ jobs:
 
       - name: Testar catalogo mensal sem rede
         run: python -B -m unittest hub.market.test_bigquery_market_catalog -v
+
+      - name: Testar migracao R2 de mercado sem rede
+        run: python -B -m unittest hub.market.test_r2_market_cutover -v
