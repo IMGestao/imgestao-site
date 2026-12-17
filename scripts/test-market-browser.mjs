@@ -7,6 +7,15 @@ try{
  for(const width of [390,820,1440]){
   const page=await browser.newPage({viewport:{width,height:900}});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  const waitWorkspace=async (title,selector)=>{
+    await page.waitForFunction(({title,selector})=>document.querySelector(".obs-workspace-title")?.textContent?.trim()===title && !!document.querySelector(selector) && document.querySelector(".obs-workspace-nav [aria-current=page]")?.textContent?.trim()===title,{title,selector},{timeout:15000});
+    assert.equal(await page.locator(".obs-workspace-title").innerText(),title);
+  };
+  const waitText=async(selector,expected)=>{
+    await page.waitForFunction(({selector,expected})=>document.querySelector(selector)?.textContent?.trim()===expected,{selector,expected},{timeout:10000});
+    assert.equal(await page.locator(selector).innerText(),expected);
+  };
+  try{
   await page.goto(process.env.PREVIEW+"/observatorio/");
   const primary=page.getByRole("navigation",{name:"Páginas do Observatório"});
   const modes=page.getByRole("navigation",{name:"Modos de exploração"});
@@ -59,27 +68,47 @@ try{
   await page.locator("#beta-institution").waitFor();
   await primary.getByRole("link",{name:"Temas estratégicos",exact:true}).click();
   await page.waitForURL("**/observatorio/temas/");
-  assert.equal(await page.locator(".obs-workspace-title").innerText(),"Temas estratégicos");
+  await waitWorkspace("Temas estratégicos","#topic-bars");
+  assert.equal(await page.locator(".obs-source-switch").count(),0);
+  assert.equal(await page.evaluate(()=>window.__observatorioSession),"same-document");
   assert.equal(await page.locator("#topic-bars button").count(),19);
   assert.equal(await page.locator(".obs-axis-nav a").count(),4);
   assert.ok(await page.getByText("Classificação experimental — dados reais do piloto",{exact:true}).isVisible());
   assert.equal(await page.locator("#strategy-total").innerText(),"473");
   await page.getByRole("button",{name:"Informações de Mercado",exact:true}).click();
-  assert.equal(await page.locator("#strategy-total").innerText(),"29");
+  await waitText("#strategy-total","29");
   await page.getByRole("button",{name:"Inteligência Artificial",exact:true}).click();
-  assert.equal(await page.locator(".obs-detail-highlight strong").innerText(),"6");
+  await waitText(".obs-detail-highlight strong","6");
   await page.locator(".obs-axis-nav a").nth(1).click();
+  await page.waitForURL("**/observatorio/temas/?eixo=estrategia-e-execucao");
+  await page.waitForFunction(()=>document.querySelectorAll("#topic-bars button").length===6 && document.querySelector(".obs-axis-nav a[aria-current=page]")?.getAttribute("href")?.includes("eixo=estrategia-e-execucao"));
   assert.equal(await page.locator("#topic-bars button").count(),6);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:process.env.PLAYWRIGHT_ROOT+"/evidencias/temas-"+width+".png",fullPage:true});
+  await page.goto(process.env.PREVIEW+"/observatorio/temas/");
+  await waitWorkspace("Temas estratégicos","#topic-bars");
+  assert.equal(await page.locator("#topic-bars button").count(),19);
+  await waitText("#strategy-total","473");
   await page.goto(process.env.PREVIEW+"/observatorio/?dados=piloto&eixo=governanca-e-gestao");
   await page.waitForURL("**/observatorio/temas/?eixo=governanca-e-gestao");
+  await waitWorkspace("Temas estratégicos","#topic-bars");
+  await page.waitForFunction(()=>document.querySelectorAll("#topic-bars button").length===6 && document.querySelector(".obs-axis-nav a[aria-current=page]")?.getAttribute("href")?.includes("eixo=governanca-e-gestao"));
   assert.equal(await page.locator("#topic-bars button").count(),6);
   assert.match(await page.locator('meta[name=robots]').getAttribute("content"),/noindex/);
   await primary.getByRole("link",{name:"Inteligência do conhecimento",exact:true}).click();
-  await page.locator("#beta-institution").waitFor();
+  await page.waitForURL("**/observatorio/");
+  await waitWorkspace("Inteligência do conhecimento","#beta-institution");
+  assert.equal(await modes.getByRole("link").count(),2);
+  await page.goBack();
+  await waitWorkspace("Temas estratégicos","#topic-bars");
+  await page.goForward();
+  await waitWorkspace("Inteligência do conhecimento","#beta-institution");
   assert.deepEqual(errors,[]);
   console.log("MARKET_DASHBOARD_APPROVED",width);
-  await page.close();
+  }catch(error){
+    await page.screenshot({path:process.env.PLAYWRIGHT_ROOT+"/evidencias/market-failure-"+width+".png",fullPage:true}).catch(()=>{});
+    console.error("WORKSPACE_FAILURE",width,page.url(),await page.locator(".obs-workspace-title").allTextContents());
+    throw error;
+  }finally{await page.close()}
  }
 }finally{await browser.close()}
