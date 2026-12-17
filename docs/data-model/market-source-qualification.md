@@ -58,3 +58,26 @@ Wikidata https://www.wikidata.org/wiki/Wikidata:Licensing e
 https://www.wikidata.org/wiki/Help:Data_access;
 QLever https://www.wikidata.org/wiki/Wikidata:QLever.
 Histórico de auditoria e diretrizes do responsável: #57, #70.
+
+## Execução real V1 — 17/12/2026
+[Run 50182963117](https://github.com/IMGestao/imgestao-site/actions/runs/50182963117), job 154760382535. 22 testes aprovados.
+Diretório: 15.495 registros válidos de notícias, 683 consultorias e
+49.146 acadêmicos, nos três grupos consultados. Não representam
+quantidade de veículos únicos nem cobertura exaustiva do diretório.
+Leitura autenticada do R2, 6.995 candidatos e 41.970 URLs reconciliados.
+
+| Status | Domínios | URLs candidatas | Recorrentes |
+|---|---:|---:|---:|
+| blocked_consultancy_signal | 0 | 0 | 0 |
+| conflicting_identity_review | 0 | 0 | 0 |
+| editorial_direct_evidence | 13 | 354 | 12 |
+| editorial_directory_evidence | 1447 | 9993 | 940 |
+| excluded_verified_consultancy | 1 | 3 | 1 |
+| excluded_verified_nonjournalism | 3 | 93 | 3 |
+| institutional_or_path_signal | 110 | 465 | 50 |
+| noneditorial_directory_signal | 16 | 52 | 7 |
+| unresolved | 5405 | 31010 | 3083 |
+
+Resultado privado verificado: 393.853 bytes, SHA-256
+`e7f23cd24f7b53e955a1ec364e906d460446210a69da29c157ecd822cf461341`.
+Sem fontes aprovadas ou ativadas. A base v1 permanece imutável.
