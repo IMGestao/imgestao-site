@@ -1,0 +1,1 @@
+Initial marker. Edit this file only after WIF setup and review; a push starts the bounded authentication check.
