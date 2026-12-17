@@ -4,6 +4,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import unicodedata
 from pathlib import Path
 
 CAP = 5 * 1024**3
@@ -42,7 +43,7 @@ def terms():
 
 def pattern(words):
     # BigQuery RE2; Unicode boundaries prevent matches inside longer words.
-    return r"(?:^|[^\p{L}\p{N}])(?:" + "|".join(re.escape(w.casefold()) for w in words) + r")(?:$|[^\p{L}\p{N}])"
+    return r"(?:^|[^\p{L}\p{N}])(?:" + "|".join(re.sub(r"([\\.^$|?*+(){}\[\]])", r"\\\1", unicodedata.normalize("NFKC", w).casefold()) for w in words) + r")(?:$|[^\p{L}\p{N}])"
 
 def query_spec():
     vocabulary = terms()
