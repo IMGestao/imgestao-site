@@ -13,7 +13,7 @@ jobs:
   verify:
     if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
@@ -117,3 +117,28 @@ jobs:
           sample=[{k:r[k] for k in ("host","distinct_urls","candidate_urls","candidate_share","axes","themes")} for r in report["candidates"][:25]]
           print("GLOBAL_THEME_SAMPLE",json.dumps(sample,ensure_ascii=True))
           PY
+
+      - name: Gate weekly discovery and verify private destination
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_bigquery_source_week hub.market.dropbox_market_validate -v
+          python3 -B -m hub.market.source_discovery_private --preflight
+      - name: Run seven-day thematic discovery (1 GiB cap)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m hub.market.bigquery_source_week
+      - name: Persist and verify complete snapshot in private market Dropbox
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m hub.market.source_discovery_private --persist
