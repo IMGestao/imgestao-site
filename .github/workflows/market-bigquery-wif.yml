@@ -54,3 +54,12 @@ jobs:
           if result["status"] != "dry_run_only":
               raise SystemExit("GAL estimate exceeds pilot cap; no data query executed")
           PY
+
+      - name: Global one-day GAL diagnostic (explicit pilot marker only)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "GLOBAL_GAL_20261101_POC_V1" ]; then
+            python3 -m hub.market.bigquery_global_day
+          else
+            echo "No global live query requested"
+          fi
