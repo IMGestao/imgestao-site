@@ -1,0 +1,2 @@
+2026-12-17: owner requested cutover of market storage before historical collection. Run only if private destination confirmed and secrets configured.
+MARKET_R2_CUTOVER_20261217_V1
