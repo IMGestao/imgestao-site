@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "status": "technical_replay_verified_semantic_review_pending",
+  "source": "openalex",
+  "period": {
+    "start": "2025-12-01",
+    "end": "2026-11-30"
+  },
+  "sourceRevision": "0166254701111240000000350a9cca1",
+  "academicScope": {
+    "uniqueWorks": 592803,
+    "institutions": 48
+  },
+  "classification": {
+    "version": "im-openalex-annual-candidate-v1",
+    "semanticAcceptance": false,
+    "candidateWorks": 86331,
+    "incidences": 101200,
+    "reviewSample": 2033,
+    "topics": {
+      "TOP-001": 16071,
+      "TOP-002": 180,
+      "TOP-003": 147,
+      "TOP-004": 352,
+      "TOP-005": 19,
+      "TOP-006": 12,
+      "TOP-007": 1487,
+      "TOP-008": 2132,
+      "TOP-009": 1862,
+      "TOP-010": 4417,
+      "TOP-011": 172,
+      "TOP-012": 3201,
+      "TOP-013": 51639,
+      "TOP-014": 4293,
+      "TOP-015": 1456,
+      "TOP-016": 2084,
+      "TOP-017": 11193,
+      "TOP-018": 441,
+      "TOP-019": 42
+    },
+    "assignmentsWithoutTitleEvidence": {
+      "TOP-017": 9061,
+      "TOP-013": 32133,
+      "TOP-001": 9942,
+      "TOP-010": 3610,
+      "TOP-014": 3952,
+      "TOP-012": 2631,
+      "TOP-008": 1963,
+      "TOP-009": 1705,
+      "TOP-018": 402,
+      "TOP-016": 1733,
+      "TOP-007": 1391,
+      "TOP-015": 758,
+      "TOP-002": 145,
+      "TOP-004": 266,
+      "TOP-003": 113,
+      "TOP-011": 138,
+      "TOP-019": 32,
+      "TOP-005": 13,
+      "TOP-006": 5
+    }
+  },
+  "evidence": {
+    "classificationRun": "https://github.com/IMGestao/imgestao-site/actions/runs/48475314434",
+    "collectionRun": "https://github.com/IMGestao/imgestao-site/actions/runs/48450537694",
+    "auditRun": "https://github.com/IMGestao/imgestao-site/actions/runs/48475833055",
+    "validationJob": "https://github.com/IMGestao/imgestao-site/actions/runs/48475314434/job/148909318765"
+  },
+  "provenanceNote": "Aggregate totals transcribed programmatically from the independent replay job log; reconciled with the audited public academic summary by window, unique works and institution count. No semantic approval. No monthly or institution-level strategic totals in this snapshot."
+}

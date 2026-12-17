@@ -115,7 +115,7 @@ function DashboardScope({institution,chooseInstitution,category,changeCategory,i
           {!institutionReady&&<p className="beta04-muted">Filtro institucional em validação técnica.</p>}
           <PeriodFilter key={periodReset} months={summary.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
           {["Área do conhecimento","Disciplina","Subárea","Assunto"].map((label,i)=><div key={label}><label htmlFor={"beta-level-"+(i+1)}>{label}</label>{selectLevel(i+1)}</div>)}
-          <button type="button" className="beta04-reset" onClick={reset}>Limpar filtros</button><p className="beta04-muted">Explore a hierarquia acadêmica. A classificação nos 19 temas estratégicos ainda está em validação.</p>
+          <button type="button" className="beta04-reset" onClick={reset}>Limpar filtros</button><p className="beta04-muted">Explore a hierarquia acadêmica. <a href="/observatorio/temas/">Consultar os 19 temas estratégicos da edição anual</a> (classificação candidata; validação semântica pendente).</p>
         </details></aside>
         <div className="beta04-content">
           {institution&&<p className="beta04-muted" id="beta-institution-scope">Instituição: <strong>{institutionName}</strong>. Obras da coleta institucional auditada. <button type="button" className="beta04-reset beta04-back-rank" onClick={()=>chooseInstitution("",path)}>Voltar ao ranking institucional</button></p>}
