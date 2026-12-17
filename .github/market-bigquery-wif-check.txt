@@ -1,1 +1,3 @@
 Initial marker. Edit this file only after WIF setup and review; a push starts the bounded authentication check.
+
+2026-12-17: owner authorized initial authenticated SELECT 1 and GAL dry-run only; WIF provider and service account configured.
