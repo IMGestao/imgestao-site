@@ -1,0 +1,52 @@
+name: Market - BigQuery WIF authentication check
+on:
+  push:
+    branches: [feature/market-bigquery-hf-poc]
+    paths:
+      - '.github/market-bigquery-wif-check.txt'
+
+permissions: {}
+concurrency:
+  group: market-bigquery-wif-check
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && vars.GCP_WIF_PROVIDER != '' && vars.GCP_BIGQUERY_SERVICE_ACCOUNT != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install BigQuery client before requesting short-lived identity
+        run: python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 'google-cloud-bigquery>=3.30,<4'
+      - name: Authenticate using OIDC and restricted service account
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: im-knowledge-hub
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_BIGQUERY_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+          cleanup_credentials: true
+      - name: Verify authenticated job and estimate GAL query only
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          from google.cloud import bigquery
+          from hub.market.bigquery_discovery import discover, MAX_BYTES
+          client = bigquery.Client(project="im-knowledge-hub")
+          job = client.query("SELECT 1 AS ok", job_config=bigquery.QueryJobConfig(
+              maximum_bytes_billed=MAX_BYTES, job_timeout_ms=120000))
+          rows = list(job.result(timeout=150))
+          if len(rows) != 1 or rows[0].ok != 1:
+              raise RuntimeError("authentication check failed")
+          print("BIGQUERY_AUTH_OK")
+          result = discover(client, bigquery, datetime.date(2026, 11, 1), execute=False)
+          print("GAL_DRY_RUN", json.dumps(result))
+          if result["status"] != "dry_run_only":
+              raise SystemExit("GAL estimate exceeds pilot cap; no data query executed")
+          PY
