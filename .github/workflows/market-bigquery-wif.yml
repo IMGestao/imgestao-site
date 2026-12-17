@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && vars.GCP_WIF_PROVIDER != '' && vars.GCP_BIGQUERY_SERVICE_ACCOUNT != '' }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -29,9 +29,10 @@ jobs:
       - name: Authenticate using OIDC and restricted service account
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
+          # Resource identifiers only, not credentials; Google issues short-lived tokens.
           project_id: im-knowledge-hub
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_BIGQUERY_SERVICE_ACCOUNT }}
+          workload_identity_provider: projects/374309601076/locations/global/workloadIdentityPools/im-github/providers/github-actions
+          service_account: im-bigquery-reader@im-knowledge-hub.iam.gserviceaccount.com
           create_credentials_file: true
           cleanup_credentials: true
       - name: Verify authenticated job and estimate GAL query only
