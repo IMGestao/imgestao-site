@@ -31,3 +31,27 @@ do coletor historico ainda e pendente; nao existe agendamento novo.
 A aprovacao das fontes e do modelo semantico continua obrigatoria.
 Os arquivos existentes sao agregados preliminares, nao noticias completas.
 Nao habilitar faturamento extra nem alterar main, Pages ou academia.
+
+## Evidencia da execucao real — 17/12/2026
+Apos correcao do formato do Account ID, a segunda tentativa da execucao
+[50173770032](https://github.com/IMGestao/imgestao-site/actions/runs/50173770032)
+(job 154730077231) concluiu com sucesso. Dez testes automatizados passaram.
+A autenticacao Dropbox mercado e a identidade da conta foram verificadas.
+Os dois snapshots tiveram tamanho e SHA-256 conferidos antes da gravacao
+e novamente apos leitura autenticada no R2. Manifesto gravado e relido.
+Resultado: `MARKET_R2_CUTOVER_VERIFIED`, verified_objects=2,
+data_bytes=1308132, manifest_verified=true, publishable=false.
+
+| Objeto no bucket im-knowledge-market | Bytes | SHA-256 |
+|---|---:|---|
+| bronze/market/market-discovery-20261101-07-v2.json.gz | 452635 | 0c648568d9a2aa6065f5737bc3928f49893f488f5700c74555eee90e4186ee93 |
+| silver/market/market-catalog-202611-v1.json.gz | 855497 | 853d48f6d19ca0f9686c683543cb8daab2855e195ce505a9050dadce47798781 |
+| logs/market-cutover-20261217-v1.json | manifesto | leitura e integridade verificadas |
+
+R2 mercado: destino de persistencia tecnicamente validado para os
+snapshots auditados. A privacidade e a franquia foram atestadas pelo
+responsavel via variavel, nao auditadas pela API S3. Originais Dropbox
+mantidos. Sem alteracao da academia, main ou Pages. O gate de historico
+continua exigindo nova verificacao de integridade na execucao futura,
+catalogo aprovado e implementacao da coleta; nao equivale a historico
+coletado ou catalogo permanente aprovado.
