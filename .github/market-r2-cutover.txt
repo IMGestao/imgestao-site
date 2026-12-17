@@ -1,2 +1,4 @@
 2026-12-17: owner requested cutover of market storage before historical collection. Run only if private destination confirmed and secrets configured.
 MARKET_R2_CUTOVER_20261217_V1
+2026-12-17: retry once after the owner confirmed setup; first authenticated attempt reached transfer and returned an unspecified RuntimeError. This retry includes fixed stage markers and redacted diagnostics, with identical write and integrity safeguards.
+MARKET_R2_CUTOVER_20261217_DIAGNOSTIC_V2
