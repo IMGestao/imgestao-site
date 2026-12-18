@@ -6,16 +6,14 @@ import {publicacoes} from "../insights/data/publicacoes";
 import {axes,topics} from "./topics";
 import edition from "./strategic-academic-edition.json";
 import summary from "./beta04-summary.json";
-import {validateStrategic,validateStrategicMonthly,strategicPeriod,amount,total} from "./strategicMetrics";
+import {validateStrategicMonthly,strategicPeriod,amount,total} from "./strategicMetrics";
 import monthly from "./strategic-academic-monthly.json";
-import AcademicEditionCoverage from "./AcademicEditionCoverage";
 import PeriodFilter from "./PeriodFilter";
 import {formatMonth} from "./periodFormat";
 const format=n=>n==null?"Sem dados":n.toLocaleString("pt-BR");
 const percent=(n,d)=>n!=null&&d?((n/d)*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%":"Indisp.";
 const axisSlugs=["estrategia-e-execucao","governanca-e-gestao","transformacao-organizacional-e-digital"];
 const originLabels={all:"Todas as origens",academic:"Conhecimento Acadêmico",market:"Informações de Mercado"};
-const valid=validateStrategic(edition,summary,topics);
 const marketEdition=readEdition(afp,topics);
 const monthlyReady=validateStrategicMonthly(monthly,edition,summary,topics);
 
@@ -35,8 +33,6 @@ export default function StrategicDashboard(){
   const hasData=universe!==null;
   const article=publicacoes.find(a=>a.slug===topic.slug);
   return <section className="obs-strategic" aria-label="Análise dos temas estratégicos">
-    <div className="obs-strategy-note" role="note"><strong>Classificação acadêmica ampliada — validação semântica pendente</strong><p>{valid?<>Mesma edição anual da Inteligência do conhecimento. Os 19 temas representam incidências candidatas, não o total de publicações únicas.</>:"Edição acadêmica divergente: indicadores estratégicos bloqueados."} O piloto AFP identifica termos nos títulos. As duas origens usam métodos distintos. <Link to="/observatorio/?dados=mercado">Explorar o piloto AFP</Link></p><details><summary>Período, metodologia e evidências</summary><p>Dez/2025 a Nov/2026. Uma publicação pode estar associada a vários temas. A reprodução técnica da classificação foi aprovada; a revisão semântica de {format(edition.classification.reviewSample)} registros permanece pendente. {monthlyReady?"Séries mensais reconciliadas com a edição anual.":"A série temporal estratégica aguarda extração e reconciliação."} <a href={edition.evidence.classificationRun}>Consultar validação técnica</a>.</p><p>Mercado: GDELT, domínios da AFP e créditos explícitos em outros sites. A cobertura é parcial.</p></details></div>
-    <AcademicEditionCoverage strategic/>
     <div className="beta04-kpis obs-strategy-kpis" aria-live="polite"><article><span>Temas estratégicos</span><strong>19</strong><small>3 eixos</small></article><article><span>Incidências no recorte</span><strong id="strategy-total">{format(total(filtered,origin))}</strong><small>{origin==="all"?"Acadêmicas e de mercado":origin==="academic"?"Classificação candidata":"Piloto AFP"}</small></article><article><span>Incidências acadêmicas</span><strong id="strategy-academic-total">{origin==="market"?"—":format(total(filtered,"academic"))}</strong><small>{periodLabel}</small></article><article><span>Incidências de mercado</span><strong id="strategy-market-total">{origin==="academic"?"—":format(total(filtered,"market"))}</strong><small>Piloto AFP</small></article></div>
     <nav className="obs-axis-nav" aria-label="Explorar por eixo estratégico">
       {["Todos os eixos",...axes].map((name,position)=>{
