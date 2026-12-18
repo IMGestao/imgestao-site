@@ -1,0 +1,44 @@
+Initial marker. Edit this file only after WIF setup and review; a push starts the bounded authentication check.
+
+2026-12-17: owner authorized initial authenticated SELECT 1 and GAL dry-run only; WIF provider and service account configured.
+
+GLOBAL_GAL_20261101_POC_V1
+GLOBAL_THEME_DRY_20261101_V1
+
+2026-12-17: owner authorized effective thematic discovery. One day, no paid API, 128 MiB cap, project usage audit before data query.
+GLOBAL_THEME_LIVE_20261101_V1
+
+2026-12-17: owner authorized six-language vocabulary, private persistence and seven-day discovery. One query, cap 1 GiB, verified market Dropbox only, no catalog approval.
+GLOBAL_THEME_WEEK_20261101_07_V2
+
+2026-12-17: owner authorized consolidation of market catalog through global discovery. November 2026, cap 5 GiB, private Silver snapshot, no automatic source activation.
+GLOBAL_MARKET_CATALOG_202611_V1
+
+2026-12-17: AFP annual observed coverage pilot requested; twelve completed months; 80 GiB technical cap, project audit, private R2 aggregates only.
+AFP_OBSERVED_202512_202611_V1
+
+Diagnostic retry after Forbidden; same fixed BigQuery job ID and immutable target; no duplicate data job.
+AFP_OBSERVED_202512_202611_V1
+
+Inspect existing fixed job rather than submit a new job; keep immutable private destination.
+AFP_OBSERVED_202512_202611_V1
+
+Owner confirmed updated quotas. Retry the rejected annual query once with a 40 GiB ceiling.
+AFP_OBSERVED_202512_202611_V1
+
+2026-12-18: resume existing AFP links job with quarantine isolation; reuse fixed BigQuery job IDs and private R2, no unbounded retry.
+AFP_LINKS_V1
+2026-12-18: Reuters one-day URL-first pilot, dry-run capped at 5 GiB, private R2 only.
+REUTERS_DAY_20261101_V1
+2026-12-18: investigate zero Reuters-domain records with bounded domain/byline aggregation.
+REUTERS_DIAG_20261101_V1
+2026-12-18: inspect GAL copyrightHolder metadata without data scan.
+GAL_COPYRIGHT_SCHEMA_V1
+2026-12-18: bounded Reuters copyrightHolder extraction; max 100 URLs, 128 MiB BigQuery, private R2 only.
+REUTERS_COPYRIGHT_PILOT_V1
+2026-12-18: read-only audit of 100 Reuters candidates already in R2; no BigQuery or article refetch.
+REUTERS_COPYRIGHT_R2_AUDIT_V1
+2026-12-18: validate journalistic roles extractor offline, no live data collection.
+JOURNALISTIC_ROLES_TEST_V1
+2026-12-18: Reuters existing R2 sample JSON-LD/meta role pilot; no BigQuery, max 86 refetches, private R2.
+REUTERS_ROLES_PILOT_V1

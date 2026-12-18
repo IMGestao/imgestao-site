@@ -48,3 +48,25 @@ jobs:
       - name: Testar corpus jornalistico com dados sinteticos
         run: |
           python -B -m unittest hub.market.test_news_corpus -v
+
+      - name: Testar BigQuery e Hugging Face sem credenciais ou rede
+        run: |
+          python -B -m unittest hub.market.test_bigquery_discovery hub.market.test_hf_benchmark -v
+
+      - name: Testar metodologia de incidencias observadas
+        run: python -B -m unittest hub.market.test_observed_corpus -v
+
+      - name: Testar automacao GAL e controle de orcamento sem rede
+        run: python -B -m unittest hub.market.test_bigquery_batch -v
+
+      - name: Testar descoberta tematica global sem rede
+        run: python -B -m unittest hub.market.test_bigquery_source_discovery -v
+
+      - name: Testar descoberta semanal e persistencia privada sem rede
+        run: python -B -m unittest hub.market.test_bigquery_source_week hub.market.dropbox_market_validate -v
+
+      - name: Testar catalogo mensal sem rede
+        run: python -B -m unittest hub.market.test_bigquery_market_catalog -v
+
+      - name: Testar migracao R2 de mercado sem rede
+        run: python -B -m unittest hub.market.test_r2_market_cutover -v

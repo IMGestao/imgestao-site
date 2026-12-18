@@ -1,0 +1,281 @@
+name: Market - BigQuery WIF authentication check
+on:
+  push:
+    branches: [feature/market-bigquery-hf-poc]
+    paths:
+      - '.github/market-bigquery-wif-check.txt'
+
+permissions: {}
+concurrency:
+  group: market-bigquery-wif-check
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install BigQuery client before requesting short-lived identity
+        run: |
+          python3 -m venv "$RUNNER_TEMP/bq-venv"
+          "$RUNNER_TEMP/bq-venv/bin/python" -m pip install --disable-pip-version-check --timeout 30 --retries 1 'google-cloud-bigquery>=3.30,<4'
+          echo "$RUNNER_TEMP/bq-venv/bin" >> "$GITHUB_PATH"
+      - name: AFP pilot tests and private R2 client before authentication
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AFP_OBSERVED_202512_202611_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_afp_annual_pilot hub.market.test_r2_market_cutover -v
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
+      - name: Prepare references mode
+        id: refs
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "AFP_LINKS_V1" ]; then
+            python3 -m pip install boto3==1.40.0
+            echo "active=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Authenticate using OIDC and restricted service account
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          # Resource identifiers only, not credentials; Google issues short-lived tokens.
+          project_id: im-knowledge-hub
+          workload_identity_provider: projects/374309601076/locations/global/workloadIdentityPools/im-github/providers/github-actions
+          service_account: im-bigquery-reader@im-knowledge-hub.iam.gserviceaccount.com
+          create_credentials_file: true
+          cleanup_credentials: true
+      - name: Verify authenticated job and estimate GAL query only
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          from google.cloud import bigquery
+          from hub.market.bigquery_discovery import discover, MAX_BYTES
+          client = bigquery.Client(project="im-knowledge-hub")
+          job = client.query("SELECT 1 AS ok", job_config=bigquery.QueryJobConfig(
+              maximum_bytes_billed=MAX_BYTES, job_timeout_ms=120000))
+          rows = list(job.result(timeout=150))
+          if len(rows) != 1 or rows[0].ok != 1:
+              raise RuntimeError("authentication check failed")
+          print("BIGQUERY_AUTH_OK")
+          result = discover(client, bigquery, datetime.date(2026, 11, 1), execute=False)
+          print("GAL_DRY_RUN", json.dumps(result))
+          if result["status"] != "dry_run_only":
+              raise SystemExit("GAL estimate exceeds pilot cap; no data query executed")
+          PY
+
+      - name: Global one-day GAL diagnostic (explicit pilot marker only)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "GLOBAL_GAL_20261101_POC_V1" ]; then
+            python3 -m hub.market.bigquery_global_day
+          else
+            echo "No global live query requested"
+          fi
+
+      - name: Global thematic discovery dry run (explicit marker only)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "GLOBAL_THEME_DRY_20261101_V1" ]; then
+            python3 -m hub.market.bigquery_source_discovery --output "$RUNNER_TEMP/global-theme-dry.json"
+          else
+            echo "No thematic dry run requested"
+          fi
+
+      - name: Global thematic discovery live one-day pilot
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_LIVE_20261101_V1" ]; then
+            echo "No thematic live query requested"
+            exit 0
+          fi
+          # Read project-wide job metadata, no data query. Fail closed if not authorized.
+          python3 - <<'PY'
+          import datetime as dt
+          from google.cloud import bigquery
+          client = bigquery.Client(project="im-knowledge-hub")
+          now = dt.datetime.now(dt.timezone.utc)
+          start = now.replace(day=1,hour=0,minute=0,second=0,microsecond=0)-dt.timedelta(days=1)
+          count = used = 0
+          for job in client.list_jobs(all_users=True,min_creation_time=start,max_results=10001):
+              count += 1
+              if count > 10000:
+                  raise SystemExit("Blocked: incomplete project job audit")
+              if job.job_type != "query":
+                  continue
+              if job.state != "DONE":
+                  raise SystemExit("Blocked: concurrent query job")
+              billed = job.total_bytes_billed
+              if billed is None:
+                  if job.error_result:
+                      continue
+                  raise SystemExit("Blocked: missing query billing metadata")
+              used += billed
+          # Conservative project-local ceiling, not account-wide billing guarantee.
+          print("PROJECT_MONTH_JOB_BYTES",used,"JOBS_INSPECTED",count)
+          if used + 128*1024**2 > 900*1024**3:
+              raise SystemExit("Blocked: exceeds conservative project budget")
+          PY
+          python3 -m hub.market.bigquery_source_discovery --execute --approved-remaining-bytes 134217728 --output "$RUNNER_TEMP/global-theme-live.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          report=json.loads((Path(os.environ["RUNNER_TEMP"])/"global-theme-live.json").read_text())
+          # Public repository: limited diagnostic sample of domain names and counts only.
+          # Never expose titles, URLs, credentials or the full candidate report.
+          sample=[{k:r[k] for k in ("host","distinct_urls","candidate_urls","candidate_share","axes","themes")} for r in report["candidates"][:25]]
+          print("GLOBAL_THEME_SAMPLE",json.dumps(sample,ensure_ascii=True))
+          PY
+
+      - name: Gate weekly discovery and verify private destination
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_bigquery_source_week hub.market.dropbox_market_validate -v
+          python3 -B -m hub.market.source_discovery_private --preflight
+      - name: Run seven-day thematic discovery (1 GiB cap)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m hub.market.bigquery_source_week
+      - name: Persist and verify complete snapshot in private market Dropbox
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m hub.market.source_discovery_private --persist
+
+      - name: Verify weekly evidence and private catalog destination
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_bigquery_market_catalog -v
+          python3 -B -m hub.market.market_catalog_private --preflight
+      - name: Query complete November and assess candidates (5 GiB cap)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.bigquery_market_catalog
+      - name: Persist private candidate catalog without source activation
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.market_catalog_private --persist
+
+      - name: AFP annual observed coverage, bounded query and verified private persistence
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AFP_OBSERVED_202512_202611_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.afp_annual_pilot
+
+      - name: Check copyrightHolder and publisher metadata in GAL schema
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GAL_COPYRIGHT_SCHEMA_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.gal_copyright_schema
+
+      - name: Reuters one-day domain and byline diagnostic
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_DIAG_20261101_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.reuters_diagnostic
+
+      - name: Reuters JSON-LD and HTML roles bounded pilot
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          REUTERS_ROLES_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_ROLES_PILOT_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0 'trafilatura>=2.0,<3'
+          python3 -B -m unittest hub.market.test_copyright_enrichment hub.market.test_journalistic_roles hub.market.test_reuters_roles_pilot -v
+          python3 -B -m hub.market.reuters_roles_pilot
+
+      - name: Validate expanded journalistic role extractor offline
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "JOURNALISTIC_ROLES_TEST_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_copyright_enrichment hub.market.test_journalistic_roles -v
+
+      - name: Audit existing Reuters copyright metadata in private R2
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_COPYRIGHT_R2_AUDIT_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
+          python3 -B -m hub.market.audit_copyright_pilot
+
+      - name: Reuters copyrightHolder one-day metadata pilot
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          COPYRIGHT_PILOT_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_COPYRIGHT_PILOT_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0 'trafilatura>=2.0,<3'
+          python3 -B -m unittest hub.market.test_copyright_enrichment hub.market.test_news_contract hub.market.test_news_ingest -v
+          python3 -B -m hub.market.reuters_copyright_pilot
+
+      - name: Reuters one-day bounded source-first pilot
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          REUTERS_ONE_DAY_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_DAY_20261101_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
+          python3 -B -m unittest hub.market.test_news_contract hub.market.test_news_ingest -v
+          python3 -B -m hub.market.reuters_one_day
+
+      - name: Extract matched AFP display metadata within remaining daily budget
+        if: steps.refs.outputs.active == 'yes' && github.run_attempt == 1
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python3 -B -m hub.market.afp_links
+      - uses: actions/upload-artifact@v4
+        if: steps.refs.outputs.active == 'yes' && github.run_attempt == 1
+        with:
+          name: afp-links
+          path: ${{ runner.temp }}/afp-links.json
+          retention-days: 1
+          if-no-files-found: error
