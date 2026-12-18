@@ -1,0 +1,2 @@
+probe
+2026-12-17: one authenticated Media Cloud Directory page only, to check API schema, credential and plan. No R2 write or collection.
