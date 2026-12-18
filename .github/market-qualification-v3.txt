@@ -1,2 +1,2 @@
-probe
-2026-12-17: one authenticated Media Cloud Directory page only, to check API schema, credential and plan. No R2 write or collection.
+active-probe
+2026-12-17: credential validated; owner confirmed 10,000 weekly hits; global listing unexpectedly 1,053,668. Probe documented descending stories_per_week ordering at page size 5000, no write. All candidate domains remain in scope.
