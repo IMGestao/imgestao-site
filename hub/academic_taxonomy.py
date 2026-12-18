@@ -3,9 +3,10 @@ No network, no private persistence, no publication-level counts inferred from te
 """
 import argparse
 import json
+import re
 from collections import Counter
 from pathlib import Path
-from hub.market.topic_discovery import classify, CATALOG
+from hub.market.topic_discovery import classify, CATALOG, norm
 
 def map_topics(rows):
     seen=set()
@@ -18,10 +19,13 @@ def map_topics(rows):
             raise ValueError("Missing or duplicate native topic ID")
         seen.add(native_id)
         result=classify(row["label"])
+        label=" "+re.sub(r"[^\w ]"," ",norm(row["label"]))+" "
+        extra=[n["id"] for n in CATALOG["nodes"] if any(" "+norm(w)+" " in label for w in n.get("academic_terms",[]))]
+        result["topics"]=sorted(set(result["topics"]+extra))
         mappings.append({"native_id":native_id,"label":row["label"],
             "general_ids":result["topics"],"taxonomy_version":CATALOG["version"],
             "status":"candidate" if result["topics"] else "unmapped",
-            "method":"native_label_lexical_v1"})
+            "method":"native_label_lexical_v2"})
     counts=Counter(m["status"] for m in mappings)
     return {"taxonomy_version":CATALOG["version"],"unit":"distinct_native_topics",
         "total":len(mappings),"candidate":counts["candidate"],"unmapped":counts["unmapped"],
