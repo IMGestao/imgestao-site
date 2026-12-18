@@ -22,3 +22,6 @@ AFP_OBSERVED_202512_202611_V1
 
 Inspect existing fixed job rather than submit a new job; keep immutable private destination.
 AFP_OBSERVED_202512_202611_V1
+
+Owner confirmed updated quotas. Retry the rejected annual query once with a 40 GiB ceiling.
+AFP_OBSERVED_202512_202611_V1
