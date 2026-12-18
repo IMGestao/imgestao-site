@@ -138,3 +138,20 @@
 .obs-strategy-series table{width:100%;border-collapse:collapse;font-size:13px}
 .obs-strategy-series th,.obs-strategy-series td{text-align:left;padding:8px;border-bottom:1px solid #3a5267}
 @media(max-width:600px){.obs-coverage-groups{grid-template-columns:1fr}}
+
+
+/* Temas estrategicos: periodo integrado na mesma faixa da origem. */
+.obs-strategic .obs-inline-filters{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.obs-strategic .obs-strategy-period{max-width:none;margin:0;min-width:0}
+.obs-strategic .beta04-period-compact{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0;min-width:0}
+.obs-strategic .beta04-period-compact legend{float:left;width:auto;padding:0;margin:0 5px 0 0;line-height:38px;font-weight:500;white-space:nowrap}
+.obs-strategic .beta04-period-compact .beta04-period-fields{display:flex;align-items:center;gap:8px}
+.obs-strategic .beta04-period-compact .beta04-period-fields>div{display:flex;align-items:center;gap:5px}
+.obs-strategic .beta04-period-compact .beta04-period-label{margin:0;white-space:nowrap}
+.obs-strategic .beta04-period-compact .beta04-period-trigger{min-height:40px;width:auto;min-width:112px;padding:7px 10px;white-space:nowrap}
+.obs-strategic .beta04-period-presets-compact{position:relative}
+.obs-strategic .beta04-period-presets-compact summary{cursor:pointer;border:1px solid #526c82;border-radius:5px;padding:9px 10px;font-size:12px;color:#edf5fb}
+.obs-strategic .beta04-period-presets-compact>div{position:absolute;right:0;top:calc(100% + 6px);z-index:15;width:260px;max-width:calc(100vw - 40px);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px;background:#1b3044;border:1px solid #526c82;border-radius:7px;box-shadow:0 8px 20px #0005}
+.obs-strategic .beta04-period-presets-compact button{min-height:38px;padding:6px}
+.obs-strategic .beta04-period-compact>.beta04-month-panel{flex-basis:100%;max-width:340px}
+@media(max-width:700px){.obs-strategic .beta04-period-compact legend{float:none;width:100%;line-height:1.5}.obs-strategic .beta04-period-compact .beta04-period-fields{flex-wrap:wrap}.obs-strategic .beta04-period-compact .beta04-period-trigger{min-width:105px}}
