@@ -32,7 +32,8 @@ def item(r):
 def partition_rows(rows):
     """Keep good references; quarantine bad metadata without stopping the batch."""
     valid, quarantine = [], []
-    for row in rows:
+    for original in rows:
+        row = dict(original.items()) if hasattr(original, "items") else original
         try:
             valid.append(item(row))
         except (ValueError, TypeError, KeyError, OverflowError) as exc:
