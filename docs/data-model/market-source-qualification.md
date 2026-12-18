@@ -128,3 +128,57 @@ aprovada, ativa ou publicável. Próxima rodada: ampliar evidência de
 identidade via diretório global Media Cloud, que requer chave API;
 revisão editorial e de direitos com evidência documentada, país, aliases
 e amostragem semântica. Sem teto de fontes, sem promoção automática.
+
+## Preparacao V3 — Media Cloud Directory
+
+O provedor opera um diretorio de fontes de noticias online, incluindo
+portais internacionais, locais, publicacoes especializadas, blogs e
+fontes potencialmente nao confiaveis. Correspondencia em seu diretorio
+e evidencia de identidade, nao prova de confiabilidade. Consultar
+https://www.mediacloud.org/documentation/source-guide. Os termos permitem
+usos licitos sujeitos a restricoes, descrevem foco academico/jornalistico
+e nao concedem direitos sobre conteudo de terceiros:
+https://www.mediacloud.org/legal/media-cloud-terms-of-use.
+Somente metadados minimos do diretorio e atribuição; sem artigos, notas
+de usuarios, feeds, texto ou consultas de noticias. Verificar que a conta
+possui franquia gratuita suficiente; nao contratar plano.
+
+### Credencial institucional
+
+Criar conta/entrar em https://search.mediacloud.org/, obter chave de API
+no perfil e cadastrar no repositorio como secret `MEDIACLOUD_API_KEY`.
+Nao salvar em codigo, logs ou mensagens. Manter as credenciais R2
+existentes. O cliente oficial documenta autorizacao Token e metodo
+source_list para `https://search.mediacloud.org/api/sources/sources/`,
+plataforma online_news, offset/limit:
+https://github.com/mediacloud/api-client/blob/main/mediacloud/api.py.
+
+### Execucao controlada
+
+Workflow Market - Media Cloud qualification V3 em branch
+feature/market-bigquery-hf-poc; acionado exclusivamente por push explicito
+em .github/market-qualification-v3.txt. Primeira linha `probe`: uma
+pagina autenticada (limite solicitado 1000), schema, contagem, estimativa
+de paginas e teto de requisicoes, sem escrita R2. Com resultado validado
+e franquia confirmada, usar `collect` em novo push explicitamente autorizado
+para ler todas as paginas com 31 segundos entre chamadas, teto tecnico
+250 chamadas e limite por resposta; nao usar teto como corte do catalogo.
+Se contagem mudar, houver erro 429, schema inesperado, duplicidade ou
+paginacao incompleta, interromper sem gravar V3; nao repetir cegamente.
+A API documenta quota padrao de 4000 chamadas/semana e alguns endpoints
+de 2/minuto; quota real da conta precisa ser conferida
+(https://www.mediacloud.org/documentation/faqs).
+Nenhum candidato ou identificador privado e enviado ao Media Cloud:
+exportacao geral filtrada apenas por plataforma, cruzada localmente.
+
+Antes do fetch, verificar hashes da migracao e da V2, e ausencia da chave
+V3. As etapas API e R2 recebem apenas suas credenciais respectivas.
+Correspondencia por homepage raiz exata (permitindo variante www)
+e sinal mais forte; dominios declarados isolados, caminhos e fontes
+filhas sao sinais fracos, sem expandir para subdominios. Preservar
+exclusoes de consultorias e evidencias conflitantes. Pais ISO alpha-3 e
+uma pista documental, nao verificacao. Nenhuma promocao para fonte ativa.
+Somente uma versao V3 privada se os 6995 dominios e 41970 incidencias
+forem reconciliados: `silver/market/market-qualification-202611-v3.json.gz`,
+create-only e hash verificado. V1 e V2 preservadas; sem BigQuery,
+coleta historica, academia ou producao.
