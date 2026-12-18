@@ -228,3 +228,42 @@ em modo active-collect, commit dfb81601ef09bc16d0d8f0f4025928d931758e08.
 Preflight: integridade R2 V2 e destino V3 ainda ausente verificados.
 Resultado final depende da coleta ate a fronteira e readback do novo
 snapshot. Sem alteracao dos snapshots de origem.
+
+
+### Revisao da paginacao e da unidade da quota
+
+As execucoes [50195236102](https://github.com/IMGestao/imgestao-site/actions/runs/50195236102)
+e [50195530366](https://github.com/IMGestao/imgestao-site/actions/runs/50195530366)
+foram interrompidas na segunda pagina; diagnostico sanitizado confirmado:
+`duplicate source id across pages`. A ordenacao global por atividade nao
+possui desempate deterministico por ID. Nao houve escrita parcial V3.
+Evitar novas tentativas da mesma paginacao.
+
+Correcao da unidade de consumo: o backend publico
+[Media Cloud Sources API](https://github.com/mediacloud/web-search/blob/main/mcweb/backend/sources/api.py)
+define `DIRECTORY_HITS = 2` para chamadas do diretorio. Portanto a
+quota confirmada de 10.000 hits/semana nao significa necessariamente
+10.000 chamadas. O teto tecnico de 250 chamadas corresponderia a
+500 hits (5% da quota, sem descontar chamadas anteriores ou outros
+consumos da conta). Sem contrato pago; saldo atual nao verificado.
+
+Alternativa: usar a lista oficial `geo_collections` e enumerar todas
+as colecoes nacionais publicas nao vazias que constem no catalogo
+de colecoes online_news, sem selecionar um top-N. Colecoes ausentes
+e vazias sao contabilizadas. Buscar cada colecao em pagina unica
+com limite de 5.000 registros; conferir total anunciado, IDs unicos
+dentro de cada colecao e metadados de identidade consistentes entre
+colecoes. IDs comuns entre colecoes sao deduplicados, preservando
+as associacoes. Nao confundir cobertura das colecoes nacionais com
+cobertura global do diretorio. Se o plano exigir mais de 250 chamadas
+ou qualquer colecao exceder a pagina unica, abortar antes da coleta
+das fontes, sem corte silencioso. Intervalo de 31 segundos entre
+chamadas. Estimativa de consumo e contagens agregadas apenas nos logs.
+Cruzamento local dos 6.995 candidatos; nao transmitir os dominios.
+Fonte nao encontrada continua pendente, nao rejeitada.
+
+Execucao [50196060787](https://github.com/IMGestao/imgestao-site/actions/runs/50196060787),
+job 154805268503, iniciada em 17/12/2026 (SP), modo collection-collect.
+Etapa de testes e modo validada. Resultado V3 depende da verificacao
+do plano, reconciliacao integral do escopo definido e readback R2.
+Nenhum dominio aprovado ou ativado, nem coleta historica lancada.
