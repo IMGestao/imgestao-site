@@ -95,4 +95,39 @@ class MediaCloudV3Tests(unittest.TestCase):
     def test_missing_credential(self):
         with self.assertRaisesRegex(RuntimeError,"CREDENTIAL_MISSING"): m.credential()
 
+    def test_active_probe_declares_scope_not_global_count(self):
+        f=Mock(return_value=(page(10,[source(1,stories_per_week=8),source(2,stories_per_week=3)],
+            m.ENDPOINT+"?offset=2"),"a"))
+        r=m.active_probe(f,"test")
+        self.assertEqual(r["global_directory_count"],10)
+        self.assertEqual(r["positive_weekly_rows"],2)
+        self.assertFalse(r["first_page_boundary_seen"])
+        f.assert_called_once_with("test",0,m.ACTIVE_PAGE_LIMIT)
+    def test_active_boundary_preserves_only_positive_rows(self):
+        f=Mock(side_effect=[
+            (page(8,[source(1,stories_per_week=8),source(2,stories_per_week=3)],m.ENDPOINT+"?offset=2"),"a"),
+            (page(8,[source(3,stories_per_week=1),source(4,stories_per_week=0)],m.ENDPOINT+"?offset=4"),"b")])
+        sleeper=Mock()
+        r=m.collect_active(f,"test",sleeper)
+        self.assertEqual(r["directory_count"],3)
+        self.assertEqual(r["global_directory_count"],8)
+        self.assertEqual(r["rows_examined"],4)
+        self.assertTrue(r["active_scope_boundary_seen"])
+        self.assertFalse(r["global_directory_complete"])
+        self.assertEqual(r["scope"],"positive_stories_per_week_ordered_prefix")
+        self.assertEqual([x["id"] for x in r["records"]],[1,2,3])
+        self.assertEqual(f.call_count,2)
+        sleeper.assert_called_once_with(m.MIN_INTERVAL)
+    def test_active_invalid_order_or_missing_metric_blocks(self):
+        for rows in ([source(1,stories_per_week=0),source(2,stories_per_week=1)],
+                     [source(1),source(2,stories_per_week=0)]):
+            with self.subTest(rows=rows),self.assertRaises(ValueError):
+                m.active_probe(Mock(return_value=(page(2,rows,None),"a")),"test")
+    def test_active_ordering_across_pages(self):
+        f=Mock(side_effect=[
+            (page(3,[source(1,stories_per_week=2)],m.ENDPOINT+"?offset=1"),"a"),
+            (page(3,[source(2,stories_per_week=3),source(3,stories_per_week=0)],None),"b")])
+        with self.assertRaises(ValueError):
+            m.collect_active(f,"test",sleep=lambda _:None)
+
 if __name__=="__main__": unittest.main()
