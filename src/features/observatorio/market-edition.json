@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "status": "pending",
+  "plannedMonths": [
+    "2026-11"
+  ],
+  "themes": [
+    {
+      "id": "inteligencia_artificial",
+      "name": "Inteligência Artificial"
+    },
+    {
+      "id": "ciberseguranca",
+      "name": "Cibersegurança"
+    },
+    {
+      "id": "automacao_robotica",
+      "name": "Automação e robótica"
+    }
+  ],
+  "sources": [
+    {
+      "id": "reuters.com",
+      "name": "Reuters",
+      "country": "GB",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://reutersagency.com/reuters-175-years",
+        "https://find-and-update.company-information.service.gov.uk/company/02505735"
+      ]
+    },
+    {
+      "id": "restofworld.org",
+      "name": "Rest of World",
+      "country": "US",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://restofworld.org/about/team/"
+      ]
+    },
+    {
+      "id": "technologyreview.com",
+      "name": "MIT Technology Review",
+      "country": "US",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://officesdirectory.mit.edu/techreview"
+      ]
+    },
+    {
+      "id": "arstechnica.com",
+      "name": "Ars Technica",
+      "country": "US",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://arstechnica.com/about-us/"
+      ]
+    },
+    {
+      "id": "techcrunch.com",
+      "name": "TechCrunch",
+      "country": "US",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://techcrunch.com/terms-of-service/",
+        "https://techcrunch.com/about-techcrunch/"
+      ]
+    },
+    {
+      "id": "tecnoblog.net",
+      "name": "Tecnoblog",
+      "country": "BR",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://tecnoblog.net/politica-de-privacidade/"
+      ]
+    },
+    {
+      "id": "agenciabrasil.ebc.com.br",
+      "name": "Agência Brasil",
+      "country": "BR",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://agenciabrasil.ebc.com.br/sobre"
+      ]
+    },
+    {
+      "id": "canaltech.com.br",
+      "name": "Canaltech",
+      "country": "BR",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://canaltech.com.br/sobre/"
+      ]
+    },
+    {
+      "id": "sifted.eu",
+      "name": "Sifted",
+      "country": "GB",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://sifted.eu/privacy-policy",
+        "https://sifted.eu/contact-us"
+      ]
+    },
+    {
+      "id": "theregister.com",
+      "name": "The Register",
+      "country": "GB",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.theregister.com/profile/privacy"
+      ]
+    },
+    {
+      "id": "asia.nikkei.com",
+      "name": "Nikkei Asia",
+      "country": "JP",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://asia.nikkei.com/announcements/nikkei-to-rename-flagship-english-publication-nikkei-asia",
+        "https://nkbb.nikkei.co.jp/en/privacy/"
+      ]
+    },
+    {
+      "id": "techinasia.com",
+      "name": "Tech in Asia",
+      "country": "SG",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.sph.com.sg/our-history",
+        "https://file.go.gov.sg/tm010-2024.pdf#page=441"
+      ]
+    },
+    {
+      "id": "techcabal.com",
+      "name": "TechCabal",
+      "country": "NG",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://techcabal.com/about/",
+        "https://techcabal.com/2023/05/15/africa-tech-media/"
+      ]
+    },
+    {
+      "id": "disruptafrica.com",
+      "name": "Disrupt Africa",
+      "country": "",
+      "countryStatus": "provisional"
+    },
+    {
+      "id": "itnews.com.au",
+      "name": "iTnews",
+      "country": "AU",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.nextmedia.com.au/brand/itnews",
+        "https://abr.business.gov.au/ABN/View/84128805970"
+      ]
+    }
+  ],
+  "months": [],
+  "rows": [],
+  "references": [],
+  "source": "https://github.com/IMGestao/imgestao-site/pull/64"
+}

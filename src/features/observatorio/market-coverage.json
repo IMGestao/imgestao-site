@@ -1,0 +1,89 @@
+{
+  "month": "2026-11",
+  "dailyArchive": {
+    "name": "Arquivo diário GDELT GKG 1.0",
+    "daysRead": 30,
+    "daysExpected": 30,
+    "daysObserved": {
+      "reuters.com": 0,
+      "restofworld.org": 0,
+      "technologyreview.com": 20,
+      "arstechnica.com": 28,
+      "techcrunch.com": 29,
+      "tecnoblog.net": 0,
+      "agenciabrasil.ebc.com.br": 0,
+      "canaltech.com.br": 0,
+      "sifted.eu": 0,
+      "theregister.com": 30,
+      "asia.nikkei.com": 30,
+      "techinasia.com": 0,
+      "techcabal.com": 5,
+      "disruptafrica.com": 0,
+      "itnews.com.au": 22
+    }
+  },
+  "sample": {
+    "name": "Arquivo histórico GDELT GKG 2.1",
+    "windowsRead": 4,
+    "windowsMissing": 0,
+    "sources": {
+      "reuters.com": "sample_not_observed",
+      "restofworld.org": "sample_not_observed",
+      "technologyreview.com": "sample_not_observed",
+      "arstechnica.com": "sample_not_observed",
+      "techcrunch.com": "index_observed",
+      "tecnoblog.net": "sample_not_observed",
+      "agenciabrasil.ebc.com.br": "sample_not_observed",
+      "canaltech.com.br": "sample_not_observed",
+      "sifted.eu": "sample_not_observed",
+      "theregister.com": "index_observed",
+      "asia.nikkei.com": "index_observed",
+      "techinasia.com": "sample_not_observed",
+      "techcabal.com": "sample_not_observed",
+      "disruptafrica.com": "sample_not_observed",
+      "itnews.com.au": "sample_not_observed"
+    }
+  },
+  "evidence": [
+    {
+      "label": "Resultado do arquivo diário GKG",
+      "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49702884953/artifacts/16954329998"
+    },
+    {
+      "label": "Verificação inicial GKG",
+      "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49699019824"
+    },
+    {
+      "label": "Amostra complementar GKG",
+      "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49699521909"
+    },
+    {
+      "label": "Sondagem mensal DOC",
+      "url": "https://github.com/IMGestao/imgestao-site/actions/runs/49700600693"
+    }
+  ],
+  "doc": {
+    "blockedSource": "reuters.com",
+    "notAttempted": 14
+  },
+  "editorial": {
+    "evidence": "https://github.com/IMGestao/imgestao-site/issues/57",
+    "reasons": {
+      "reuters.com": "O arquivo e a API exigem licença contratual. Uma amostra sindicada teve a data conferida.",
+      "restofworld.org": "RSS documentado. A licença para análise institucional e a cobertura mensal seguem pendentes.",
+      "technologyreview.com": "Os termos restringem a extração. O licenciamento é avaliado caso a caso.",
+      "arstechnica.com": "RSS para leitura. Os termos restringem extração e agregação de conteúdo.",
+      "techcrunch.com": "Arquivo mensal paginado. Os termos restringem a extração.",
+      "tecnoblog.net": "Data editorial conferida em amostra. As regras de acesso restringem as rotas de API e arquivo por data.",
+      "agenciabrasil.ebc.com.br": "RSS disponível e reprodução condicionada. A cobertura integral e a permissão para este uso seguem pendentes.",
+      "canaltech.com.br": "Data editorial conferida em amostra. A licença e o acesso ao arquivo mensal seguem pendentes.",
+      "sifted.eu": "Os termos restringem mineração e acesso automatizado.",
+      "theregister.com": "RSS para uso pessoal. A autorização para análise do corpus mensal segue pendente.",
+      "asia.nikkei.com": "RSS para uso pessoal. Os termos restringem mineração de dados.",
+      "techinasia.com": "Os termos permitem citações não comerciais limitadas. Outros usos têm licenciamento separado.",
+      "techcabal.com": "Os termos restringem a catalogação automatizada.",
+      "disruptafrica.com": "Arquivo mensal paginado e data editorial conferida em amostra. O veículo reserva os direitos.",
+      "itnews.com.au": "Canal de acompanhamento e datas amostrais identificados. A reprodução depende das condições do titular."
+    }
+  }
+}

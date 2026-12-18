@@ -1,0 +1,47 @@
+name: Observatorio - Reconciliar series estrategicas
+on:
+  pull_request:
+    branches: [feature/observatorio-im-beta-01]
+    paths:
+      - 'hub/classification/export_strategic_monthly.py'
+      - '.github/workflows/observatorio-strategic-monthly.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/observatorio-exploracao-mercado'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: openalex-annual-calendar
+          run-id: 48450537694
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original
+      - uses: actions/download-artifact@v4
+        with:
+          name: annual-classification-validation
+          run-id: 48475314434
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: validation
+      - name: Reconciliar 592803 registros e gerar agregados mensais
+        run: python -B hub/classification/export_strategic_monthly.py --original original/classification --validation validation --output output/strategic-academic-monthly.json
+      - name: Validar contrato de consumo
+        run: |
+          cp output/strategic-academic-monthly.json src/features/observatorio/strategic-academic-monthly.json
+          node --test scripts/test-strategic-metrics.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strategic-academic-monthly-verified
+          path: output/strategic-academic-monthly.json
+          if-no-files-found: error
+          retention-days: 30
