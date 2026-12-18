@@ -13,3 +13,6 @@ GLOBAL_THEME_WEEK_20261101_07_V2
 
 2026-12-17: owner authorized consolidation of market catalog through global discovery. November 2026, cap 5 GiB, private Silver snapshot, no automatic source activation.
 GLOBAL_MARKET_CATALOG_202611_V1
+
+2026-12-17: AFP annual observed coverage pilot requested; twelve completed months; 80 GiB technical cap, project audit, private R2 aggregates only.
+AFP_OBSERVED_202512_202611_V1
