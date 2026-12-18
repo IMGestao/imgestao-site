@@ -119,9 +119,17 @@ def run(client,bq,store):
     print("AFP_PROJECT_AUDIT_BYTES",used,flush=True)
     if used+CAP>PROJECT_CAP: raise RuntimeError("project audit budget exceeded")
     print("AFP_BOUNDED_QUERY_STARTED",flush=True)
-    job=client.query(sql,location="US",job_id="im_afp_annual_observed_202512_202611_v1",
-        job_config=bq.QueryJobConfig(query_parameters=params,maximum_bytes_billed=CAP,
-            job_timeout_ms=480000,use_query_cache=True),job_retry=None)
+    from google.api_core.exceptions import NotFound
+    job_id="im_afp_annual_observed_202512_202611_v1"
+    try:
+        job=client.get_job(job_id,location="US")
+        print("AFP_EXISTING_JOB",job.state,"billed",job.total_bytes_billed,flush=True)
+        if job.query != sql:
+            raise RuntimeError("existing job SQL mismatch")
+    except NotFound:
+        job=client.query(sql,location="US",job_id=job_id,
+            job_config=bq.QueryJobConfig(query_parameters=params,maximum_bytes_billed=CAP,
+                job_timeout_ms=480000,use_query_cache=True),job_retry=None)
     try:
         print("AFP_QUERY_JOB_ACCEPTED",flush=True)
         result=summarize(job.result(timeout=510,job_retry=None))
@@ -153,6 +161,9 @@ def main():
         reasons={e.get("reason") for e in (getattr(exc,"errors",None) or []) if isinstance(e,dict)}
         allowed={"accessDenied","quotaExceeded","rateLimitExceeded","billingNotEnabled","jobRateLimitExceeded","resourcesExceeded","invalidQuery","notFound","backendError","jobInternalError"}
         print("AFP_PROVIDER_REASON",sorted(reasons & allowed),flush=True)
+        message=str(exc).casefold()
+        signals=("quota","billing","permission","access denied","maximum bytes billed","custom quota","sandbox","resources exceeded","daily","limit")
+        print("AFP_PROVIDER_SIGNALS",[s for s in signals if s in message],flush=True)
         raise SystemExit(1) from None
 
 if __name__=="__main__":
