@@ -68,6 +68,7 @@ async function main() {
   const { routes, renderPage } = await import(pathToFileURL(path.join(ROOT, ".ssg", "entry-server.js")).href);
   for (const route of routes) writeRouteHtml(route, template, renderPage(route));
   writeRouteHtml("/observatorio/", template, renderPage("/observatorio/"));
+  writeRouteHtml("/observatorio/temas/", template, renderPage("/observatorio/temas/"));
   writeRouteHtml("/404", template, renderPage("/404"), true);
 }
 main();

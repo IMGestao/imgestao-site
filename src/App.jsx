@@ -14,6 +14,7 @@ function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/observatorio/" element={<ObservatorioPage />} />
+      <Route path="/observatorio/temas/" element={<ObservatorioPage strategic />} />
       <Route path="/insights" element={<InsightsPage />} />
       <Route path="/insights/:slug" element={<ArticlePage />} />
       <Route path="/temas/:themeSlug" element={<ThemePage />} />
