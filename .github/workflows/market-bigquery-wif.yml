@@ -192,6 +192,12 @@ jobs:
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AFP_OBSERVED_202512_202611_V1" ]; then exit 0; fi
           python3 -B -m hub.market.afp_annual_pilot
 
+      - name: Reuters one-day domain and byline diagnostic
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_DIAG_20261101_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.reuters_diagnostic
+
       - name: Reuters one-day bounded source-first pilot
         if: ${{ github.run_attempt == 1 }}
         env:
