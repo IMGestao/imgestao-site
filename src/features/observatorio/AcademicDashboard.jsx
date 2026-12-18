@@ -1,9 +1,4 @@
 import {useEffect,useMemo,useState} from "react";
-import {Link} from "react-router-dom";
-import SiteHeader from "../../shared/layout/SiteHeader";
-import SiteFooter from "../../shared/layout/SiteFooter";
-import SeoHead from "../../shared/seo/SeoHead";
-import {getObservatorioSeo} from "../../shared/seo/seoConfig";
 import summary from "./beta04-summary.json";
 import annual from "./openalex-annual.json";
 import catalog from "./institution-categories.json";
@@ -12,6 +7,7 @@ import institutionIndex from "./institution-filter-index.json";
 import "./beta04.css";
 import PeriodFilter from "./PeriodFilter";
 import {formatMonth} from "./periodFormat";
+import AcademicEditionCoverage from "./AcademicEditionCoverage";
 
 const fmt=n=>new Intl.NumberFormat("pt-BR").format(n);
 const percent=(n,d)=>d?(n/d*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—";
@@ -110,11 +106,7 @@ function DashboardScope({institution,chooseInstitution,category,changeCategory,i
     const options=(data?.nodes||[]).filter(n=>n.level===level&&n.parent===(level===1?null:path[level-2])).sort((a,b)=>a.label.localeCompare(b.label));
     return <select id={"beta-level-"+level} value={path[level-1]||""} disabled={!data||(level>1&&!path[level-2])} onChange={e=>{if(e.target.value)choose(e.target.value,level);else{setPath(p=>p.slice(0,level-1));setSearch("");setLimit(24)}}}><option value="">Todas</option>{options.map(n=><option key={n.id} value={n.id}>{n.label}</option>)}</select>;
   }
-  return <div className="rd-page obs-page"><SeoHead config={getObservatorioSeo()}/><SiteHeader/>
-    <main className="obs beta04"><div className="beta04-shell">
-      <nav className="obs-crumb" aria-label="Caminho de navegação"><Link to="/">Início</Link><span>/</span><Link to="/insights">Insights</Link><span>/</span><span aria-current="page">Observatório IM</span></nav>
-      <div className="beta04-heading"><div><p className="beta04-kicker">IM Knowledge Hub · Beta 0.4</p><h1>Observatório IM</h1><p>Inteligência do conhecimento acadêmico</p></div><nav className="beta04-nav" aria-label="Modos de exploração"><Link to="/observatorio/" aria-current="page">Exploração acadêmica</Link><Link to="/observatorio/?dados=piloto">Piloto estratégico</Link></nav></div>
-      <div className="beta04-layout">
+  return <div className="beta04-layout">
         <aside className="beta04-filters"><details open><summary>Filtros de exploração</summary><p className="beta04-muted">Conhecimento Acadêmico · OpenAlex</p>
           <div className="beta04-institution-fields">
             <label htmlFor="beta-institution-category">Categoria institucional</label><select id="beta-institution-category" value={category} onChange={e=>changeCategory(e.target.value)}><option value="">Todas as categorias</option>{catalog.categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
@@ -124,7 +116,7 @@ function DashboardScope({institution,chooseInstitution,category,changeCategory,i
           {!institutionReady&&<p className="beta04-muted">Filtro institucional em validação técnica.</p>}
           <PeriodFilter key={periodReset} months={summary.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
           {["Área do conhecimento","Disciplina","Subárea","Assunto"].map((label,i)=><div key={label}><label htmlFor={"beta-level-"+(i+1)}>{label}</label>{selectLevel(i+1)}</div>)}
-          <button type="button" className="beta04-reset" onClick={reset}>Limpar filtros</button><p className="beta04-muted">Informações de mercado e os 19 temas estratégicos validados ainda indisponíveis.</p>
+          <button type="button" className="beta04-reset" onClick={reset}>Limpar filtros</button><p className="beta04-muted">Explore a hierarquia acadêmica. <a href="/observatorio/temas/">Consultar os 19 temas estratégicos da edição anual</a> (classificação candidata; validação semântica pendente).</p>
         </details></aside>
         <div className="beta04-content">
           {institution&&<p className="beta04-muted" id="beta-institution-scope">Instituição: <strong>{institutionName}</strong>. Obras da coleta institucional auditada. <button type="button" className="beta04-reset beta04-back-rank" onClick={()=>chooseInstitution("",path)}>Voltar ao ranking institucional</button></p>}
@@ -139,9 +131,10 @@ function DashboardScope({institution,chooseInstitution,category,changeCategory,i
           <section className="beta04-panel"><h2>Evolução mensal</h2><div className="beta04-chart" role="img" aria-label="Publicações por mês">{series.map((n,i)=><div key={summary.months[start+i]}><span>{fmt(n)}</span><i style={{height:Math.max(2,n/max*100)+"%",background:colors[area]||"#438ecb"}}/><small>{summary.months[start+i].slice(5)}/{summary.months[start+i].slice(2,4)}</small></div>)}</div><details><summary>Consultar tabela mensal</summary><table id="obs-monthly-coverage"><thead><tr><th scope="col">Mês</th><th scope="col">Publicações</th></tr></thead><tbody>{series.map((n,i)=><tr key={summary.months[start+i]}><th scope="row">{summary.months[start+i]}</th><td>{fmt(n)}</td></tr>)}</tbody></table></details><p className="beta04-muted">Comparação anual indisponível: edição anterior ainda não consolidada.</p></section>
            {!institution&&institutionReady&&<InstitutionalRanking key={selected?.id||"all"} nodeId={selected?.id||"all"} nodeLabel={selected?.label} start={start} end={end} months={summary.months} sourceRevision={summary.sourceRevision} taxonomySha256={summary.taxonomySha256} institutions={eligibleInstitutions} onSelect={id=>chooseInstitution(id,path)}/>}
            {isTopic&&<PublicationReferences key={selected.id} topicId={selected.id} fieldId={path[1]} institution={institution} start={start} end={end}/>}
+          <AcademicEditionCoverage/>
           <section className="beta04-panel beta04-method"><h2>Metodologia e cobertura</h2><p>Hierarquia acadêmica: edição de referência do OpenAlex, fixada por hash. As três áreas agregam quatro domínios científicos. As contagens podem diferir da análise anterior, que priorizava os domínios registrados na coleta. A distribuição exclusiva usa unanimidade ou maioria estrita dos temas; as incidências em níveis inferiores podem se sobrepor. {fmt(metrics.withTopics)} publicações possuem temas associados na edição anual. Nomes originais dos assuntos e disciplinas são mantidos para rastreabilidade. Ao entrar em uma área, o indicador passa da classificação exclusiva para a incidência de temas, que inclui obras multidisciplinares.</p><p>Período anual: dezembro de 2025 a novembro de 2026. Nenhum indicador da taxonomia estratégica IM foi publicado como validado. <a href={annual.source}>Consultar relatório da coleta</a>.</p>{institution&&<p>A seleção institucional segue os vínculos de coleta auditados; uma publicação pode integrar mais de uma instituição. Assuntos e palavras-chave dos cartões referem-se ao catálogo anual do escopo selecionado.</p>}</section>
           </>}
         </div>
       </div>
-    </div></main><SiteFooter/></div>;
+    ;
 }

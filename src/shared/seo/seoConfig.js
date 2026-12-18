@@ -19,8 +19,8 @@ export const defaultSeo = {
   robots: "index,follow",
 };
 
-export function getObservatorioSeo() {
-  return { ...defaultSeo, title: "Observatório IM — Beta 0.4.0", description: "Explore publicações acadêmicas, áreas do conhecimento, disciplinas, subáreas e assuntos em um painel analítico com séries mensais e referências originais.", canonical: resolveCanonical("/observatorio/"), robots: "noindex,nofollow", type: "website", jsonLd: [] };
+export function getObservatorioSeo(strategic = false) {
+  return { ...defaultSeo, title: strategic ? "Temas estratégicos | Observatório IM" : "Inteligência do conhecimento | Observatório IM", description: strategic ? "Explore as referências acadêmicas e de mercado nos três eixos e 19 temas estratégicos." : "Explore publicações acadêmicas e informações de mercado em um ambiente de inteligência do conhecimento.", canonical: resolveCanonical(strategic ? "/observatorio/temas/" : "/observatorio/"), robots: "noindex,nofollow", type: "website", jsonLd: [] };
 }
 
 export function getHomeSeo() {

@@ -12,7 +12,7 @@ export function renderPage(url) {
   const article = publicacoes.find(a => url === "/insights/" + a.slug);
   const theme = themes.find(t => themePath(t) === url);
   const institutional = getInstitutionalPage(url);
-  const meta = url === "/observatorio/" ? getObservatorioSeo() : url === "/" ? getHomeSeo() : url === "/insights" ? getInsightsSeo() : url === glossaryPath ? getGlossarySeo() : institutional ? getInstitutionalSeo(institutional) : theme ? getThemeSeo(theme) : article ? getArticleSeo(normalizeArticle(article)) : getNotFoundSeo();
+  const meta = url === "/observatorio/temas/" ? getObservatorioSeo(true) : url === "/observatorio/" ? getObservatorioSeo() : url === "/" ? getHomeSeo() : url === "/insights" ? getInsightsSeo() : url === glossaryPath ? getGlossarySeo() : institutional ? getInstitutionalSeo(institutional) : theme ? getThemeSeo(theme) : article ? getArticleSeo(normalizeArticle(article)) : getNotFoundSeo();
   const html = renderToString(<StaticRouter location={url}><App /></StaticRouter>);
   return { html, meta };
 }
