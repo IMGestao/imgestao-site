@@ -30,3 +30,5 @@ AFP_OBSERVED_202512_202611_V1
 AFP_LINKS_V1
 2026-12-18: Reuters one-day URL-first pilot, dry-run capped at 5 GiB, private R2 only.
 REUTERS_DAY_20261101_V1
+2026-12-18: investigate zero Reuters-domain records with bounded domain/byline aggregation.
+REUTERS_DIAG_20261101_V1
