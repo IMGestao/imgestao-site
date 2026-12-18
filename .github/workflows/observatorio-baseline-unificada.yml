@@ -1,0 +1,29 @@
+name: Baseline unificada - integridade
+on:
+  pull_request:
+    branches: [feature/observatorio-baseline-unificada]
+  push:
+    branches: [feature/observatorio-baseline-unificada]
+permissions:
+  contents: read
+jobs:
+  integridade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar contrato de dados e indicadores
+        run: |
+          node --test scripts/test-market-metrics.mjs scripts/test-strategic-metrics.mjs
+          node scripts/validate-market-snapshot.mjs
+      - name: Verificar separacao de producao
+        run: |
+          test "$GITHUB_REF_NAME" != main
+          test -f AGENTS.md
+          test -f docs/consolidacao-infraestrutura.md
+          test -f hub/storage/test_object_store.py
