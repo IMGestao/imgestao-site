@@ -130,4 +130,53 @@ class MediaCloudV3Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.collect_active(f,"test",sleep=lambda _:None)
 
+
+    def collection_fixture(self,count=2):
+        geo=({"countries":[{"country":{"national_tags_id":i}} for i in (10,20,30,40)]},"geo")
+        rows=[{"id":i,"source_count":n,"public":True,"platform":"online_news"} for i,n in ((10,count),(20,1),(30,0),(50,2))]
+        listing=(page(4,rows,None),"list")
+        return [geo,listing]
+
+    def test_national_plan_all_public_nonempty_national_collections(self):
+        f=Mock(side_effect=self.collection_fixture())
+        sleep=Mock()
+        r=m.national_plan(f,"test",sleep)
+        self.assertEqual([x["id"] for x in r["collections"]],[10,20])
+        self.assertEqual(r["unavailable_national_collections"],1)
+        self.assertEqual(r["empty_national_collections"],1)
+        self.assertEqual(r["estimated_requests"],4)
+        self.assertEqual(r["estimated_quota_hits"],8)
+        self.assertTrue(r["within_envelope"])
+        sleep.assert_called_once_with(m.MIN_INTERVAL)
+
+    def test_national_complete_and_membership_dedup(self):
+        f=Mock(side_effect=self.collection_fixture()+[
+            (page(2,[source(1),source(2,"second.example")],None),"a"),
+            (page(1,[source(1)],None),"b")])
+        r=m.collect_national(f,"test",sleep=lambda _:None)
+        self.assertEqual(r["directory_count"],2)
+        self.assertEqual(r["rows_examined"],3)
+        self.assertEqual(r["records"][0]["collection_ids"],[10,20])
+        self.assertFalse(r["global_directory_complete"])
+        self.assertEqual(f.call_count,4)
+        self.assertEqual(r["estimated_quota_hits"],8)
+
+    def test_national_oversize_stops_after_two_requests(self):
+        f=Mock(side_effect=self.collection_fixture(m.ACTIVE_PAGE_LIMIT+1))
+        with self.assertRaisesRegex(RuntimeError,"PLAN_EXCEEDS_ENVELOPE"):
+            m.collect_national(f,"test",sleep=lambda _:None)
+        self.assertEqual(f.call_count,2)
+
+    def test_national_rejects_duplicate_within_collection(self):
+        f=Mock(side_effect=self.collection_fixture()+[
+            (page(2,[source(1),source(1)],None),"a")])
+        with self.assertRaisesRegex(ValueError,"duplicate source id within collection"):
+            m.collect_national(f,"test",sleep=lambda _:None)
+
+    def test_national_rejects_count_drift(self):
+        f=Mock(side_effect=self.collection_fixture()+[
+            (page(1,[source(1)],None),"a")])
+        with self.assertRaisesRegex(ValueError,"collection count changed"):
+            m.collect_national(f,"test",sleep=lambda _:None)
+
 if __name__=="__main__": unittest.main()
