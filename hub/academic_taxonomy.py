@@ -36,8 +36,14 @@ def main():
     parser.add_argument("--input",required=True,help="Private JSON array or existing top100-native-terms JSON")
     parser.add_argument("--output",required=True,help="Private candidate mapping JSON")
     args=parser.parse_args()
-    data=json.loads(Path(args.input).read_text(encoding="utf-8"))
-    rows=data["rankings"]["topic"] if isinstance(data,dict) else data
+    if Path(args.input).suffix == ".parquet":
+        import duckdb
+        with duckdb.connect() as db:
+            cursor=db.execute("SELECT kind,term_id,label FROM read_parquet(?) WHERE kind='topic' ORDER BY term_id",[args.input])
+            rows=[dict(zip(("kind","term_id","label"),r)) for r in cursor.fetchall()]
+    else:
+        data=json.loads(Path(args.input).read_text(encoding="utf-8"))
+        rows=data["rankings"]["topic"] if isinstance(data,dict) else data
     Path(args.output).write_text(json.dumps(map_topics(rows),ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
 if __name__=="__main__":
