@@ -114,12 +114,16 @@ def run(client,bq,store):
     estimate=client.query(sql,location="US",job_config=bq.QueryJobConfig(dry_run=True,use_query_cache=False,query_parameters=params)).total_bytes_processed
     print("AFP_DRY_RUN_BYTES",estimate,"CAP",CAP,flush=True)
     if type(estimate) is not int or not 0<=estimate<=CAP: raise RuntimeError("estimate exceeds pilot cap")
+    print("AFP_PROJECT_AUDIT_STARTED",flush=True)
     used=audit(client)
+    print("AFP_PROJECT_AUDIT_BYTES",used,flush=True)
     if used+CAP>PROJECT_CAP: raise RuntimeError("project audit budget exceeded")
+    print("AFP_BOUNDED_QUERY_STARTED",flush=True)
     job=client.query(sql,location="US",job_id="im_afp_annual_observed_202512_202611_v1",
         job_config=bq.QueryJobConfig(query_parameters=params,maximum_bytes_billed=CAP,
             job_timeout_ms=480000,use_query_cache=True),job_retry=None)
     try:
+        print("AFP_QUERY_JOB_ACCEPTED",flush=True)
         result=summarize(job.result(timeout=510,job_retry=None))
     except Exception:
         job.cancel()
@@ -133,6 +137,7 @@ def run(client,bq,store):
         processed_bytes=job.total_bytes_processed,billed_bytes=job.total_bytes_billed,job_id=job.job_id,
         publishable=False,classification_status="exploratory lexical title matches; not validated")
     data=gzip.compress(json.dumps(result,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode(),mtime=0)
+    print("AFP_QUERY_COMPLETED",flush=True)
     create_verified(store,KEY,data)
     print("AFP_PRIVATE_PILOT_VERIFIED",len(data),sha(data),flush=True)
     print("AFP_TOTALS",json.dumps({s:{k:result["totals"][s][k] for k in ("distinct_urls","indexed_rows","with_title","any_topic")} for s in SCOPES}),flush=True)
@@ -145,6 +150,9 @@ def main():
         run(bigquery.Client(project=daily.PROJECT),bigquery,build_store())
     except Exception as exc:
         print("AFP_PILOT_BLOCKED",type(exc).__name__,flush=True)
+        reasons={e.get("reason") for e in (getattr(exc,"errors",None) or []) if isinstance(e,dict)}
+        allowed={"accessDenied","quotaExceeded","rateLimitExceeded","billingNotEnabled","jobRateLimitExceeded","resourcesExceeded","invalidQuery","notFound","backendError","jobInternalError"}
+        print("AFP_PROVIDER_REASON",sorted(reasons & allowed),flush=True)
         raise SystemExit(1) from None
 
 if __name__=="__main__":
