@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
 
 import {formatMonth,monthNames as names} from "./periodFormat";
 const longNames=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -43,6 +44,24 @@ function MonthPicker({months,initial,min,max,id,onConfirm,onClose}){
 export default function PeriodFilter({months,start,end,onStart,onEnd,compact=false}){
   const [open,setOpen]=useState("");
   const startRef=useRef(null),endRef=useRef(null);
+  const [popupPosition,setPopupPosition]=useState(null);
+  useEffect(()=>{
+    if(!compact||!open)return;
+    const reposition=()=>{
+      const rect=(open==="start"?startRef:endRef).current?.getBoundingClientRect();
+      if(!rect)return;
+      const width=Math.min(340,window.innerWidth-24);
+      const height=390;
+      const left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12));
+      const below=window.innerHeight-rect.bottom;
+      const top=below>=height||below>=rect.top?rect.bottom+6:Math.max(12,rect.top-height-6);
+      setPopupPosition({position:"fixed",top,left,width,zIndex:9999});
+    };
+    reposition();
+    window.addEventListener("resize",reposition);
+    window.addEventListener("scroll",reposition,true);
+    return ()=>{window.removeEventListener("resize",reposition);window.removeEventListener("scroll",reposition,true)};
+  },[compact,open]);
   const last=months.length-1;
   function close(){
     setOpen("");
@@ -70,7 +89,7 @@ export default function PeriodFilter({months,start,end,onStart,onEnd,compact=fal
         <button type="button" id="obs-period-end" className="beta04-period-trigger" ref={endRef} aria-labelledby="obs-period-end-label obs-period-end-value" aria-expanded={open==="end"} aria-controls="obs-period-month-panel" data-value={months[end]} onClick={()=>setOpen(open==="end"?"":"end")}><CalendarIcon/><span id="obs-period-end-value">{formatMonth(months[end])}</span></button>
       </div>
     </div>
-    {open&&<MonthPicker key={open} months={months} id="obs-period-month-panel" initial={open==="start"?start:end} min={open==="start"?0:start} max={open==="start"?end:last} onConfirm={apply} onClose={close}/>}
+    {open&&(compact?popupPosition?createPortal(<div className="beta04-period beta04-period-popover" style={popupPosition}><MonthPicker key={open} months={months} id="obs-period-month-panel" initial={open==="start"?start:end} min={open==="start"?0:start} max={open==="start"?end:last} onConfirm={apply} onClose={close}/></div>,document.body):null:<MonthPicker key={open} months={months} id="obs-period-month-panel" initial={open==="start"?start:end} min={open==="start"?0:start} max={open==="start"?end:last} onConfirm={apply} onClose={close}/>)}
     {!compact&&<div className="beta04-period-presets" aria-label="Seleção rápida"><span>Últimos meses</span><div>{[3,6,12,0].map(n=>{const active=end===last&&start===(n===0?0:Math.max(0,months.length-n))&&(n===0||n<months.length);return <button type="button" key={n} data-period-preset={n} disabled={n>months.length} aria-pressed={active} onClick={()=>preset(n)}>{n===0?"Todo o período":n+" meses"}</button>})}</div></div>}
   </fieldset>;
 }
