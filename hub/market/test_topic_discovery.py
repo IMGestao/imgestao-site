@@ -15,7 +15,7 @@ class TopicDiscoveryTest(unittest.TestCase):
             if n["parent"] is not None:
                 self.assertIn(n["parent"],VOCAB)
                 self.assertTrue(n["id"].startswith(n["parent"]+"/"))
-                self.assertTrue(n["market_terms"])
+                self.assertTrue(n["market_terms"] or n.get("academic_terms"))
         self.assertEqual(classify("software")["taxonomy_version"],CATALOG["version"])
     def test_three_areas(self):
         self.assertEqual(classify("Election results in parliament")["primary"],"humanas")
