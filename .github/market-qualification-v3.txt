@@ -1,2 +1,2 @@
-active-probe
-2026-12-17: credential validated; owner confirmed 10,000 weekly hits; global listing unexpectedly 1,053,668. Probe documented descending stories_per_week ordering at page size 5000, no write. All candidate domains remain in scope.
+active-collect
+2026-12-17: owner confirmed 10,000 weekly hits; active-probe run 50195099694 passed with 5000 positive weekly sources ordered. Collect complete positive-activity subset at 31s intervals, <=250 requests, reconcile all 6995 candidate domains; no publication, no paid plan.
