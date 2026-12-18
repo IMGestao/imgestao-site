@@ -1,0 +1,129 @@
+{
+  "versao": "0.1",
+  "origem_taxonomia": "topics.js commit dbc634b40c4436bd785c9f2d71050311f4859505",
+  "metodo": "regex no titulo, case insensitive; normalizacao NFKC e travessoes; classificacao candidata",
+  "regras": [
+    {
+      "topic_id": "TOP-001",
+      "tema": "Estratégia Empresarial",
+      "eixo": "Estratégia e execução",
+      "regex": "\\b(?:strateg(?:y|ies|ic)|competitive advantage|corporate acquisitions|market entry|corporate rebrand|new product development alliances|firms? (?:respond|response)|resource mobilization)\\b"
+    },
+    {
+      "topic_id": "TOP-002",
+      "tema": "Planejamento Estratégico",
+      "eixo": "Estratégia e execução",
+      "regex": "\\b(?:strategic planning|long.term planning|strategic plans?)\\b"
+    },
+    {
+      "topic_id": "TOP-003",
+      "tema": "Eficiência Operacional",
+      "eixo": "Estratégia e execução",
+      "regex": "\\b(?:operating efficiency|operational efficiency|delivery policies: efficiency|congestion dissipation|stockouts|inventory planning|sourcing with demand updates)\\b"
+    },
+    {
+      "topic_id": "TOP-004",
+      "tema": "Produtividade",
+      "eixo": "Estratégia e execução",
+      "regex": "\\b(?:sales productivity|productivity dynamics|labor productivity|workforce productivity|employee productivity|team performance)\\b"
+    },
+    {
+      "topic_id": "TOP-005",
+      "tema": "Execução Estratégica",
+      "eixo": "Estratégia e execução",
+      "regex": "\\b(?:strategy execution|strategic execution|strategy implementation|strategic implementation)\\b"
+    },
+    {
+      "topic_id": "TOP-006",
+      "tema": "Gestão de Portfólio",
+      "eixo": "Estratégia e execução",
+      "regex": "\\b(?:project portfolio|initiative portfolio|portfolio of projects|project prioritization)\\b"
+    },
+    {
+      "topic_id": "TOP-007",
+      "tema": "Governança Corporativa",
+      "eixo": "Governança e gestão",
+      "regex": "\\b(?:corporate governance|corporate transparency|organizational corruption|shareholders want|objective of the firm|corporate sustainability|ceo activism)\\b"
+    },
+    {
+      "topic_id": "TOP-008",
+      "tema": "Governança de Dados",
+      "eixo": "Governança e gestão",
+      "regex": "\\b(?:data privacy|personal data management|privacy protection|data governance|data quality|data stewardship)\\b"
+    },
+    {
+      "topic_id": "TOP-009",
+      "tema": "Gestão de Riscos",
+      "eixo": "Governança e gestão",
+      "regex": "\\b(?:risk management|litigation risk|operating efficiency and risk|reducing risk|resilience of interorganizational networks)\\b"
+    },
+    {
+      "topic_id": "TOP-010",
+      "tema": "Liderança",
+      "eixo": "Governança e gestão",
+      "regex": "\\b(?:leadership|managerial intervention|employee motivation|psychological safety|managerial talent|social hierarchies|team research)\\b"
+    },
+    {
+      "topic_id": "TOP-011",
+      "tema": "Gestão de Processos",
+      "eixo": "Governança e gestão",
+      "regex": "\\b(?:business process(?:es)?|process management|process redesign|workflow management|supplier integration|collaborative work management)\\b"
+    },
+    {
+      "topic_id": "TOP-012",
+      "tema": "Compliance",
+      "eixo": "Governança e gestão",
+      "regex": "\\b(?:compliance|corruption|data privacy regulations|privacy protection|corporate transparency|regulating gender diversity)\\b"
+    },
+    {
+      "topic_id": "TOP-013",
+      "tema": "Inteligência Artificial",
+      "eixo": "Transformação organizacional e digital",
+      "regex": "\\b(?:artificial intelligence|genai|generative ai|machine learning|reinforcement learning|bert|ai)\\b"
+    },
+    {
+      "topic_id": "TOP-014",
+      "tema": "Transformação Digital",
+      "eixo": "Transformação organizacional e digital",
+      "regex": "\\b(?:digital transformation|digitalization|digitization|fintech innovation|technology adoption|digital competition|collaborative work management technologies)\\b"
+    },
+    {
+      "topic_id": "TOP-015",
+      "tema": "Agentic AI",
+      "eixo": "Transformação organizacional e digital",
+      "regex": "\\b(?:agentic ai|ai agents?|autonomous ai agents?|multi.agent ai)\\b"
+    },
+    {
+      "topic_id": "TOP-016",
+      "tema": "Automação",
+      "eixo": "Transformação organizacional e digital",
+      "regex": "\\b(?:automation|automated workflows?|robotic process automation)\\b"
+    },
+    {
+      "topic_id": "TOP-017",
+      "tema": "Inovação",
+      "eixo": "Transformação organizacional e digital",
+      "regex": "\\b(?:innovation|innovations|new product development|inventor networks|fintech innovation)\\b"
+    },
+    {
+      "topic_id": "TOP-018",
+      "tema": "Gestão da Mudança",
+      "eixo": "Transformação organizacional e digital",
+      "regex": "\\b(?:change management|organizational change|organizations select innovations to adopt|organizational transformation|adaptation during|knowledge transformation)\\b"
+    },
+    {
+      "topic_id": "TOP-019",
+      "tema": "Process Mining",
+      "eixo": "Transformação organizacional e digital",
+      "regex": "\\b(?:process mining|event logs?)\\b"
+    }
+  ],
+  "revisao_documental_regex": "^(?:editor['’]s comments|about our authors|research spotlights|publications received|\\d{4} reviewers and guest editors|editorial statement[-–—].*|guest editorial|\\d{4} management science service awards|care-full reviewing at academy of management journal\\s*:.*|stewardship at scale: a new editorial term at amj|passing the baton to the 24th editorial team)$",
+  "revisao_documental_metodo": "case insensitive, correspondencia integral de titulo; retencao para revisao, nao exclusao definitiva",
+  "status": {
+    "CANDIDATO": "correspondencia textual preliminar",
+    "A_REVISAR": "nenhuma correspondencia",
+    "REVISAO_DOCUMENTAL": "elegivel no coletor, retido para revisao",
+    "NAO_ELEGIVEL": "inelegivel no coletor"
+  }
+}

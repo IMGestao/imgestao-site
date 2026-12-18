@@ -1,0 +1,55 @@
+name: Dropbox - Comprovar acesso App Folder
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/dropbox-app-access-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Testar raiz do aplicativo e pasta externa sem alterar arquivos
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request as u
+          from urllib.parse import urlencode
+          from urllib.error import HTTPError
+          data=urlencode(dict(grant_type="refresh_token",refresh_token=os.environ["DROPBOX_REFRESH_TOKEN"],client_id=os.environ["DROPBOX_APP_KEY"],client_secret=os.environ["DROPBOX_APP_SECRET"])).encode()
+          with u.urlopen(u.Request("https://api.dropboxapi.com/oauth2/token",data=data),timeout=30) as res:
+              token=json.load(res)["access_token"]
+          print("::add-mask::"+token)
+          def probe(label,route,arg,root=None):
+              headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"}
+              if root: headers["Dropbox-API-Path-Root"]=json.dumps(root)
+              try:
+                  with u.urlopen(u.Request("https://api.dropboxapi.com/2/"+route,data=json.dumps(arg).encode(),headers=headers),timeout=30) as res:
+                      result=json.load(res)
+                  print(label+": HTTP 200")
+                  return result
+              except HTTPError as e:
+                  raw=e.read(8192).decode(errors="replace")
+                  try: detail=json.loads(raw).get("error_summary","")
+                  except ValueError: detail=raw
+                  print(label+": HTTP "+str(e.code)+" "+detail[:350].replace(token,"[redacted]"))
+                  return None
+          account=probe("ACCOUNT","users/get_current_account",None)
+          if account:
+              print("ROOT_MATCH="+str(account.get("root_info",{}).get("root_namespace_id")=="14238776305"))
+          root=probe("APP_ROOT","files/list_folder",{"path":"","limit":100})
+          if root is not None:
+              print("ROOT_ENTRIES="+str(len(root.get("entries",[]))))
+              print("ROOT_HAS_PROJECT="+str(any(x.get("name")=="IM Estratégia e Gestão" for x in root.get("entries",[]))))
+          probe("EXTERNAL_PROJECT","files/get_metadata",{"path":"/IM Estratégia e Gestão/Dados"})
+          probe("EXPLICIT_NAMESPACE","files/list_folder",{"path":"","limit":10},{".tag":"namespace_id","namespace_id":"14238776305"})
+          quota=probe("QUOTA","users/get_space_usage",None)
+          if quota and quota.get("allocation",{}).get(".tag")=="individual":
+              print("ALLOCATED="+str(quota["allocation"]["allocated"])+" USED="+str(quota["used"]))
+          if root is None: raise SystemExit("App root access not proven")
+          print("READ_ACCESS_PROVEN")
+          PY

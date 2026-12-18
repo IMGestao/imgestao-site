@@ -1,0 +1,303 @@
+name: Homologação do Observatório IM
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/prerender-dist.mjs'
+      - 'scripts/generate-institution-ranking.mjs'
+      - 'scripts/test-institution-filter.mjs'
+      - 'package.json'
+      - 'public/observatorio/**'
+      - '.github/workflows/observatorio-preview.yml'
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+jobs:
+  navegador:
+    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao' || github.head_ref == 'feature/observatorio-seletor-periodo' || github.head_ref == 'feature/observatorio-analise-unificada' || github.head_ref == 'feature/cabecalho-compacto-desktop') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Localizar o Preview do commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Consultar o check oficial do Cloudflare para o SHA exato, mesmo
+          # quando o deploy aconteceu antes de a pull request ser aberta.
+          for attempt in {1..60}; do
+            if checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?check_name=Cloudflare%20Pages&filter=latest&per_page=100"); then
+              preview=$(printf '%s\n' "$checks" | jq -r --arg sha "$HEAD_SHA" '.check_runs[] | select(.name == "Cloudflare Pages" and .app.slug == "cloudflare-workers-and-pages" and .head_sha == $sha and .status == "completed" and .conclusion == "success") | .output.summary // empty' | grep -Eo "https://[0-9a-f]{8}\.imgestao-site\.pages\.dev['\"<)]" | sed 's/.$//' | head -n 1 || true)
+              if [[ -n "$preview" ]]; then
+                echo "PREVIEW=$preview" >> "$GITHUB_ENV"
+                echo "Cloudflare Preview validado para $HEAD_SHA: $preview/observatorio/"
+                exit 0
+              fi
+              printf '%s\n' "$checks" | jq -c '[.check_runs[] | select(.name == "Cloudflare Pages" and .app.slug == "cloudflare-workers-and-pages") | {head_sha,status,conclusion}]'
+            else
+              echo "Consulta dos checks indisponível; nova tentativa $attempt/60."
+            fi
+            sleep 5
+          done
+          echo "::error::Não foi localizado um Preview imutável aprovado pelo Cloudflare para o commit $HEAD_SHA."
+          exit 1
+      - name: Verificar versão publicada e preparar rotas
+        run: |
+          curl -fsSL "$PREVIEW/observatorio/" -o /tmp/obs-preview.html
+          grep -q 'Beta 0.4' /tmp/obs-preview.html
+          npm ci
+          npm run lint
+          npm run build
+          echo "BETA04_PREVIEW=$PREVIEW/observatorio/"
+      - name: Testar a Beta 0.4 publicada
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          cd "$RUNNER_TEMP/qa"
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          import {readFileSync,mkdirSync,readdirSync} from 'node:fs';
+          const data=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/hierarchy.json','utf8'));
+          const browser=await chromium.launch({channel:'chrome'});
+          const fmt=n=>new Intl.NumberFormat('pt-BR').format(n);
+          const pickMonth=async(page,side,value)=>{
+            await page.locator('#obs-period-'+side).click();
+            const panel=page.locator('#obs-period-month-panel');
+            const year=value.slice(0,4);
+            for(let attempt=0;attempt<20;attempt++){
+              const shown=await panel.locator('[data-picker-year]').getAttribute('data-picker-year');
+              if(shown===year)break;
+              await panel.getByRole('button',{name:shown>year?'Ano anterior':'Próximo ano',exact:true}).click();
+            }
+            await panel.locator('[data-period-month="'+value+'"]').click();
+            await panel.getByRole('button',{name:'Confirmar',exact:true}).click();
+            assert.equal(await page.locator('#obs-period-'+side).getAttribute('data-value'),value);
+          };
+          const edition=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/openalex-annual.json','utf8'));
+          const coverage=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+'/src/features/observatorio/academic-coverage.json','utf8'));
+          assert.equal(data.works,edition.uniqueWorks);
+          assert.equal(data.works,coverage.uniqueWorks);
+          assert.equal(data.institutions,edition.institutions.length);
+          assert.equal(data.institutions,coverage.institutionCount);
+          assert.deepEqual(data.months,coverage.monthly.map(x=>x.month));
+          assert.deepEqual(data.monthly,coverage.monthly.map(x=>x.works));
+          assert.equal(data.monthly.reduce((a,b)=>a+b,0),data.works);
+          assert.equal(edition.institutions.reduce((a,b)=>a+b.works,0),725045);
+          const samplesDir=process.env.GITHUB_WORKSPACE+'/public/observatorio/beta04/publications';
+          const sampleNames=readdirSync(samplesDir).sort();
+          assert.deepEqual(sampleNames,data.nodes.filter(n=>n.level===4).map(n=>n.id+'.json').sort());
+          let sampleCount=0;
+          for(const name of sampleNames){
+            assert.match(name,/^T\d+\.json$/);
+            const rows=JSON.parse(readFileSync(samplesDir+'/'+name,'utf8'));
+            assert.ok(Array.isArray(rows)&&rows.length<=24,name);
+            const months=new Map();
+            for(const row of rows){
+              assert.deepEqual(Object.keys(row).sort(),['date','month','title','url']);
+              assert.ok(data.months.includes(row.month)&&row.date.startsWith(row.month),name);
+              assert.ok(row.url===null||row.url.startsWith('https://'),name);
+              months.set(row.month,(months.get(row.month)||0)+1);
+            }
+            assert.ok([...months.values()].every(n=>n<=2),name);
+            sampleCount+=rows.length;
+          }
+          assert.equal(sampleCount,97531);
+          console.log('BETA04_DATA_AND_PUBLIC_METADATA_APPROVED',sampleNames.length,sampleCount);
+          mkdirSync('evidencias',{recursive:true});
+          try{
+            const headerPage=await browser.newPage();
+            for(const width of [390,820,899,900,980,1023,1024,1100,1280,1281,1366,1440,1920,2048]){
+              await headerPage.setViewportSize({width,height:900});
+              let reference;
+              for(const route of ['/','/insights','/observatorio/']){
+                await headerPage.goto(process.env.PREVIEW+route);
+                await headerPage.evaluate(()=>document.fonts.ready);
+                const toggle=headerPage.locator('.rd-menu-toggle');
+                if(width<900){
+                  assert.ok(await toggle.isVisible(),route+' mobile menu '+width);
+                  await toggle.click();
+                }else assert.equal(await toggle.isVisible(),false,route+' desktop menu '+width);
+                const bounds=await headerPage.locator('.rd-header').evaluate(h=>{
+                  const rect=e=>e.getBoundingClientRect();
+                  const nav=h.querySelector('.rd-nav');
+                  const links=[...nav.querySelectorAll('a')];
+                  return {height:rect(h).height,navWidth:rect(nav).width,allLinksVisible:links.every(a=>{const r=rect(a);return r.width>0&&r.height>0&&r.left>=0&&r.right<=document.documentElement.clientWidth+0.5}),document:document.documentElement.scrollWidth,viewport:innerWidth};
+                });
+                assert.ok(bounds.allLinksVisible,JSON.stringify({route,width,bounds}));
+                assert.ok(bounds.document<=bounds.viewport,JSON.stringify({route,width,bounds}));
+                if(width<900)await toggle.click();
+                const height=await headerPage.locator('.rd-header').evaluate(h=>h.getBoundingClientRect().height);
+                if(reference===undefined)reference=height;else assert.equal(height,reference,route+' header height '+width);
+                const header=headerPage.locator('.rd-header');
+                {
+                  await headerPage.waitForFunction(()=>document.documentElement.scrollHeight>innerHeight+250);
+                  if(width>=900)assert.ok(height>=74&&height<=78,JSON.stringify({width,height}));
+                  await headerPage.evaluate(()=>window.scrollTo({top:350,behavior:'instant'}));
+                  if(width>=900){
+                    await headerPage.waitForFunction(()=>{const h=document.querySelector('.rd-header');return h.dataset.compact==='true'&&h.getBoundingClientRect().height<=58&&Math.abs(h.getBoundingClientRect().top)<=1&&Math.abs(h.querySelector('.rd-logo').getBoundingClientRect().width-36)<=1});
+                    const compact=await header.evaluate(h=>({height:h.getBoundingClientRect().height,top:h.getBoundingClientRect().top,logo:h.querySelector('.rd-logo').getBoundingClientRect().width,menu:h.querySelector('.rd-menu-toggle').getBoundingClientRect().height}));
+                    assert.ok(compact.height>=54&&compact.height<=58,JSON.stringify({width,compact}));
+                    assert.ok(Math.abs(compact.top)<=1&&compact.logo>=35&&compact.logo<=37,JSON.stringify({width,compact}));
+                    assert.ok(compact.menu>=44);
+                    assert.ok(await toggle.isVisible());
+                    assert.equal(await headerPage.locator('#rd-nav a').first().isVisible(),false);
+                    await toggle.click();
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+                    assert.equal(await headerPage.locator('#rd-nav a').count(),6);
+                    assert.ok(await headerPage.locator('#rd-nav a').first().isVisible());
+                    assert.ok(await header.evaluate(h=>Math.abs(h.getBoundingClientRect().height-56)<=2));
+                    if(route==='/')await headerPage.screenshot({path:'evidencias/menu-compacto-home-'+width+'.png',animations:'disabled'});
+                    await headerPage.keyboard.press('Escape');
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                    await headerPage.evaluate(()=>window.scrollTo({top:350,behavior:'instant'}));
+                    await headerPage.waitForFunction(()=>document.querySelector('.rd-header').dataset.compact==='true'&&window.scrollY>120);
+                    await toggle.click();
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+                    assert.ok(await headerPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                    await headerPage.screenshot({path:'evidencias/header-compacto-'+width+'.png',animations:'disabled'});
+                  }else{
+                    assert.equal(await header.getAttribute('data-compact'),'false');
+                    assert.equal(await header.evaluate(h=>h.getBoundingClientRect().height),height);
+                    assert.ok(await header.evaluate(h=>Math.abs(h.getBoundingClientRect().top)<=1));
+                  }
+                  await headerPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+                  await headerPage.waitForFunction(expected=>{const h=document.querySelector('.rd-header');return h.dataset.compact==='false'&&Math.abs(h.getBoundingClientRect().height-expected)<=1},height);
+                  if(width>=900){
+                    assert.equal(await toggle.isVisible(),false);
+                    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+                    assert.ok(await headerPage.locator('#rd-nav a').first().isVisible());
+                    const inline=await header.evaluate(h=>{
+                      const nav=h.querySelector('#rd-nav'),r=h.getBoundingClientRect();
+                      return getComputedStyle(nav).position==='static'&&[...nav.querySelectorAll('a')].every(a=>{const b=a.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1&&b.right<=innerWidth});
+                    });
+                    assert.ok(inline,route+' horizontal menu '+width);
+                    if(route==='/')await headerPage.screenshot({path:'evidencias/header-expandido-home-'+width+'.png'});
+                  }
+                  console.log('COMPACT_HEADER_APPROVED',width);
+                }
+              }
+              console.log('BETA04_HEADER_APPROVED',width);
+            }
+            // Emulate a touch device with the desktop layout viewport used by Android Chrome.
+            const touchPage=await browser.newPage({viewport:{width:980,height:1200},hasTouch:true,deviceScaleFactor:2});
+            await touchPage.goto(process.env.PREVIEW+'/');
+            await touchPage.evaluate(()=>document.fonts.ready);
+            assert.equal(await touchPage.locator('.rd-menu-toggle').isVisible(),false);
+            assert.equal(await touchPage.locator('#rd-nav a:visible').count(),6);
+            assert.ok(await touchPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+            await touchPage.evaluate(()=>window.scrollTo({top:350,behavior:'instant'}));
+            await touchPage.waitForFunction(()=>document.querySelector('.rd-header').dataset.compact==='true');
+            await touchPage.locator('.rd-menu-toggle').tap();
+            assert.equal(await touchPage.locator('#rd-nav a:visible').count(),6);
+            await touchPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+            await touchPage.waitForFunction(()=>document.querySelector('.rd-header').dataset.compact==='false');
+            assert.equal(await touchPage.locator('.rd-menu-toggle').isVisible(),false);
+            assert.equal(await touchPage.locator('#rd-nav a:visible').count(),6);
+            await touchPage.close();
+            console.log('TOUCH_DESKTOP_980_APPROVED');
+            // Every index heading in a representative article, plus glossary anchors,
+            // must land 16px below the actual sticky header, even on the first click.
+            for(const width of [390,1100,1440,2048]){
+              await headerPage.setViewportSize({width,height:900});
+              for(const [route,indexSelector] of [['/insights/planejamento-estrategico-empresas','.rd-reading-index-content'],['/glossario','nav[aria-label="Temas do glossário"]']]){
+                await headerPage.goto(process.env.PREVIEW+route);
+                await headerPage.evaluate(()=>document.fonts.ready);
+                const index=headerPage.locator(indexSelector);
+                const links=index.locator('a[href^="#"]');
+                assert.ok(await links.count()>0,route);
+                const targets=await links.evaluateAll(items=>items.map(a=>a.getAttribute('href')));
+                for(const fragment of targets){
+                  await index.locator('a[href="'+fragment+'"]').click();
+                  await headerPage.waitForFunction(fragment=>{
+                    const h=document.querySelector('.rd-header'), t=document.getElementById(decodeURIComponent(fragment.slice(1)));
+                    if(!t||!h)return false;
+                    const gap=t.getBoundingClientRect().top-h.getBoundingClientRect().bottom;
+                    return location.hash===fragment&&Math.abs(gap-16)<=3;
+                  },fragment);
+                  await headerPage.waitForTimeout(360);
+                  const result=await headerPage.evaluate(fragment=>{
+                    const h=document.querySelector('.rd-header'),t=document.getElementById(decodeURIComponent(fragment.slice(1)));
+                    return {gap:t.getBoundingClientRect().top-h.getBoundingClientRect().bottom,top:h.getBoundingClientRect().top};
+                  },fragment);
+                  assert.ok(Math.abs(result.gap-16)<=3&&Math.abs(result.top)<=1,JSON.stringify({width,route,fragment,result}));
+                }
+                await headerPage.screenshot({path:'evidencias/indice-'+width+(route==='/glossario'?'-glossario':'-artigo')+'.png'});
+              }
+              console.log('ANCHOR_ALIGNMENT_APPROVED',width);
+            }
+            await headerPage.close();
+            for(const width of [390,820,1440]){
+              const page=await browser.newPage({viewport:{width,height:900}});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.goto(process.env.PREVIEW+'/observatorio/');
+              await page.getByText('Beta 0.4',{exact:false}).first().waitFor();
+              await page.waitForFunction(()=>!document.querySelector('#beta-level-1').disabled);
+              assert.equal(await page.locator('#obs-period-total').innerText(),fmt(data.works));
+              assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex/);
+              await pickMonth(page,'end',data.months[0]);
+              await page.waitForFunction(v=>document.querySelector('#obs-period-total').textContent===v,fmt(data.monthly[0]));
+              await pickMonth(page,'end',data.months.at(-1));
+              for(const id of ['exact','human','bio']){
+                await page.locator('[data-area='+id+']').click();
+                const area=data.nodes.find(n=>n.id===id);
+                assert.equal(await page.locator('#obs-period-total').innerText(),fmt(area.works));
+                let parent=id;
+                for(const level of [2,3,4]){
+                  const node=data.nodes.find(n=>n.parent===parent);
+                  await page.locator('#beta-level-'+level).selectOption(node.id);
+                  assert.equal(await page.locator('#obs-period-total').innerText(),fmt(node.works));
+                  parent=node.id;
+                }
+                await page.locator('#beta-publications ul li').first().waitFor();
+                assert.ok(await page.locator('#beta-publications ul li').count()<=24);
+                await page.getByRole('button',{name:'Limpar filtros'}).click();
+              }
+              await page.evaluate(()=>document.fonts.ready);
+              await page.screenshot({path:'evidencias/beta04-'+width+'.png',fullPage:true});
+              const overflow=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left< -1)}).slice(0,20).map(e=>({tag:e.tagName,className:String(e.className),right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)}))}));
+              assert.ok(overflow.document<=overflow.viewport,JSON.stringify(overflow));
+              assert.equal(await page.getByRole('link',{name:'Publicações por instituição',exact:true}).count(),0);
+              await page.goto(process.env.PREVIEW+'/observatorio/?dados=instituicoes');
+              await page.waitForURL(url=>url.pathname==='/observatorio/'&&!url.searchParams.has('dados'));
+              await page.locator('#beta-institution').waitFor();
+              assert.equal(await page.locator('#beta-institution option').count(),49);
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              const dist=process.env.GITHUB_WORKSPACE+'/dist';
+              const routes=readdirSync(dist,{recursive:true}).filter(p=>p.endsWith('.html')&&!p.startsWith('404')&&!p.startsWith('observatorio/')).map(p=>p==='index.html'?'/':'/'+p.replace(/index\.html$/,'').replace(/\.html$/,''));
+              for(const route of routes){
+                const response=await page.goto(process.env.PREVIEW+route);
+                assert.equal(response.status(),200);
+                assert.equal(await page.locator('header #rd-nav a[href="/observatorio/"]').count(),1);
+                assert.equal(await page.locator('footer a[href="/observatorio/"]').count(),1);
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' '+width);
+                assert.ok(await page.locator('main').count(),route+' main');
+              }
+              assert.deepEqual(errors,[]);
+              console.log('BETA04_BROWSER_APPROVED',width);
+              await page.close();
+            }
+          }catch(error){
+            for(const [i,page] of browser.contexts().flatMap(context=>context.pages()).entries()){
+              await page.screenshot({path:'evidencias/falha-'+i+'.png'}).catch(()=>{});
+            }
+            throw error;
+          }finally{await browser.close()}
+          JS
+      - name: Validate institutional filter when published
+        run: |
+          if test -f src/features/observatorio/institution-filter-index.json && node -e "process.exit(require('./src/features/observatorio/institution-filter-index.json').status==='ready'?0:1)"; then
+            PLAYWRIGHT_ROOT="$RUNNER_TEMP/qa" node scripts/test-institution-filter.mjs
+          else
+            echo "Institutional aggregates not yet available"
+            if [[ "$GITHUB_HEAD_REF" == "feature/observatorio-filtro-instituicao" ]]; then exit 1; fi
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta04-cloudflare-evidence
+          path: ${{ runner.temp }}/qa/evidencias/
+          retention-days: 7

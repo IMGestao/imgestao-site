@@ -19,6 +19,10 @@ export const defaultSeo = {
   robots: "index,follow",
 };
 
+export function getObservatorioSeo() {
+  return { ...defaultSeo, title: "Observatório IM — Beta 0.4.0", description: "Explore publicações acadêmicas, áreas do conhecimento, disciplinas, subáreas e assuntos em um painel analítico com séries mensais e referências originais.", canonical: resolveCanonical("/observatorio/"), robots: "noindex,nofollow", type: "website", jsonLd: [] };
+}
+
 export function getHomeSeo() {
   const canonical = resolveCanonical("/");
 

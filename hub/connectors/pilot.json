@@ -1,0 +1,42 @@
+{
+  "adapters": {
+    "crossref": "crossref.py",
+    "google-news": "google_news.py",
+    "openalex": "openalex.py"
+  },
+  "jobs": [
+    {
+      "id": "crossref-pub003-pilot",
+      "adapter": "crossref",
+      "source": "PUB-003",
+      "enabled": true,
+      "max_calls": 2,
+      "options": {
+        "mode": "historical",
+        "start": "2025-11-29",
+        "end": "2025-12-05",
+        "rows": 50
+      }
+    },
+    {
+      "id": "news-governanca",
+      "adapter": "google-news",
+      "source": "NEWS-BR-GOV",
+      "enabled": true,
+      "max_calls": 2,
+      "options": {}
+    },
+    {
+      "id": "openalex-fgv-annual",
+      "adapter": "openalex",
+      "source": "INST-001",
+      "enabled": false,
+      "max_calls": 3,
+      "options": {
+        "start": "2025-11-29",
+        "end": "2026-11-28",
+        "rows": 100
+      }
+    }
+  ]
+}

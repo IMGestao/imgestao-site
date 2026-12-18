@@ -27,8 +27,8 @@ export default function InstitutionalPage() {
   return <div className="rd-page">
     <SeoHead config={getInstitutionalSeo(page)} /><SiteHeader />
     <main>
-      <section className="rd-hub-banner"><div className="mx-auto max-w-7xl px-6 py-12 lg:px-8 lg:py-14">
-        <nav aria-label="Caminho de navegação" className="mb-8 flex flex-wrap gap-2 text-sm text-slate-300"><Link to="/" className="hover:text-white">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{page.title}</span></nav>
+      <section className="rd-hub-banner"><div className="mx-auto max-w-7xl px-6 pt-4 pb-12 lg:px-8 lg:pt-5 lg:pb-14">
+        <nav aria-label="Caminho de navegação" className="mb-3 flex flex-wrap gap-2 text-sm text-slate-300"><Link to="/" className="hover:text-white">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{page.title}</span></nav>
         <p className="rd-kicker">Institucional</p><h1 className="rd-hub-title max-w-5xl">{page.title}</h1><p className="mt-4 max-w-3xl text-lg leading-8 text-slate-200">{page.description}</p>
       </div></section>
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:px-8">

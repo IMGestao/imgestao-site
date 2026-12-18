@@ -7,10 +7,13 @@ import GlossaryPage from "./features/insights/pages/GlossaryPage";
 import InstitutionalPage from "./shared/institutional/InstitutionalPage";
 import { institutionalPages } from "./shared/institutional/institutionalConfig.js";
 
+import ObservatorioPage from "./features/observatorio/ObservatorioPage";
+
 function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/observatorio/" element={<ObservatorioPage />} />
       <Route path="/insights" element={<InsightsPage />} />
       <Route path="/insights/:slug" element={<ArticlePage />} />
       <Route path="/temas/:themeSlug" element={<ThemePage />} />

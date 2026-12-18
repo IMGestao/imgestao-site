@@ -1,0 +1,73 @@
+name: Academic Gold - Private persistence
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-gold-persist.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16489415364'
+          run-id: '48717509680'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: gold
+          merge-multiple: true
+      - name: Validate and persist immutable edition
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,pathlib,hashlib,urllib.request as u,urllib.error
+          from urllib.parse import urlencode
+          root=pathlib.Path('gold')
+          def locate(name):
+              matches=list(root.rglob(name))
+              assert len(matches)==1, (name,[str(p) for p in matches])
+              return matches[0]
+          a=json.loads(locate('academic-coverage.json').read_text())
+          t=json.loads(locate('academic-topics-experimental.json').read_text())
+          rev='0166254701111240000000350a9cca1'
+          assert a['sourceRevision']==t['sourceRevision']==rev
+          assert a['status']=='audited' and a['uniqueWorks']==592803 and a['institutionCount']==48
+          assert len(a['monthly'])==12 and sum(x['works'] for x in a['monthly'])==592803
+          assert t['status']=='experimental_not_for_publication' and t['acceptedClassifications']==0
+          token=json.load(u.urlopen(u.Request('https://api.dropboxapi.com/oauth2/token',data=urlencode(dict(grant_type='refresh_token',refresh_token=os.environ['DROPBOX_REFRESH_TOKEN'],client_id=os.environ['DROPBOX_APP_KEY'],client_secret=os.environ['DROPBOX_APP_SECRET'])).encode()),timeout=60))['access_token']
+          print('::add-mask::'+token)
+          auth={'Authorization':'Bearer '+token}
+          def api(route,arg=None):
+              return json.load(u.urlopen(u.Request('https://api.dropboxapi.com/2/'+route,data=json.dumps(arg).encode(),headers=dict(auth,**{'Content-Type':'application/json'})),timeout=60))
+          assert api('users/get_current_account')['root_info']['root_namespace_id']=='14238776305'
+          silver=api('files/get_metadata',{'path':'/IM Estratégia e Gestão/Dados/Silver/Acadêmico/openalex-annual-calendar.zip'})
+          assert silver['rev']==rev
+          base='/IM Estratégia e Gestão/Dados/Gold/Acadêmico/2025-12_2026-11/'+rev
+          for folder in [ '/IM Estratégia e Gestão/Dados/Gold', '/IM Estratégia e Gestão/Dados/Gold/Acadêmico', '/IM Estratégia e Gestão/Dados/Gold/Acadêmico/2025-12_2026-11',base]:
+              try: api('files/create_folder_v2',{'path':folder,'autorename':False})
+              except urllib.error.HTTPError as e:
+                  if e.code!=409: raise
+                  assert api('files/get_metadata',{'path':folder})['.tag']=='folder'
+          report=[]
+          for name in ['academic-coverage.json','academic-topics-experimental.json']:
+              data=locate(name).read_bytes(); path=base+'/'+name
+              def headers(arg): return dict(auth,**{'Dropbox-API-Arg':json.dumps(arg,ensure_ascii=True),'Content-Type':'application/octet-stream'})
+              try:
+                  with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/upload',data=data,headers=headers({'path':path,'mode':'add','autorename':False,'strict_conflict':True,'mute':True})),timeout=60) as r: json.load(r)
+              except urllib.error.HTTPError as e:
+                  if e.code!=409: raise
+              with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/download',data=b'',headers=headers({'path':path})),timeout=60) as r:
+                  assert r.read()==data
+              report.append(dict(path=path,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+          pathlib.Path('persistence-report.json').write_text(json.dumps(report,indent=2))
+          print('GOLD_PERSISTED_VERIFIED',json.dumps(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gold-persistence-report
+          path: persistence-report.json

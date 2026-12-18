@@ -1,0 +1,74 @@
+name: Observatorio - Generate and validate institutional filter
+on:
+  push:
+    branches: [feature/observatorio-filtro-instituicao]
+    paths:
+      - '.github/workflows/observatorio-institution-filter.yml'
+      - 'hub/classification/build_institution_filter.py'
+      - 'scripts/test-institution-filter.mjs'
+      - 'src/features/observatorio/AcademicDashboard.jsx'
+concurrency:
+  group: observatorio-institution-filter
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/feature/observatorio-filtro-instituicao'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: pip install duckdb==1.3.2 pyarrow==20.0.0
+      - name: Download and independently verify current Silver package
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,pathlib,urllib.request as u,zipfile
+          from urllib.parse import urlencode
+          token=json.load(u.urlopen(u.Request('https://api.dropboxapi.com/oauth2/token',data=urlencode(dict(grant_type='refresh_token',refresh_token=os.environ['DROPBOX_REFRESH_TOKEN'],client_id=os.environ['DROPBOX_APP_KEY'],client_secret=os.environ['DROPBOX_APP_SECRET'])).encode()),timeout=120))['access_token']
+          print('::add-mask::'+token)
+          dest='/IM Estratégia e Gestão/Dados/Silver/Acadêmico/openalex-annual-calendar.zip'
+          headers={'Authorization':'Bearer '+token,'Dropbox-API-Arg':json.dumps({'path':dest},ensure_ascii=True)}
+          h=hashlib.sha256(); size=0
+          with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/download',data=b'',headers=headers),timeout=120) as r,open('silver.zip','wb') as f:
+              meta=json.loads(r.headers['Dropbox-API-Result'])
+              while block:=r.read(4*1024*1024):
+                  f.write(block);size+=len(block);h.update(hashlib.sha256(block).digest())
+          assert meta['id']=='id:69YxGOdAZ98AAAAAAAAAFw'
+          assert meta['rev']=='0166254701111240000000350a9cca1'
+          assert size==meta['size']==1459306041
+          assert h.hexdigest()==meta['content_hash']=='737691911c4c4d8c05ed44554cffd1c1e47d0cb3bb6e0952f10f76122a460122'
+          with zipfile.ZipFile('silver.zip') as z:
+              assert z.testzip() is None
+              z.extractall('source')
+          print('DROPBOX_DOWNLOAD_VERIFIED',size,h.hexdigest(),flush=True)
+          PY
+      - name: Generate audited institutional aggregates
+        run: python hub/classification/build_institution_filter.py
+      - name: Validate site
+        run: npm ci && npm run lint && npm run build
+      - name: Validate institutional filter in browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          npm exec vite preview -- --host 127.0.0.1 --port 4173 > /tmp/institution-server.log 2>&1 &
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:4173/observatorio/ >/dev/null && break; sleep 1; done
+          PLAYWRIGHT_ROOT="$RUNNER_TEMP/qa" PREVIEW="http://127.0.0.1:4173" node scripts/test-institution-filter.mjs
+      - name: Commit only verified public data
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/observatorio/beta04/institutions public/observatorio/beta04/institution-references src/features/observatorio/institution-filter-index.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Publish verified institution-level dashboard aggregates and references'
+          git push origin HEAD:feature/observatorio-filtro-instituicao

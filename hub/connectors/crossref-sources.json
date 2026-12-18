@@ -1,0 +1,92 @@
+[
+  {
+    "id": "PUB-003",
+    "name": "Strategic Management Journal",
+    "issns": [
+      "0143-2095",
+      "1097-0266"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-004",
+    "name": "Academy of Management Journal",
+    "issns": [
+      "0001-4273",
+      "1948-0989"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-005",
+    "name": "Academy of Management Review",
+    "issns": [
+      "0363-7425",
+      "1930-3807"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-006",
+    "name": "Administrative Science Quarterly",
+    "issns": [
+      "0001-8392",
+      "1930-3815"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-007",
+    "name": "Management Science",
+    "issns": [
+      "0025-1909",
+      "1526-5501"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-008",
+    "name": "MIS Quarterly",
+    "issns": [
+      "0276-7783",
+      "2162-9730"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-009",
+    "name": "Information Systems Research",
+    "issns": [
+      "1047-7047",
+      "1526-5536"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-010",
+    "name": "Organization Science",
+    "issns": [
+      "1047-7039",
+      "1526-5455"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-011",
+    "name": "Journal of Operations Management",
+    "issns": [
+      "0272-6963",
+      "1873-1317"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "PUB-012",
+    "name": "Research Policy",
+    "issns": [
+      "0048-7333",
+      "1873-7625"
+    ],
+    "enabled": true
+  }
+]

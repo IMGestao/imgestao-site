@@ -1,0 +1,176 @@
+name: Academic macroarea classification - annual edition
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-macroareas.yml']
+permissions:
+  contents: read
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install duckdb==1.3.2 pyarrow==20.0.0
+      - name: Download and independently verify current Silver package
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,pathlib,urllib.request as u,zipfile
+          from urllib.parse import urlencode
+          token=json.load(u.urlopen(u.Request('https://api.dropboxapi.com/oauth2/token',data=urlencode(dict(grant_type='refresh_token',refresh_token=os.environ['DROPBOX_REFRESH_TOKEN'],client_id=os.environ['DROPBOX_APP_KEY'],client_secret=os.environ['DROPBOX_APP_SECRET'])).encode()),timeout=120))['access_token']
+          print('::add-mask::'+token)
+          dest='/IM Estratégia e Gestão/Dados/Silver/Acadêmico/openalex-annual-calendar.zip'
+          headers={'Authorization':'Bearer '+token,'Dropbox-API-Arg':json.dumps({'path':dest},ensure_ascii=True)}
+          h=hashlib.sha256(); size=0
+          with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/download',data=b'',headers=headers),timeout=120) as r,open('silver.zip','wb') as f:
+              meta=json.loads(r.headers['Dropbox-API-Result'])
+              while block:=r.read(4*1024*1024):
+                  f.write(block);size+=len(block);h.update(hashlib.sha256(block).digest())
+          assert meta['id']=='id:69YxGOdAZ98AAAAAAAAAFw'
+          assert meta['rev']=='0166254701111240000000350a9cca1'
+          assert size==meta['size']==1459306041
+          assert h.hexdigest()==meta['content_hash']=='737691911c4c4d8c05ed44554cffd1c1e47d0cb3bb6e0952f10f76122a460122'
+          with zipfile.ZipFile('silver.zip') as z:
+              assert z.testzip() is None
+              z.extractall('source')
+          print('DROPBOX_DOWNLOAD_VERIFIED',size,h.hexdigest(),flush=True)
+          PY
+      - name: Reconcile original primary topics and distinct topic domains
+        run: |
+          python - <<'PY'
+          import pathlib,json,sqlite3,collections,re,hashlib,urllib.request as u
+          import duckdb
+          root=pathlib.Path('source')
+          def locate(name):
+              matches=list(root.rglob(name))
+              assert len(matches)==1,(name,len(matches))
+              return matches[0]
+          audit=json.loads(locate('audit-report.json').read_text())
+          manifest=json.loads(locate('table-manifest.json').read_text())
+          assert audit['status']=='audited' and audit['uniqueWorks']==592803 and manifest['recovery_verified']
+          db=duckdb.connect()
+          db.execute("SET memory_limit='3GB'")
+          db.execute("SET threads=2")
+          for name in ['publications','publication_terms','terms','observations']:
+              i,entry=next((i,t) for i,t in enumerate(manifest['tables']) if t['table']==name)
+              db.read_parquet(str(locate(f'{i:03d}.parquet'))).create_view(name)
+              assert db.execute(f'SELECT count(*) FROM {name}').fetchone()[0]==entry['rows']
+          db.execute("CREATE TABLE annual AS SELECT publication_id,substr(publication_date,1,7) AS month FROM publications WHERE publication_date BETWEEN ? AND ?",[audit['start'],audit['end']])
+          assert db.execute('SELECT count(*),count(DISTINCT publication_id) FROM annual').fetchone()==(592803,592803)
+          assert dict(db.execute('SELECT month,count(*) FROM annual GROUP BY month').fetchall())==audit['monthly']
+          def tid(value):
+              m=re.search(r'T[0-9]+$',str(value or ''),re.I)
+              return m.group(0).upper() if m else None
+          def wid(value):
+              m=re.search(r'W[0-9]+$',str(value or ''),re.I)
+              return m.group(0).upper() if m else None
+          labels={'Physical Sciences':'Exatas','Social Sciences':'Humanas','Life Sciences':'Biológicas','Health Sciences':'Biológicas'}
+          native=collections.defaultdict(set)
+          area_names=['Exatas','Humanas','Biológicas','Sem classificação','Conflito']
+          def domain(obj):
+              if not isinstance(obj,dict):return None
+              d=obj.get('domain')
+              if isinstance(d,dict):d=d.get('display_name') or d.get('name')
+              return d if d in labels else None
+          def record_topic(t):
+              if not isinstance(t,dict):return None,None
+              k=tid(t.get('id'));d=domain(t)
+              if k and d:native[k].add(d)
+              return k,d
+          observations={}
+          for ext,digest,pid,stamp in db.execute('SELECT external_id,artifact_hash,publication_id,collected_at FROM observations JOIN annual USING(publication_id)').fetchall():
+              key=(wid(ext),digest)
+              if key in observations:
+                  assert observations[key][0]==pid
+                  stamp=max(stamp,observations[key][1])
+              observations[key]=(pid,stamp)
+          latest={}; matched=set(); primary_ids=set()
+          bronze=sorted(root.rglob('openalex-bronze-*.sqlite'))
+          assert len(bronze)>=48, len(bronze)
+          for path in bronze:
+              with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True) as con:
+                  cols={r[1] for r in con.execute('PRAGMA table_info(openalex_records)')}
+                  assert {'openalex_id','payload','sha256'}<=cols, sorted(cols)
+                  for ext,raw,digest in con.execute('SELECT openalex_id,payload,sha256 FROM openalex_records'):
+                      key=(wid(ext),digest)
+                      if key not in observations or key in matched:continue
+                      assert hashlib.sha256(raw.encode()).hexdigest()==digest
+                      row=json.loads(raw);pid,stamp=observations[key];matched.add(key)
+                      for t in row.get('topics') or []:record_topic(t)
+                      k,d=record_topic(row.get('primary_topic'))
+                      if k:primary_ids.add(k)
+                      if pid not in latest or stamp>latest[pid][0]:latest[pid]=(stamp,{(k,d)})
+                      elif stamp==latest[pid][0]:latest[pid][1].add((k,d))
+          print('BRONZE_PRIMARY_MATCH',json.dumps(dict(files=len(bronze),observationsMatched=len(matched),worksMatched=len(latest),nativeTopicIds=len(native))),flush=True)
+          # Official hierarchy supplements only missing native domains. Preserve original observed conflicts.
+          source='https://raw.githubusercontent.com/ourresearch/openalex-topic-classification/main/v2/data/topics/topics.json'
+          official={};taxonomy_hash=None
+          try:
+              raw=u.urlopen(source,timeout=60).read()
+              taxonomy_hash=hashlib.sha256(raw).hexdigest()
+              def visit(x,key=None):
+                  if isinstance(x,list):
+                      for v in x:visit(v)
+                  elif isinstance(x,dict):
+                      k=tid(x.get('id') or x.get('topic_id') or key)
+                      d=domain(x)
+                      if not d:
+                          v=x.get('domain_name') or x.get('domain_display_name')
+                          if v in labels:d=v
+                      if k and d:official[k]=d
+                      for a,b in x.items():
+                          if isinstance(b,(dict,list)):visit(b,a)
+              visit(json.loads(raw))
+          except Exception as e:
+              print('OFFICIAL_TAXONOMY_FALLBACK_UNAVAILABLE',type(e).__name__,flush=True)
+          def domains(k):
+              if not k:return set()
+              return native.get(k) or ({official[k]} if k in official else set())
+          topic_counts=collections.Counter();domain_counts=collections.Counter()
+          topic_id_to_area={}
+          term_rows=db.execute("SELECT DISTINCT t.id,t.label FROM annual a JOIN publication_terms p USING(publication_id) JOIN terms t ON t.id=p.term_id WHERE t.kind='topic'").fetchall()
+          assert len(term_rows)==4389
+          for term,label in term_rows:
+              k=tid(term);ds=domains(k);areas={labels[d] for d in ds}
+              a=next(iter(areas)) if len(areas)==1 else 'Conflito' if areas else 'Sem classificação'
+              topic_id_to_area[term]=a;topic_counts[a]+=1
+              domain_counts[next(iter(ds)) if len(ds)==1 else 'Ambiguous' if ds else 'Unmapped']+=1
+          # No primary_topic survived the collection projection. Use all native topic links,
+          # not an invented primary topic. Ties remain explicitly unresolved.
+          db.register('area_map_input',__import__('pyarrow').table({'term_id':list(topic_id_to_area),'area':list(topic_id_to_area.values())}))
+          db.execute('CREATE TABLE area_map AS SELECT * FROM area_map_input')
+          votes=collections.defaultdict(collections.Counter)
+          for pid,area,n in db.execute("SELECT a.publication_id,m.area,count(*) FROM annual a JOIN publication_terms p USING(publication_id) JOIN area_map m USING(term_id) GROUP BY ALL").fetchall():
+              votes[pid][area]=n
+          assert len(votes)==586204
+          counts=collections.Counter();monthly=collections.defaultdict(collections.Counter);unanimous=collections.Counter();incidence=collections.Counter();majority=collections.Counter()
+          for pid,m in db.execute('SELECT publication_id,month FROM annual').fetchall():
+              v=votes.get(pid,{})
+              valid={k:n for k,n in v.items() if k in area_names[:3]}
+              incidence.update(valid.keys())
+              if not valid:a='Sem classificação'
+              elif len(valid)==1 and len(v)==1:
+                  a=next(iter(valid));unanimous[a]+=1
+              else:
+                  winners=[k for k,n in valid.items() if n==max(valid.values())]
+                  if len(winners)==1 and len(v)==len(valid) and valid[winners[0]]>sum(valid.values())/2:
+                      a=winners[0];majority[a]+=1
+                  else:a='Conflito'
+              counts[a]+=1;monthly[m][a]+=1
+          assert sum(counts.values())==592803 and sum(topic_counts.values())==4389
+          for m,c in monthly.items():assert sum(c.values())==audit['monthly'][m]
+          result=dict(status='derived_macroareas_not_primary_topic',sourceRevision='0166254701111240000000350a9cca1',start=audit['start'],end=audit['end'],method='Distinct original topic IDs mapped to domains; exclusive work assignment by unanimous area or strict majority of native topic links; ties and missing metadata separate. Not original primary topic.',works=592803,distinctTopics=4389,worksByArea={a:counts[a] for a in area_names},topicsByArea={a:topic_counts[a] for a in area_names},unanimousWorks=dict(unanimous),majorityWorks=dict(majority),nonExclusiveIncidence=dict(incidence),topicsByOriginalDomain=dict(domain_counts),monthly={m:dict(c) for m,c in sorted(monthly.items())},bronzeMatchedWorks=len(latest),officialTaxonomySource=source,officialTaxonomySHA256=taxonomy_hash,officialMappedTopicIds=len(official),observedNativeTopicIds=len(native))
+          pathlib.Path('macroarea-report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
+          print('MACROAREA_RECONCILED',json.dumps({k:v for k,v in result.items() if k!='monthly'},ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academic-macroarea-report
+          path: macroarea-report.json
+          retention-days: 7

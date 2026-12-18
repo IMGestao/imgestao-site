@@ -1,0 +1,188 @@
+name: Academic Topic Discovery - private inventory
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-topic-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install duckdb==1.3.2 pyarrow==20.0.0
+      - name: Download and independently verify current Silver package
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,pathlib,urllib.request as u,zipfile
+          from urllib.parse import urlencode
+          token=json.load(u.urlopen(u.Request('https://api.dropboxapi.com/oauth2/token',data=urlencode(dict(grant_type='refresh_token',refresh_token=os.environ['DROPBOX_REFRESH_TOKEN'],client_id=os.environ['DROPBOX_APP_KEY'],client_secret=os.environ['DROPBOX_APP_SECRET'])).encode()),timeout=120))['access_token']
+          print('::add-mask::'+token)
+          dest='/IM Estratégia e Gestão/Dados/Silver/Acadêmico/openalex-annual-calendar.zip'
+          headers={'Authorization':'Bearer '+token,'Dropbox-API-Arg':json.dumps({'path':dest},ensure_ascii=True)}
+          h=hashlib.sha256(); size=0
+          with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/download',data=b'',headers=headers),timeout=120) as r,open('silver.zip','wb') as f:
+              meta=json.loads(r.headers['Dropbox-API-Result'])
+              while block:=r.read(4*1024*1024):
+                  f.write(block);size+=len(block);h.update(hashlib.sha256(block).digest())
+          assert meta['id']=='id:69YxGOdAZ98AAAAAAAAAFw'
+          assert meta['rev']=='0166254701111240000000350a9cca1'
+          assert size==meta['size']==1459306041
+          assert h.hexdigest()==meta['content_hash']=='737691911c4c4d8c05ed44554cffd1c1e47d0cb3bb6e0952f10f76122a460122'
+          with zipfile.ZipFile('silver.zip') as z:
+              assert z.testzip() is None
+              z.extractall('source')
+          print('DROPBOX_DOWNLOAD_VERIFIED',size,h.hexdigest(),flush=True)
+          PY
+      - name: Discover native topics and experimental strategic associations
+        run: |
+          python - <<'PY'
+          import json,pathlib,collections
+          import duckdb,pyarrow as pa
+          root=pathlib.Path('source')
+          out=pathlib.Path('discovery');out.mkdir()
+          def locate(name):
+              matches=list(root.rglob(name))
+              assert len(matches)==1,(name,len(matches))
+              return matches[0]
+          audit=json.loads(locate('audit-report.json').read_text())
+          manifest=json.loads(locate('table-manifest.json').read_text())
+          previous=json.loads(locate('monthly-candidates.json').read_text())
+          assert audit['status']=='audited' and audit['uniqueWorks']==592803 and audit['completeInstitutions']==48
+          assert audit['start']=='2025-12-01' and audit['end']=='2026-11-30'
+          assert manifest['recovery_verified'] and len(manifest['tables'])==21
+          db=duckdb.connect('discovery.duckdb')
+          db.execute("SET memory_limit='3GB'")
+          db.execute("SET threads=2")
+          def query(sql,params=None):
+              return db.execute(sql,params or []).fetchall()
+          def records(sql,params=None):
+              cur=db.execute(sql,params or [])
+              names=[d[0] for d in cur.description]
+              return [dict(zip(names,row)) for row in cur.fetchall()]
+          for name in ['publications','terms','publication_terms','im_topics']:
+              i,entry=next((i,t) for i,t in enumerate(manifest['tables']) if t['table']==name)
+              db.read_parquet(str(locate(f'{i:03d}.parquet'))).create_view(name)
+              assert query(f'SELECT count(*) FROM {name}')[0][0]==entry['rows']
+          db.execute("CREATE TABLE annual AS SELECT publication_id,substr(publication_date,1,7) AS month FROM publications WHERE publication_date BETWEEN ? AND ?",[audit['start'],audit['end']])
+          assert query('SELECT count(*),count(DISTINCT publication_id) FROM annual')==[(592803,592803)]
+          assert dict(query('SELECT month,count(*) FROM annual GROUP BY month'))==audit['monthly']
+          assert query("SELECT count(*) FROM terms WHERE kind NOT IN ('topic','keyword') OR kind IS NULL OR label IS NULL OR trim(label)=''")==[(0,)]
+          assert query('SELECT count(*),count(DISTINCT id) FROM terms')[0]==(704781,704781)
+          assert query('SELECT count(*) FROM publication_terms p LEFT JOIN terms t ON p.term_id=t.id LEFT JOIN publications w ON p.publication_id=w.publication_id WHERE t.id IS NULL OR w.publication_id IS NULL')==[(0,)]
+          assert query('SELECT count(*) FROM (SELECT publication_id,term_id FROM publication_terms GROUP BY ALL HAVING count(*)>1)')==[(0,)]
+          db.execute('CREATE TABLE links AS SELECT a.publication_id,a.month,t.id AS term_id,t.kind,t.vocabulary,t.label FROM annual a JOIN publication_terms p USING(publication_id) JOIN terms t ON p.term_id=t.id')
+          db.execute('CREATE TABLE flags AS SELECT a.publication_id,a.month,count(l.term_id) AS links,count(l.term_id) FILTER(WHERE l.kind=\'topic\') AS topics,count(l.term_id) FILTER(WHERE l.kind=\'keyword\') AS keywords FROM annual a LEFT JOIN links l USING(publication_id,month) GROUP BY a.publication_id,a.month')
+          coverage_sql="SELECT count(*) AS works,count(*) FILTER(WHERE topics>0) AS with_topics,count(*) FILTER(WHERE keywords>0) AS with_keywords,count(*) FILTER(WHERE links>0) AS with_any,count(*) FILTER(WHERE links=0) AS without_terms,count(*) FILTER(WHERE topics>0 AND keywords>0) AS with_both,CAST(sum(topics) AS BIGINT) AS topic_links,CAST(sum(keywords) AS BIGINT) AS keyword_links FROM flags"
+          coverage=records(coverage_sql)[0]
+          monthly_coverage=records(coverage_sql.replace('SELECT ','SELECT month,',1)+' GROUP BY month ORDER BY month')
+          assert coverage['works']==592803 and coverage['with_any']+coverage['without_terms']==592803
+          assert coverage['with_topics']+coverage['with_keywords']-coverage['with_both']==coverage['with_any']
+          for k,v in coverage.items():
+              assert sum(m[k] for m in monthly_coverage)==v
+          db.execute('CREATE TABLE inventory AS SELECT kind,vocabulary,term_id,label,count(*) AS works FROM links GROUP BY ALL')
+          db.execute('CREATE TABLE series AS SELECT kind,vocabulary,term_id,label,month,count(*) AS works FROM links GROUP BY ALL')
+          counts=records('SELECT kind,count(*) AS distinct_terms,CAST(sum(works) AS BIGINT) AS links FROM inventory GROUP BY kind ORDER BY kind')
+          assert sum(x['links'] for x in counts)==coverage['topic_links']+coverage['keyword_links']
+          assert query('SELECT count(*) FROM (SELECT i.term_id FROM inventory i JOIN (SELECT term_id,sum(works) AS works FROM series GROUP BY term_id) s USING(term_id) WHERE i.works<>s.works)')==[(0,)]
+          for table,file,order in [('inventory','term-inventory.parquet','kind,vocabulary,term_id'),('series','term-monthly.parquet','kind,vocabulary,term_id,month')]:
+              db.execute(f"COPY (SELECT * FROM {table} ORDER BY {order}) TO '{out/file}' (FORMAT PARQUET, COMPRESSION ZSTD)")
+              assert db.execute('SELECT count(*) FROM read_parquet(?)',[str(out/file)]).fetchone()==db.execute(f'SELECT count(*) FROM {table}').fetchone()
+          months=sorted(audit['monthly'])
+          rankings={}
+          for kind in ['topic','keyword']:
+              rows=records('SELECT * FROM inventory WHERE kind=? ORDER BY works DESC,vocabulary,term_id LIMIT 100',[kind])
+              for rank,row in enumerate(rows,1):
+                  per=dict(query('SELECT month,works FROM series WHERE term_id=?',[row['term_id']]))
+                  row['rank']=rank
+                  row['share_of_works']=row['works']/coverage['works']
+                  row['monthly']=[dict(month=m,works=per.get(m,0)) for m in months]
+                  assert sum(x['works'] for x in row['monthly'])==row['works']
+              rankings[kind]=rows
+          allowed=set(previous['topics']);assert len(allowed)==19
+          scope=dict(query('SELECT publication_id,month FROM annual'))
+          seen=set();statuses=collections.Counter();pairs=[]
+          for line in locate('candidatos.jsonl').open():
+              r=json.loads(line);pid=r['id'];state=r['estado'];e=r['evidencias']
+              assert pid not in seen and scope.get(pid)==r['mes']
+              assert state in ('candidato','sem_correspondencia','revisao_documental')
+              assert set(e)<=allowed and bool(e)==(state=='candidato')
+              seen.add(pid);statuses[state]+=1
+              pairs.extend((pid,t) for t in sorted(e))
+          assert seen==set(scope) and dict(statuses)==previous['classificationStatus'] and audit['acceptedClassifications']==0
+          pair_table=pa.table({'publication_id':[p[0] for p in pairs],'im_topic':[p[1] for p in pairs]})
+          db.register('candidate_input',pair_table)
+          db.execute('CREATE TABLE candidates AS SELECT * FROM candidate_input')
+          assert query('SELECT count(*) FROM (SELECT publication_id,im_topic FROM candidates GROUP BY ALL HAVING count(*)>1)')==[(0,)]
+          crosswalk=[]
+          for t in sorted(allowed):
+              total=query('SELECT count(*) FROM candidates WHERE im_topic=?',[t])[0][0]
+              rows=records("SELECT l.vocabulary,l.term_id,l.label,count(*) AS cooccurring_works FROM candidates c JOIN links l USING(publication_id) WHERE c.im_topic=? AND l.kind='topic' GROUP BY ALL ORDER BY cooccurring_works DESC,l.vocabulary,l.term_id LIMIT 20",[t])
+              assert all(r['cooccurring_works']<=total for r in rows)
+              crosswalk.append(dict(im_topic=t,candidate_works=total,native_topic_cooccurrences=rows))
+          base=dict(schemaVersion=1,source='OpenAlex',sourceRevision='0166254701111240000000350a9cca1',start=audit['start'],end=audit['end'],status='metadata_inventory_reconciled',definition='Unique works per original term ID; multi-label; no semantic approval or inference from missing metadata.')
+          summary=dict(base,coverage=coverage,distinctTerms=counts,monthlyCoverage=monthly_coverage,classificationStatus=dict(statuses),acceptedClassifications=0)
+          def save(name,value):
+              (out/name).write_text(json.dumps(value,ensure_ascii=False,indent=2,sort_keys=True)+'\n',encoding='utf-8')
+          save('discovery-summary.json',summary)
+          save('top100-native-terms.json',dict(base,rankings=rankings))
+          save('im-topic-crosswalk-experimental.json',dict(base,status='experimental_not_for_publication',acceptedClassifications=0,definition='Co-occurrence of original topics with prior IM candidate assignments; not a validated mapping.',crosswalk=crosswalk))
+          print('TOPIC_DISCOVERY_RECONCILED',json.dumps(dict(coverage=coverage,distinctTerms=counts,classificationStatus=dict(statuses),acceptedClassifications=0)),flush=True)
+          PY
+      - name: Persist private discovery edition and verify readback
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,pathlib,hashlib,urllib.request as u,urllib.error
+          from urllib.parse import urlencode
+          token=json.load(u.urlopen(u.Request('https://api.dropboxapi.com/oauth2/token',data=urlencode(dict(grant_type='refresh_token',refresh_token=os.environ['DROPBOX_REFRESH_TOKEN'],client_id=os.environ['DROPBOX_APP_KEY'],client_secret=os.environ['DROPBOX_APP_SECRET'])).encode()),timeout=60))['access_token']
+          print('::add-mask::'+token)
+          auth={'Authorization':'Bearer '+token}
+          def api(route,arg=None):
+              return json.load(u.urlopen(u.Request('https://api.dropboxapi.com/2/'+route,data=json.dumps(arg).encode(),headers=dict(auth,**{'Content-Type':'application/json'})),timeout=60))
+          assert api('users/get_current_account')['root_info']['root_namespace_id']=='14238776305'
+          rev='0166254701111240000000350a9cca1'
+          silver=api('files/get_metadata',{'path':'/IM Estratégia e Gestão/Dados/Silver/Acadêmico/openalex-annual-calendar.zip'})
+          assert silver['rev']==rev
+          parent='/IM Estratégia e Gestão/Dados/Gold/Acadêmico/2025-12_2026-11/'+rev
+          assert api('files/get_metadata',{'path':parent})['.tag']=='folder'
+          base=parent+'/topic-discovery-v1'
+          try: api('files/create_folder_v2',{'path':base,'autorename':False})
+          except urllib.error.HTTPError as e:
+              if e.code!=409: raise
+              assert api('files/get_metadata',{'path':base})['.tag']=='folder'
+          root=pathlib.Path('discovery')
+          expected={'discovery-summary.json','top100-native-terms.json','term-inventory.parquet','term-monthly.parquet','im-topic-crosswalk-experimental.json'}
+          assert {p.name for p in root.iterdir()}==expected
+          report=[]
+          def headers(arg): return dict(auth,**{'Dropbox-API-Arg':json.dumps(arg,ensure_ascii=True),'Content-Type':'application/octet-stream'})
+          for p in sorted(root.iterdir()):
+              data=p.read_bytes();path=base+'/'+p.name
+              assert len(data)<150_000_000
+              try:
+                  with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/upload',data=data,headers=headers({'path':path,'mode':'add','autorename':False,'strict_conflict':True,'mute':True})),timeout=180) as r: json.load(r)
+              except urllib.error.HTTPError as e:
+                  if e.code!=409: raise
+              with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/download',data=b'',headers=headers({'path':path})),timeout=180) as r:
+                  assert r.read()==data
+              report.append(dict(path=path,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+          pathlib.Path('discovery-persistence-report.json').write_text(json.dumps(report,indent=2))
+          print('TOPIC_DISCOVERY_PERSISTED_VERIFIED',json.dumps(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academic-topic-discovery-audit
+          path: |
+            discovery/discovery-summary.json
+            discovery-persistence-report.json
+          retention-days: 7

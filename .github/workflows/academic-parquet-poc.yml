@@ -1,0 +1,84 @@
+name: Academic Silver - Parquet POC
+on:
+  push:
+    branches: [fix/persist-academic-audit-dropbox]
+    paths: ['.github/workflows/academic-parquet-poc.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==20.0.0
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16368198486'
+          run-id: '48475833055'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source
+      - name: Benchmark all Silver tables without altering Dropbox
+        run: |
+          python - <<'PY'
+          import sqlite3, pathlib, json, hashlib, struct
+          import pyarrow as pa, pyarrow.parquet as pq
+          root=pathlib.Path('source')
+          dbs=list(root.rglob('openalex-silver.sqlite'))
+          assert len(dbs)==1, dbs
+          db=sqlite3.connect(dbs[0].resolve().as_uri()+'?mode=ro',uri=True)
+          assert db.execute('PRAGMA quick_check').fetchone()[0]=='ok'
+          out=pathlib.Path('benchmark'); out.mkdir()
+          def ident(s): return '"'+s.replace('"','""')+'"'
+          def digest(rows,h):
+              for row in rows:
+                  for v in row:
+                      if v is None: tag,b=b'n',b''
+                      elif isinstance(v,bytes): tag,b=b'b',v
+                      elif isinstance(v,int): tag,b=b'i',str(v).encode()
+                      elif isinstance(v,float): tag,b=b'f',struct.pack('>d',v)
+                      else: tag,b=b's',v.encode()
+                      h.update(tag+len(b).to_bytes(8,'big')+b)
+          report={'sqlite_bytes':dbs[0].stat().st_size,'tables':[],'scope':'Silver tables only; no Bronze or classification files replaced'}
+          tables=db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
+          for i,(name,ddl) in enumerate(tables):
+              q=ident(name)
+              cols=[r[1] for r in db.execute('PRAGMA table_info('+q+')')]
+              types=[]
+              for c in cols:
+                  kinds={r[0] for r in db.execute('SELECT DISTINCT typeof('+ident(c)+') FROM '+q)}-{'null'}
+                  mapping={'integer':pa.int64(),'real':pa.float64(),'text':pa.string(),'blob':pa.binary()}
+                  if len(kinds)>1: raise ValueError((name,c,kinds))
+                  types.append(mapping[next(iter(kinds))] if kinds else pa.null())
+              schema=pa.schema(list(zip(cols,types)))
+              target=out/f'{i:03d}.parquet'
+              h=hashlib.sha256(); count=0
+              cur=db.execute('SELECT * FROM '+q)
+              with pq.ParquetWriter(target,schema,compression='zstd') as w:
+                  while rows:=cur.fetchmany(8192):
+                      digest(rows,h); count+=len(rows)
+                      batch=pa.Table.from_arrays([pa.array([r[j] for r in rows],type=t) for j,t in enumerate(types)],schema=schema)
+                      w.write_table(batch)
+              h2=hashlib.sha256(); n=0
+              for batch in pq.ParquetFile(target).iter_batches(batch_size=8192):
+                  values=batch.to_pydict()
+                  rows=zip(*(values[c] for c in cols))
+                  digest(rows,h2); n+=batch.num_rows
+              assert n==count and h.digest()==h2.digest(),name
+              report['tables'].append({'table':name,'rows':count,'bytes':target.stat().st_size,'hash':h.hexdigest(),'schema':ddl,'verified':True})
+              print(name,count,target.stat().st_size,flush=True)
+              target.unlink()
+          report['parquet_bytes']=sum(t['bytes'] for t in report['tables'])
+          report['reduction_pct']=round(100*(1-report['parquet_bytes']/report['sqlite_bytes']),2)
+          pathlib.Path('benchmark/report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: academic-parquet-benchmark
+          path: benchmark/report.json
+          retention-days: 7
