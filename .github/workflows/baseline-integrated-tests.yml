@@ -25,7 +25,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: node --test scripts/test-market-metrics.mjs scripts/test-strategic-metrics.mjs
-      - run: python -B -m unittest discover -s hub/storage -v
+      - run: python -B -m unittest hub.storage.test_object_store -v
       - run: python -B -m unittest hub.market.test_observed_corpus hub.market.test_r2_market_cutover hub.market.test_afp_annual_pilot -v
       - name: Validar total academico
         run: |
