@@ -204,6 +204,12 @@ jobs:
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_DIAG_20261101_V1" ]; then exit 0; fi
           python3 -B -m hub.market.reuters_diagnostic
 
+      - name: Validate expanded journalistic role extractor offline
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "JOURNALISTIC_ROLES_TEST_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_copyright_enrichment hub.market.test_journalistic_roles -v
+
       - name: Audit existing Reuters copyright metadata in private R2
         if: ${{ github.run_attempt == 1 }}
         env:
