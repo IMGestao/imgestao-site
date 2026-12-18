@@ -192,6 +192,12 @@ jobs:
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AFP_OBSERVED_202512_202611_V1" ]; then exit 0; fi
           python3 -B -m hub.market.afp_annual_pilot
 
+      - name: Check copyrightHolder and publisher metadata in GAL schema
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GAL_COPYRIGHT_SCHEMA_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.gal_copyright_schema
+
       - name: Reuters one-day domain and byline diagnostic
         if: ${{ github.run_attempt == 1 }}
         run: |
