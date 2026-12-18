@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -B -m unittest hub.market.test_afp_links -v
+      - run: python -B -m unittest hub.market.test_afp_links hub.market.test_news_contract -v
