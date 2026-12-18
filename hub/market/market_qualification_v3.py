@@ -22,6 +22,7 @@ from hub.market.r2_market_cutover import assert_ready,build_store,create_verifie
 ENDPOINT="https://search.mediacloud.org/api/sources/sources/"
 PLATFORM="online_news"
 PAGE_LIMIT=1000
+ACTIVE_PAGE_LIMIT=5000
 MAX_CALLS=250
 MAX_PAGE=8*1024*1024
 MAX_DIRECTORY=64*1024*1024
@@ -51,7 +52,7 @@ def credential():
     return token
 
 def fetch_page(token,offset,limit):
-    if type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=PAGE_LIMIT:
+    if type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=ACTIVE_PAGE_LIMIT:
         raise ValueError("invalid pagination")
     url=ENDPOINT+"?"+urlencode({"platform":PLATFORM,"limit":limit,"offset":offset})
     req=Request(url,headers={"Authorization":"Token "+token,"Accept":"application/json",
@@ -85,7 +86,7 @@ def next_offset(value,offset,count):
 def checked_page(page,offset,expected_total=None):
     count=page["count"]; rows=page["results"]
     if (type(count) is not int or count<=0 or not isinstance(rows,list) or
-            not 1<=len(rows)<=PAGE_LIMIT or offset+len(rows)>count):
+            not 1<=len(rows)<=ACTIVE_PAGE_LIMIT or offset+len(rows)>count):
         raise ValueError("invalid directory count/page")
     if expected_total is not None and count!=expected_total:
         raise ValueError("directory changed during collection")
@@ -105,6 +106,8 @@ def compact_record(row):
         value=row.get(k)
         if isinstance(value,str) and len(value)<=2048:
             record[k]=value
+    if type(row.get("stories_per_week")) is int and row["stories_per_week"]>=0:
+        record["stories_per_week"]=row["stories_per_week"]
     return record
 
 def probe(fetch,token):
@@ -144,6 +147,72 @@ def collect(fetch,token,sleep=time.sleep):
         "endpoint":ENDPOINT,"platform":PLATFORM,"complete":True,"directory_count":total,
         "api_requests":page_calls,"response_page_hashes":hashes,
         "records":sorted(records,key=lambda r:r["id"])}
+
+def weekly_rank(row):
+    if "stories_per_week" not in row:
+        raise ValueError("weekly observation metric missing")
+    value=row["stories_per_week"]
+    if value is None: return -1  # documented backend ordering: nulls last
+    if type(value) is not int or value<0: raise ValueError("invalid weekly observation metric")
+    return value
+
+def check_ordered(rows,previous=None):
+    ranks=[weekly_rank(r) for r in rows]
+    if any(a<b for a,b in zip(ranks,ranks[1:])) or (previous is not None and previous<ranks[0]):
+        raise ValueError("Media Cloud weekly ordering not confirmed")
+    return ranks
+
+def active_probe(fetch,token):
+    page,digest=fetch(token,0,ACTIVE_PAGE_LIMIT)
+    count,rows,nxt=checked_page(page,0)
+    ranks=check_ordered(rows)
+    records=[compact_record(r) for r in rows]
+    if len({r["id"] for r in records})!=len(records):
+        raise ValueError("duplicate id in active probe")
+    return {"global_directory_count":count,"page_requested":ACTIVE_PAGE_LIMIT,
+            "page_received":len(rows),"positive_weekly_rows":sum(r>0 for r in ranks),
+            "first_page_boundary_seen":any(r<=0 for r in ranks),
+            "ordering_verified_first_page":True,"page_sha256":digest,
+            "request_cap":MAX_CALLS,"minimum_interval_seconds":MIN_INTERVAL}
+
+def collect_active(fetch,token,sleep=time.sleep):
+    """Read the complete provider-ordered prefix of sources with >0 indexed stories/week.
+
+    This is a defined active subset, not a complete global directory export.
+    Public source list backend orders stories_per_week DESC NULLS LAST.
+    Verify order and reconcile each page; never infer nonmatches are not publishers.
+    """
+    records=[]; seen=set(); hashes=[]; offset=0; total=None; previous=None; page_calls=0; boundary=False
+    while True:
+        if page_calls>=MAX_CALLS:
+            raise RuntimeError("MEDIACLOUD_REQUEST_CAP_REACHED")
+        if page_calls: sleep(MIN_INTERVAL)
+        page,digest=fetch(token,offset,ACTIVE_PAGE_LIMIT)
+        page_calls+=1; hashes.append(digest)
+        total,rows,nxt=checked_page(page,offset,total)
+        ranks=check_ordered(rows,previous)
+        for row,rank in zip(rows,ranks):
+            compact=compact_record(row)
+            if compact["id"] in seen: raise ValueError("duplicate source id across pages")
+            seen.add(compact["id"])
+            if rank>0:
+                records.append(compact)
+            else:
+                boundary=True
+        previous=ranks[-1]
+        if page_calls==1 or page_calls%5==0 or boundary or nxt is None:
+            print("MEDIACLOUD_ACTIVE_PROGRESS",page_calls,len(records),len(seen),total,flush=True)
+        if boundary or nxt is None: break
+        offset=nxt
+    if not records or (not boundary and len(seen)!=total):
+        raise ValueError("active directory boundary not established")
+    return {"source":"mediacloud_directory","attribution":ATTRIBUTION,
+        "endpoint":ENDPOINT,"platform":PLATFORM,"complete":True,
+        "scope":"positive_stories_per_week_ordered_prefix",
+        "global_directory_complete":len(seen)==total,
+        "global_directory_count":total,"active_scope_boundary_seen":boundary,
+        "directory_count":len(records),"rows_examined":len(seen),"api_requests":page_calls,
+        "response_page_hashes":hashes,"records":sorted(records,key=lambda r:r["id"])}
 
 def directory_index(directory):
     if directory.get("complete") is not True or directory.get("source")!="mediacloud_directory":
@@ -233,20 +302,26 @@ def persist(path):
         "status_transitions_v3","mediacloud_root_matches","mediacloud_weak_matches",
         "new_editorial_signals_v3","prior_editorial_matches_mediacloud","mediacloud_multiple_source_ids",
         "mediacloud_country_hints","active_sources","catalog_approved","publishable")}
-    summary.update(directory_count=directory["directory_count"],api_requests=directory["api_requests"])
+    summary.update(directory_count=directory["directory_count"],api_requests=directory["api_requests"],
+                   directory_scope=directory.get("scope","full_directory"),
+                   global_directory_count=directory.get("global_directory_count",directory["directory_count"]),
+                   global_directory_complete=directory.get("global_directory_complete",True),
+                   rows_examined=directory.get("rows_examined",directory["directory_count"]))
     print("MARKET_QUALIFICATION_V3_VERIFIED",json.dumps(summary,sort_keys=True),flush=True)
     print("MARKET_QUALIFICATION_V3_OBJECT",len(blob),sha(blob),flush=True)
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("action",choices=("probe","fetch","persist"))
+    parser.add_argument("action",choices=("probe","active-probe","fetch","active-fetch","persist"))
     parser.add_argument("path",type=Path,nargs="?")
     args=parser.parse_args()
     try:
         if args.action=="probe":
             print("MEDIACLOUD_PROBE",json.dumps(probe(fetch_page,credential()),sort_keys=True))
-        elif args.action=="fetch":
-            result=collect(fetch_page,credential())
+        elif args.action=="active-probe":
+            print("MEDIACLOUD_ACTIVE_PROBE",json.dumps(active_probe(fetch_page,credential()),sort_keys=True))
+        elif args.action in ("fetch","active-fetch"):
+            result=(collect_active if args.action=="active-fetch" else collect)(fetch_page,credential())
             raw=json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
             if len(raw)>MAX_DIRECTORY: raise RuntimeError("directory export exceeds envelope")
             with args.path.open("xb") as f: f.write(raw)
