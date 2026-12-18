@@ -16,3 +16,6 @@ GLOBAL_MARKET_CATALOG_202611_V1
 
 2026-12-17: AFP annual observed coverage pilot requested; twelve completed months; 80 GiB technical cap, project audit, private R2 aggregates only.
 AFP_OBSERVED_202512_202611_V1
+
+Diagnostic retry after Forbidden; same fixed BigQuery job ID and immutable target; no duplicate data job.
+AFP_OBSERVED_202512_202611_V1
