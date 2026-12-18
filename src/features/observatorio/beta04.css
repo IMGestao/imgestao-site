@@ -155,3 +155,16 @@
 .obs-strategic .beta04-period-presets-compact button{min-height:38px;padding:6px}
 .obs-strategic .beta04-period-compact>.beta04-month-panel{flex-basis:100%;max-width:340px}
 @media(max-width:700px){.obs-strategic .beta04-period-compact legend{float:none;width:100%;line-height:1.5}.obs-strategic .beta04-period-compact .beta04-period-fields{flex-wrap:wrap}.obs-strategic .beta04-period-compact .beta04-period-trigger{min-width:105px}}
+
+
+/* O calendario flutua sobre o conteudo sem alterar a altura da pagina. */
+.obs-strategic .beta04-period-compact{position:relative}
+.obs-strategic .beta04-period-compact>.beta04-month-panel{
+  position:absolute;top:calc(100% + 8px);right:0;left:auto;z-index:100;
+  width:min(340px,calc(100vw - 32px));max-width:none;box-sizing:border-box;
+  flex-basis:auto;margin:0;background:#1b3044;border:1px solid #526c82;
+  border-radius:8px;box-shadow:0 14px 32px #0008;
+}
+@media(max-width:700px){
+  .obs-strategic .beta04-period-compact>.beta04-month-panel{right:auto;left:0}
+}
