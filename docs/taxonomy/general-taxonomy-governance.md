@@ -9,3 +9,6 @@ Acadêmico: preservar IDs OpenAlex, tópicos e palavras-chave originais. Recuper
 Estratégico: preservar TOP-001 a TOP-019 e três eixos; classificação independente, não inferida automaticamente pela área geral. Não alterar dashboards nem publicar resultados candidatos.
 
 Aceite v1.0.0: inventário acadêmico reconciliado, catálogo ampliado, mapeamentos validados por amostra independente, testes de integridade e compatibilidade, métricas por origem, documentação de versões e aprovação técnica. Novas categorias entram via PR com justificativa, impacto e histórico. Reprocessamento histórico somente quando necessário e autorizado. Sem nova coleta, consultas pagas ou persistência privada nesta entrega.
+
+## Evolução 0.2.0
+Nove categorias candidatas adicionais com vocabulário exclusivamente acadêmico. Diagnóstico lexical exploratório sobre os 100 temas nativos mais frequentes: 20 correspondências na versão 0.1.0 e 55 na 0.2.0, calculadas por reprodução da regra lexical; não é precisão nem cobertura de publicações. Inventário completo Parquet permanece privado e ainda não processado. Nenhuma alteração na classificação estratégica ou no vocabulário jornalístico. CI anterior: execução 50383125599; novos testes pendentes de confirmação.
