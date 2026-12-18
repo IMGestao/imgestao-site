@@ -28,3 +28,5 @@ AFP_OBSERVED_202512_202611_V1
 
 2026-12-18: resume existing AFP links job with quarantine isolation; reuse fixed BigQuery job IDs and private R2, no unbounded retry.
 AFP_LINKS_V1
+2026-12-18: Reuters one-day URL-first pilot, dry-run capped at 5 GiB, private R2 only.
+REUTERS_DAY_20261101_V1
