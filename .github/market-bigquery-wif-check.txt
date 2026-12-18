@@ -25,3 +25,5 @@ AFP_OBSERVED_202512_202611_V1
 
 Owner confirmed updated quotas. Retry the rejected annual query once with a 40 GiB ceiling.
 AFP_OBSERVED_202512_202611_V1
+
+AFP_LINKS_V1
