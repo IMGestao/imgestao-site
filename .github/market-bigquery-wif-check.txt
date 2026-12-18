@@ -26,4 +26,5 @@ AFP_OBSERVED_202512_202611_V1
 Owner confirmed updated quotas. Retry the rejected annual query once with a 40 GiB ceiling.
 AFP_OBSERVED_202512_202611_V1
 
+2026-12-18: resume existing AFP links job with quarantine isolation; reuse fixed BigQuery job IDs and private R2, no unbounded retry.
 AFP_LINKS_V1
