@@ -5,6 +5,10 @@ on:
     paths:
       - 'hub/market/afp_links.py'
       - 'hub/market/test_afp_links.py'
+      - 'hub/market/news_contract.py'
+      - 'hub/market/test_news_contract.py'
+      - 'hub/market/news_ingest.py'
+      - 'hub/market/test_news_ingest.py'
       - '.github/workflows/afp-quarantine-tests.yml'
   workflow_dispatch:
 permissions:
