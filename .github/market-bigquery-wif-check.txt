@@ -32,3 +32,5 @@ AFP_LINKS_V1
 REUTERS_DAY_20261101_V1
 2026-12-18: investigate zero Reuters-domain records with bounded domain/byline aggregation.
 REUTERS_DIAG_20261101_V1
+2026-12-18: inspect GAL copyrightHolder metadata without data scan.
+GAL_COPYRIGHT_SCHEMA_V1
