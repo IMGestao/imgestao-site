@@ -1,0 +1,29 @@
+name: Observatorio - qualidade dos dados
+on:
+  push:
+    branches: [feature/observatorio-qualidade-dados]
+  pull_request:
+    branches: [feature/observatorio-baseline-unificada]
+permissions:
+  contents: read
+jobs:
+  data-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Auditar dados e reconciliacao
+        run: |
+          node --test scripts/test-observatorio-data-quality.mjs
+          node scripts/audit-observatorio-data.mjs
+          node scripts/validate-market-snapshot.mjs
+      - name: Validar site
+        run: |
+          npm ci
+          npm run lint
+          npm run build
