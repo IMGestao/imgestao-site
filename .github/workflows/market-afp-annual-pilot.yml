@@ -1,0 +1,45 @@
+name: Market - AFP annual observed coverage pilot
+on:
+  push:
+    branches: [feature/market-bigquery-hf-poc]
+    paths: ['.github/market-afp-annual-pilot.txt']
+permissions: {}
+concurrency:
+  group: market-afp-annual-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Confirm explicit pilot marker and test logic
+        run: |
+          test "$(cat .github/market-afp-annual-pilot.txt)" = AFP_OBSERVED_202512_202611_V1
+          python3 -B -m unittest hub.market.test_afp_annual_pilot hub.market.test_r2_market_cutover -v
+      - name: Install clients before requesting short-lived credentials
+        run: |
+          python3 -m venv "$RUNNER_TEMP/afp-venv"
+          "$RUNNER_TEMP/afp-venv/bin/python" -m pip install --disable-pip-version-check --timeout 30 --retries 1 'google-cloud-bigquery>=3.30,<4' boto3==1.40.0
+          echo "$RUNNER_TEMP/afp-venv/bin" >> "$GITHUB_PATH"
+      - name: Authenticate to BigQuery with existing restricted WIF
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          project_id: im-knowledge-hub
+          workload_identity_provider: projects/374309601076/locations/global/workloadIdentityPools/im-github/providers/github-actions
+          service_account: im-bigquery-reader@im-knowledge-hub.iam.gserviceaccount.com
+          create_credentials_file: true
+          cleanup_credentials: true
+      - name: Verify private storage, estimate, audit and query annual aggregates
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python3 -B -m hub.market.afp_annual_pilot
