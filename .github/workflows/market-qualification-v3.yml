@@ -24,16 +24,16 @@ jobs:
         run: |
           mode="$(head -n 1 .github/market-qualification-v3.txt)"
           case "$mode" in
-            probe|collect) echo "mode=$mode" >> "$GITHUB_OUTPUT" ;;
+            probe|active-probe|collect|active-collect) echo "mode=$mode" >> "$GITHUB_OUTPUT" ;;
             *) exit 1 ;;
           esac
       - name: Media Cloud one-page authentication and quota planning probe
-        if: steps.mode.outputs.mode == 'probe'
+        if: steps.mode.outputs.mode == 'probe' || steps.mode.outputs.mode == 'active-probe'
         env:
           MEDIACLOUD_API_KEY: ${{ secrets.MEDIACLOUD_API_KEY }}
-        run: python3 -B -m hub.market.market_qualification_v3 probe
+        run: python3 -B -m hub.market.market_qualification_v3 "${{ steps.mode.outputs.mode }}"
       - name: Check private R2 destination before directory collection
-        if: steps.mode.outputs.mode == 'collect'
+        if: steps.mode.outputs.mode == 'collect' || steps.mode.outputs.mode == 'active-collect'
         env:
           R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
           R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
@@ -50,12 +50,12 @@ jobs:
           print("R2_CONFIG_PRESENT")
           PY
       - name: Install pinned S3 client for private destination
-        if: steps.mode.outputs.mode == 'collect'
+        if: steps.mode.outputs.mode == 'collect' || steps.mode.outputs.mode == 'active-collect'
         run: |
           python3 -m venv "$RUNNER_TEMP/r2-venv"
           "$RUNNER_TEMP/r2-venv/bin/python" -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
       - name: Verify R2 input and prior qualification before any directory fetch
-        if: steps.mode.outputs.mode == 'collect'
+        if: steps.mode.outputs.mode == 'collect' || steps.mode.outputs.mode == 'active-collect'
         env:
           R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
           R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
@@ -83,12 +83,16 @@ jobs:
               raise SystemExit(1) from None
           PY
       - name: Download full directory metadata using conservative rate and request cap
-        if: steps.mode.outputs.mode == 'collect'
+        if: steps.mode.outputs.mode == 'collect' || steps.mode.outputs.mode == 'active-collect'
         env:
           MEDIACLOUD_API_KEY: ${{ secrets.MEDIACLOUD_API_KEY }}
-        run: python3 -B -m hub.market.market_qualification_v3 fetch "$RUNNER_TEMP/mediacloud-directory.json"
+        run: |
+          mode="${{ steps.mode.outputs.mode }}"
+          action=fetch
+          if [ "$mode" = active-collect ]; then action=active-fetch; fi
+          python3 -B -m hub.market.market_qualification_v3 "$action" "$RUNNER_TEMP/mediacloud-directory.json"
       - name: Reconcile all candidate domains and save private immutable V3 qualification
-        if: steps.mode.outputs.mode == 'collect'
+        if: steps.mode.outputs.mode == 'collect' || steps.mode.outputs.mode == 'active-collect'
         env:
           R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
           R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
