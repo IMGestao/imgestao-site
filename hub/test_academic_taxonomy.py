@@ -10,6 +10,11 @@ class AcademicTaxonomyTests(unittest.TestCase):
         self.assertEqual(r["mappings"][0]["general_ids"],["exatas/tecnologia"])
         self.assertIsNone(r["publication_coverage"])
         self.assertIsNone(r["semantic_precision"])
+    def test_academic_only(self):
+        from hub.market.topic_discovery import classify
+        r=map_topics([{"kind":"topic","term_id":"T3","label":"Astronomy and astrophysics"}])
+        self.assertEqual(r["mappings"][0]["general_ids"],["exatas/astronomia"])
+        self.assertEqual(classify("Astronomy and astrophysics")["topics"],[])
     def test_duplicate(self):
         row={"kind":"topic","term_id":"T1","label":"software"}
         with self.assertRaises(ValueError):
