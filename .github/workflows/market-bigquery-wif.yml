@@ -204,6 +204,20 @@ jobs:
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_DIAG_20261101_V1" ]; then exit 0; fi
           python3 -B -m hub.market.reuters_diagnostic
 
+      - name: Reuters copyrightHolder one-day metadata pilot
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          COPYRIGHT_PILOT_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_COPYRIGHT_PILOT_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0 'trafilatura>=2.0,<3'
+          python3 -B -m unittest hub.market.test_copyright_enrichment hub.market.test_news_contract hub.market.test_news_ingest -v
+          python3 -B -m hub.market.reuters_copyright_pilot
+
       - name: Reuters one-day bounded source-first pilot
         if: ${{ github.run_attempt == 1 }}
         env:
