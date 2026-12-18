@@ -1,5 +1,4 @@
 // AFP references are a separate, auditable dataset; aggregates never imply URL availability.
-import {readEdition,seriesFor} from "./afpMetrics.js";
 
 const validUrl=value=>{
   try {const u=new URL(value);return ["http:","https:"].includes(u.protocol)&&Boolean(u.hostname);}
