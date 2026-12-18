@@ -46,3 +46,17 @@ test("monthly contract blocks invented or inconsistent recuts",()=>{
  assert.equal(total(strategicPeriod(mini,small,topics,fixture,1,1),"academic"),1);
  assert.equal(validateStrategicMonthly({...fixture,rows:[{...fixture.rows[0],works:4},fixture.rows[1]]},mini,small,topics),false);
 });
+
+test("AFP pilot reconciles both Observatorio pages against one source",async()=>{
+ const {readEdition,seriesFor}=await import("../src/features/observatorio/afpMetrics.js");
+ const afp=read("afp-display.json");
+ const edition=readEdition(afp,topics);
+ const rows=seriesFor(edition,0,11);
+ const sum=key=>rows.reduce((n,r)=>n+r[key],0);
+ assert.equal(sum("urls"),102649);
+ assert.equal(sum("matches"),499);
+ assert.equal(rows.reduce((n,r)=>n+r.counts[12],0),239);
+ assert.deepEqual([0,1,2].map(i=>rows.reduce((n,r)=>n+r.axes[i],0)),[6,177,316]);
+ assert.equal(total(strategicRows(d,summary,topics),"academic")+sum("matches"),101699);
+ assert.equal(seriesFor(edition,0,11,"0").reduce((n,r)=>n+r.matches,0)+seriesFor(edition,0,11,"1").reduce((n,r)=>n+r.matches,0),499);
+});
