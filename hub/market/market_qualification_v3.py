@@ -331,6 +331,16 @@ def main():
     except Exception as exc:
         print("MEDIACLOUD_V3_BLOCKED",type(exc).__name__)
         if isinstance(exc,DirectoryError): print("MEDIACLOUD_HTTP_STATUS",exc.status)
+        # Fixed diagnostic allowlist; never print returned rows, URL contents or provider messages.
+        if type(exc) is ValueError and str(exc) in (
+            "invalid pagination","invalid page bytes","invalid next link","untrusted next link",
+            "platform changed in next link","next offset missing","incomplete or overlapping page",
+            "invalid directory count/page","directory changed during collection","pagination count inconsistent",
+            "unexpected directory source id or platform","duplicate source id across pages",
+            "weekly observation metric missing","invalid weekly observation metric",
+            "Media Cloud weekly ordering not confirmed","active directory boundary not established",
+            "V3 reconciliation failed","V2 reconciliation failed"):
+            print("MEDIACLOUD_SAFE_DIAGNOSTIC",str(exc))
         if isinstance(exc,RuntimeError) and str(exc) in (
             "MEDIACLOUD_CREDENTIAL_MISSING","MEDIACLOUD_CREDENTIAL_FORMAT_INVALID",
             "MEDIACLOUD_REQUEST_CAP_REACHED","MEDIACLOUD_PLAN_EXCEEDS_REQUEST_CAP"):
