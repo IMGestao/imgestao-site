@@ -182,3 +182,13 @@ Somente uma versao V3 privada se os 6995 dominios e 41970 incidencias
 forem reconciliados: `silver/market/market-qualification-202611-v3.json.gz`,
 create-only e hash verificado. V1 e V2 preservadas; sem BigQuery,
 coleta historica, academia ou producao.
+
+### Resultado do preflight V3
+
+[Run 50194212630](https://github.com/IMGestao/imgestao-site/actions/runs/50194212630), job 154798953057, 17/12/2026 (hora de Sao Paulo).
+46 testes automatizados passaram. Modo probe validado; etapa de API
+interrompida antes da primeira chamada por `MEDIACLOUD_CREDENTIAL_MISSING`.
+Aguardar cadastro do Repository Secret MEDIACLOUD_API_KEY pelo titular.
+Reexecutar o probe e conferir contagem/estimativa e franquia antes de
+autorizar o modo collect. Nenhuma escrita R2 nem alteração nos status
+V2, academia, main ou Pages.
