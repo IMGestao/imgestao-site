@@ -40,7 +40,7 @@ function MonthPicker({months,initial,min,max,id,onConfirm,onClose}){
   </div>;
 }
 
-export default function PeriodFilter({months,start,end,onStart,onEnd}){
+export default function PeriodFilter({months,start,end,onStart,onEnd,compact=false}){
   const [open,setOpen]=useState("");
   const startRef=useRef(null),endRef=useRef(null);
   const last=months.length-1;
@@ -58,7 +58,7 @@ export default function PeriodFilter({months,start,end,onStart,onEnd}){
     onStart(n===0?0:Math.max(0,months.length-n));
     onEnd(last);
   }
-  return <fieldset className="beta04-period">
+  return <fieldset className={"beta04-period"+(compact?" beta04-period-compact":"")}>
     <legend>Período de análise</legend>
     <div className="beta04-period-fields">
       <div>
@@ -71,7 +71,7 @@ export default function PeriodFilter({months,start,end,onStart,onEnd}){
       </div>
     </div>
     {open&&<MonthPicker key={open} months={months} id="obs-period-month-panel" initial={open==="start"?start:end} min={open==="start"?0:start} max={open==="start"?end:last} onConfirm={apply} onClose={close}/>}
-    <div className="beta04-period-presets" aria-label="Seleção rápida">
+    {compact?<details className="beta04-period-presets beta04-period-presets-compact"><summary>Atalhos</summary><div aria-label="Seleção rápida">
       <span>Últimos meses</span>
       <div>
         {[3,6,12,0].map(n=>{
@@ -79,6 +79,6 @@ export default function PeriodFilter({months,start,end,onStart,onEnd}){
           return <button type="button" key={n} data-period-preset={n} disabled={n>months.length} aria-pressed={active} onClick={()=>preset(n)}>{n===0?"Todo o período":n+" meses"}</button>;
         })}
       </div>
-    </div>
+    </div></details>:<div className="beta04-period-presets" aria-label="Seleção rápida"><span>Últimos meses</span><div>{[3,6,12,0].map(n=>{const active=end===last&&start===(n===0?0:Math.max(0,months.length-n))&&(n===0||n<months.length);return <button type="button" key={n} data-period-preset={n} disabled={n>months.length} aria-pressed={active} onClick={()=>preset(n)}>{n===0?"Todo o período":n+" meses"}</button>})}</div></div>}
   </fieldset>;
 }
