@@ -1,53 +1,69 @@
 import {useState} from "react";
+import {Link} from "react-router-dom";
 import PeriodFilter from "./PeriodFilter";
-import MarketCoverage from "./MarketCoverage";
 import {formatMonth} from "./periodFormat";
-import {countryName,validateMarket,marketMetrics} from "./marketMetrics";
-import snapshot from "./market-edition.json";
-import "./beta04.css";
+import {topics,axes,colors} from "./topics";
+import data from "./afp-display.json";
+import {readEdition,seriesFor} from "./afpMetrics";
+import "./afp.css";
 
-const fmt=n=>new Intl.NumberFormat("pt-BR").format(n);
-const approved=validateMarket(snapshot);
-const months=approved?snapshot.months:snapshot.plannedMonths;
-const countries=[...new Set(snapshot.sources.map(s=>s.country).filter(Boolean))].sort((a,b)=>countryName(a).localeCompare(countryName(b),"pt-BR"));
-function Ranking({title,id,items,onSelect,selected}){
-  const [expanded,setExpanded]=useState(false);
-  const max=Math.max(1,...items.map(i=>i.count??0));
-  return <section className="beta04-panel market-ranking" id={id}><h2>{title}</h2>
-    {!approved&&<p className="beta04-muted">Catálogo previsto. Incidências aguardam validação.</p>}
-    {!items.length?<p>Sem itens no recorte.</p>:<div className="beta04-bars">{items.slice(0,expanded?items.length:8).map(item=><button type="button" key={item.id} aria-pressed={selected===item.id} onClick={()=>onSelect(selected===item.id?"":item.id)}><span>{item.name}</span><div><i style={{width:((item.count??0)/max*100)+"%",background:"#438ecb"}}/></div><strong>{item.count==null?"Sem dados":fmt(item.count)}</strong></button>)}</div>}
-    {items.length>8&&<button className="beta04-reset" type="button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?"Mostrar menos":"Visualizar todos ("+items.length+")"}</button>}
-  </section>;
-}
+const edition=readEdition(data,topics);
+const {months}=edition;
+const fmt=n=>n.toLocaleString("pt-BR");
+const pct=(v,n)=>n?(v/n).toLocaleString("pt-BR",{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2}):"Indisponível";
 export default function MarketDashboard(){
-  const [country,setCountry]=useState(""),[source,setSource]=useState(""),[theme,setTheme]=useState("");
-  const [start,setStart]=useState(0),[end,setEnd]=useState(months.length-1),[reset,setReset]=useState(0);
-  const eligible=snapshot.sources.filter(s=>!country||s.country===country);
-  const changeCountry=v=>{setCountry(v);if(source&&!snapshot.sources.some(s=>s.id===source&&(!v||s.country===v)))setSource("")};
-  const clear=()=>{setCountry("");setSource("");setTheme("");setStart(0);setEnd(months.length-1);setReset(v=>v+1)};
-  const result=marketMetrics(snapshot,{country,source,theme,start:months[start],end:months[end]});
-  const themeRows=result?result.byTheme:snapshot.themes.filter(t=>!theme||theme===t.id);
-  const countryRows=result?result.byCountry:countries.filter(c=>(!country||country===c)&&(!source||eligible.some(s=>s.id===source&&s.country===c))).map(id=>({id,name:countryName(id)}));
-  const sourceRows=(result?result.bySource:eligible.filter(s=>!source||s.id===source)).map(s=>({...s,name:s.name+" · "+countryName(s.country)}));
-  const max=Math.max(1,...(result?.monthly||[]).map(r=>r.count));
-  const hasData=result?.total!=null;
-  const cards=[[theme?"Incidências do tema":"Publicações observadas",result?.total],["Países com notícias",hasData?result.byCountry.filter(s=>s.id&&s.count>0).length:null],["Veículos com notícias",hasData?result.bySource.filter(s=>s.count>0).length:null],["Temas com incidência",hasData?result.byTheme.filter(s=>s.count>0).length:null]];
-  return <div className="market-dashboard"><div className="beta04-layout"><aside className="beta04-filters"><details open><summary>Filtros de exploração</summary><p className="beta04-muted">Informações de Mercado · Imprensa</p>
-          <div><label htmlFor="market-country">País de origem do veículo</label><select id="market-country" value={country} onChange={e=>changeCountry(e.target.value)}><option value="">Todos os países</option>{countries.map(c=><option value={c} key={c}>{countryName(c)}</option>)}</select>
-          <label htmlFor="market-source">Veículo de comunicação</label><select id="market-source" value={source} onChange={e=>setSource(e.target.value)}><option value="">Todos os veículos</option>{eligible.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select></div>
-          <PeriodFilter key={reset} months={months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
-          <div><label htmlFor="market-theme">Tema</label><select id="market-theme" value={theme} onChange={e=>setTheme(e.target.value)}><option value="">Todos os temas</option>{snapshot.themes.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></div>
-          <button type="button" className="beta04-reset" onClick={clear}>Limpar filtros</button><p className="beta04-muted">O país representa a origem editorial cadastrada do veículo, não o local do acontecimento.</p>
-        </details></aside><div className="beta04-content">
-          {!approved&&<section className="beta04-panel market-status" role="status"><h2>Base de mercado em preparação</h2><p>A coleta piloto de 1º de novembro de 2026 confirmou registros de sete dos 15 veículos no GAL. Os indicadores temáticos e mensais aguardam a classificação e a consolidação dos recortes observados. Enquanto isso, permanecem como “Sem dados”.</p><p className="beta04-muted">O catálogo informa o país da editora ou da direção editorial quando há evidência institucional. <a href={snapshot.source}>Consultar diagnóstico técnico</a>.</p></section>}
-          {approved&&result&&<section className="beta04-panel market-status" role="status"><h2>Cobertura observada no recorte</h2><p>{result.coverage.observedSourceDays} de {result.coverage.expectedSourceDays} dias-veículo consultados com dados elegíveis; {result.coverage.observedSourceMonths} de {result.coverage.expectedSourceMonths} recortes veículo-mês observados. {snapshot.dateBasis==="gal_index_date"?"Data registrada no GAL (pode ser publicação ou detecção).":"Data de publicação confirmada."} Os indicadores representam somente as fontes observadas.</p></section>}
-          <div className="beta04-kpis" aria-live="polite">{cards.map(([label,value],i)=><article key={label}><span>{label}</span><strong id={"market-kpi-"+i}>{value==null?"Sem dados":fmt(value)}</strong><small>{formatMonth(months[start])} a {formatMonth(months[end])}{!approved?" · previsto":""}</small></article>)}</div>
-          <nav className="beta04-trail" aria-label="Índice de mercado"><a href="#market-themes">Temas</a><a href="#market-countries">Países</a><a href="#market-sources">Veículos</a><a href="#market-coverage">Cobertura</a><a href="#market-evolution">Evolução mensal</a><a href="#market-references">Notícias</a></nav>
-          <div className="beta04-visuals"><Ranking title="Temas em destaque" id="market-themes" items={themeRows} onSelect={setTheme} selected={theme}/><Ranking title="Países dos veículos" id="market-countries" items={countryRows} onSelect={changeCountry} selected={country}/></div>
-          <Ranking title="Veículos de comunicação" id="market-sources" items={sourceRows} onSelect={setSource} selected={source}/>
-          <MarketCoverage sources={snapshot.sources} />
-          <section className="beta04-panel" id="market-evolution"><h2>Evolução mensal</h2>{result?<div className="beta04-chart" role="img" aria-label="Notícias por mês">{result.monthly.map(row=><div key={row.month}><span>{row.count==null?"Sem dados":fmt(row.count)}</span><i style={{height:row.count==null?"0%":Math.max(2,row.count/max*100)+"%",background:"#438ecb"}}/><small>{formatMonth(row.month)}</small></div>)}</div>:<p className="beta04-muted">Série temporal indisponível. Não há contagens mensais validadas.</p>}</section>
-          <section className="beta04-panel" id="market-references"><h2>Notícias e referências</h2>{result?.references.length?<ul className="beta04-publications">{result.references.slice(0,50).map(ref=><li key={ref.id}><span>{formatMonth(ref.month)} · {snapshot.sources.find(s=>s.id===ref.source)?.name}</span><a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.title}</a></li>)}</ul>:<p className="beta04-muted">{approved?"Sem referências publicáveis no recorte.":"Referências serão disponibilizadas após validação de origem, metadados e direitos."}</p>}</section>
-          <section className="beta04-panel beta04-method"><h2>Metodologia e cobertura</h2><p>O Observatório monitora publicações nas fontes indexadas, não acontecimentos únicos nem toda a produção editorial. Cada publicação é contada por veículo, removendo apenas repetições técnicas de URL. Republicações em veículos diferentes contam separadamente. Uma publicação pode gerar uma incidência em cada tema atribuído; a soma das incidências pode superar o total de publicações. Os temas do piloto são exploratórios.</p><p>Período inicial previsto: novembro de 2026. A data registrada pelo GAL pode representar publicação ou detecção. Ausência no índice não comprova ausência de publicações, e falhas de coleta não são zeros. A base acadêmica permanece independente.</p></section>
-        </div></div></div>;
+  const [channel,setChannel]=useState("all"),[axis,setAxis]=useState(-1),[topic,setTopic]=useState(-1);
+  const [start,setStart]=useState(0),[end,setEnd]=useState(11),[volume,setVolume]=useState(false);
+  const rows=seriesFor(edition,start,end,channel);
+  const hit=r=>topic>=0?r.counts[topic]:axis>=0?r.axes[axis]:r.matches;
+  const sum=fn=>rows.reduce((s,r)=>s+fn(r),0);
+  const urls=sum(r=>r.urls),matches=sum(hit);
+  const label=topics[topic]?.name||axes[axis]||"Todos os temas";
+  const ranking=topics.map((t,i)=>({...t,i,n:sum(r=>r.counts[i])})).filter(t=>axis<0||axis===t.axis).sort((a,b)=>b.n-a.n||a.i-b.i);
+  const value=r=>volume?r.urls:hit(r);
+  const max=Math.max(1,...rows.map(value));
+  const clear=()=>{setChannel("all");setAxis(-1);setTopic(-1);setStart(0);setEnd(11);setVolume(false)};
+  const chooseAxis=i=>{setAxis(i);setTopic(-1);setVolume(false)};
+  const chooseTopic=i=>{setTopic(i);setVolume(false)};
+  return <div className="market-dashboard afp">
+    <div className="afp-heading"><h2>Agence France-Presse <span>AFP</span></h2><p>Piloto de mercado · {formatMonth(months[start])} a {formatMonth(months[end])}</p></div>
+    <div className="beta04-layout">
+      <aside className="beta04-filters"><details open><summary>Filtros de exploração</summary>
+        <label htmlFor="market-source">Local de publicação</label>
+        <select id="market-source" value={channel} onChange={e=>setChannel(e.target.value)}><option value="all">Todos os canais</option><option value="0">Domínios da AFP</option><option value="1">Outros sites com crédito AFP</option></select>
+        <PeriodFilter months={months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
+        <label htmlFor="market-axis">Eixo estratégico</label><select id="market-axis" value={axis} onChange={e=>chooseAxis(+e.target.value)}><option value="-1">Todos os eixos</option>{axes.map((a,i)=><option key={a} value={i}>{a}</option>)}</select>
+        <label htmlFor="market-theme">Tema</label><select id="market-theme" value={topic} onChange={e=>chooseTopic(+e.target.value)}><option value="-1">Todos os temas</option>{topics.map((t,i)=>(axis<0||t.axis===axis)&&<option key={t.id} value={i}>{t.name}</option>)}</select>
+        <button type="button" className="beta04-reset" onClick={clear}>Limpar filtros</button>
+      </details></aside>
+      <div className="beta04-content">
+        <div className="beta04-kpis" aria-live="polite">{[
+          ["URLs observadas",fmt(urls),"No canal e período"],
+          ["URLs com correspondência",fmt(matches),label],
+          ["Participação",pct(matches,urls),"Das URLs observadas"],
+          ["Meses com registros",rows.filter(r=>r.urls>0).length+" de "+rows.length,"Cobertura do canal"]
+        ].map(([name,n,note],i)=><article key={name}><span>{name}</span><strong id={"market-kpi-"+i}>{n}</strong><small>{note}</small></article>)}</div>
+        <section className="beta04-panel" id="market-evolution">
+          <div className="afp-head"><h2>Evolução mensal</h2><div className="afp-switch">{["Correspondências","URLs observadas"].map((v,i)=><button type="button" key={v} aria-pressed={volume===!!i} onClick={()=>setVolume(!!i)}>{v}</button>)}</div></div>
+          <p className="beta04-muted">{volume?"Todos os títulos do canal selecionado":label}</p>
+          <div className="afp-plot">{rows.map(r=><div key={r.month} className="afp-column" title={formatMonth(r.month)+" · "+fmt(value(r))}>
+            <strong>{fmt(value(r))}</strong><i style={{height:(value(r)/max*130)+"px",background:volume?"#91c7fa":"#78d9c3"}}/><span>{formatMonth(r.month).slice(0,3)} <small>{r.month.slice(2,4)}</small></span>
+          </div>)}</div>
+          <details className="afp-table"><summary>Ver valores mensais</summary><table><thead><tr><th>Mês</th><th>URLs</th><th>Com correspondência</th><th>Participação</th></tr></thead><tbody>{rows.map(r=><tr key={r.month}><th scope="row">{formatMonth(r.month)}</th><td>{fmt(r.urls)}</td><td>{fmt(hit(r))}</td><td>{pct(hit(r),r.urls)}</td></tr>)}</tbody></table></details>
+        </section>
+        <section className="beta04-panel"><h2>Correspondências por eixo</h2>
+          <div className="afp-axes">{axes.map((a,i)=><button key={a} type="button" aria-pressed={axis===i} style={{"--accent":colors[i]}} onClick={()=>chooseAxis(axis===i?-1:i)}>{a}<strong>{fmt(sum(r=>r.axes[i]))}</strong></button>)}</div>
+        </section>
+        <section className="beta04-panel" id="market-themes"><div className="afp-head"><h2>Incidências por tema</h2><Link to="/observatorio/temas/?origem=mercado">Abrir temas estratégicos</Link></div>
+          <p className="beta04-muted">Selecione um tema para ver sua evolução. Os valores abaixo usam o período, o canal e o eixo selecionados.</p>
+          {ranking.map(t=><button type="button" className="afp-row" key={t.id} aria-pressed={topic===t.i} onClick={()=>chooseTopic(topic===t.i?-1:t.i)}><span>{t.name}</span><span><i style={{background:colors[t.axis],width:t.n/Math.max(1,ranking[0].n)*100+"%"}}/></span><strong>{fmt(t.n)}</strong></button>)}
+        </section>
+        <details className="beta04-panel"><summary>Fonte e critérios de contagem</summary>
+          <p>Fonte: <a href="https://blog.gdeltproject.org/announcing-the-gdelt-article-list-rss-feed/">GDELT Article List</a>. Cada URL distinta por domínio conta uma vez, no primeiro mês observado no período anual. A data pode ser de publicação ou detecção. Uma mesma notícia em sites diferentes conta separadamente.</p>
+          <p>O recorte inclui afp.com e seus subdomínios, além de páginas de outros sites cujo campo de autoria indica exclusivamente AFP, Agence France-Presse ou Agence France Presse. A cobertura é parcial. Zero indica ausência de registros no recorte.</p>
+          <p>A classificação procura termos nos títulos em português, inglês, espanhol, francês, alemão e italiano. Um título pode corresponder a mais de um tema. A revisão semântica está pendente.</p>
+        </details>
+      </div>
+    </div>
+  </div>;
 }
