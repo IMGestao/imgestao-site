@@ -173,3 +173,6 @@
 /* Portal independente do fluxo e dos containers do dashboard. */
 .beta04-period-popover{box-sizing:border-box!important;display:block!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:#142b40;border-radius:8px;box-shadow:0 16px 36px #0009}
 .beta04-period-popover .beta04-month-panel{box-sizing:border-box;margin:0;width:100%;padding:10px;border:1px solid #526c82;border-radius:8px;background:#142b40}
+
+/* Contraste do ano no calendario suspenso. */
+.beta04-period-popover .beta04-month-heading strong{color:#edf5fb}
