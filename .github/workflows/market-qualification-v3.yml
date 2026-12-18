@@ -1,0 +1,98 @@
+name: Market - Media Cloud qualification V3
+on:
+  push:
+    branches: [feature/market-bigquery-hf-poc]
+    paths: ['.github/market-qualification-v3.txt']
+permissions:
+  contents: read
+concurrency:
+  group: market-source-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test V3 and preservation of previous qualification without credentials
+        run: python3 -B -m unittest hub.market.test_market_qualification_v3 hub.market.test_market_qualification_v2 hub.market.test_market_qualification hub.market.test_r2_market_cutover -v
+      - name: Validate explicit execution mode
+        id: mode
+        run: |
+          mode="$(head -n 1 .github/market-qualification-v3.txt)"
+          case "$mode" in
+            probe|collect) echo "mode=$mode" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+      - name: Media Cloud one-page authentication and quota planning probe
+        if: steps.mode.outputs.mode == 'probe'
+        env:
+          MEDIACLOUD_API_KEY: ${{ secrets.MEDIACLOUD_API_KEY }}
+        run: python3 -B -m hub.market.market_qualification_v3 probe
+      - name: Check private R2 destination before directory collection
+        if: steps.mode.outputs.mode == 'collect'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,re
+          if os.getenv("R2_MARKET_PRIVATE_CONFIRMED")!="yes" or not all(os.getenv(n) for n in
+              ("R2_MARKET_ACCOUNT_ID","R2_MARKET_ACCESS_KEY_ID","R2_MARKET_SECRET_ACCESS_KEY")):
+              raise SystemExit("Private R2 configuration missing")
+          if not re.fullmatch("[a-fA-F0-9]{32}",os.getenv("R2_MARKET_ACCOUNT_ID","")):
+              raise SystemExit("Invalid R2 account ID")
+          print("R2_CONFIG_PRESENT")
+          PY
+      - name: Install pinned S3 client for private destination
+        if: steps.mode.outputs.mode == 'collect'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/r2-venv"
+          "$RUNNER_TEMP/r2-venv/bin/python" -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
+      - name: Verify R2 input and prior qualification before any directory fetch
+        if: steps.mode.outputs.mode == 'collect'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          "$RUNNER_TEMP/r2-venv/bin/python" -B - <<'PY'
+          from hub.market.r2_market_cutover import build_store,assert_ready,sha
+          from hub.market.market_qualification_v3 import V2_BYTES,V2_SHA,v2,TARGET
+          try:
+              s=build_store(); assert_ready(s)
+              data=s.read(v2.TARGET)
+              if len(data)!=V2_BYTES or sha(data)!=V2_SHA:
+                  raise RuntimeError()
+              try:
+                  s.client.head_object(Bucket=s.bucket,Key=TARGET)
+              except Exception as exc:
+                  if getattr(exc,"response",{}).get("ResponseMetadata",{}).get("HTTPStatusCode")!=404:
+                      raise
+              else:
+                  raise RuntimeError()
+              print("V2_INTEGRITY_AND_NEW_TARGET_CONFIRMED")
+          except Exception as exc:
+              print("V3_PREFLIGHT_BLOCKED",type(exc).__name__)
+              raise SystemExit(1) from None
+          PY
+      - name: Download full directory metadata using conservative rate and request cap
+        if: steps.mode.outputs.mode == 'collect'
+        env:
+          MEDIACLOUD_API_KEY: ${{ secrets.MEDIACLOUD_API_KEY }}
+        run: python3 -B -m hub.market.market_qualification_v3 fetch "$RUNNER_TEMP/mediacloud-directory.json"
+      - name: Reconcile all candidate domains and save private immutable V3 qualification
+        if: steps.mode.outputs.mode == 'collect'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          "$RUNNER_TEMP/r2-venv/bin/python" -B -m hub.market.market_qualification_v3 persist "$RUNNER_TEMP/mediacloud-directory.json"
