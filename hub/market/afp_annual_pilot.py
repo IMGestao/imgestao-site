@@ -8,7 +8,7 @@ from hub.market.source_discovery_vocabulary import terms, VERSION, LANGUAGES
 
 START=dt.date(2025,12,1)
 END=dt.date(2026,12,1)
-CAP=80*1024**3
+CAP=40*1024**3
 PROJECT_CAP=900*1024**3
 KEY="bronze/market/pilots/afp/2025-12-to-2026-11-v1.json.gz"
 SCOPES=("afp_domain","explicit_afp_author_other_domain")
@@ -120,7 +120,7 @@ def run(client,bq,store):
     if used+CAP>PROJECT_CAP: raise RuntimeError("project audit budget exceeded")
     print("AFP_BOUNDED_QUERY_STARTED",flush=True)
     from google.api_core.exceptions import NotFound
-    job_id="im_afp_annual_observed_202512_202611_v1"
+    job_id="im_afp_annual_observed_202512_202611_v2"
     try:
         job=client.get_job(job_id,location="US")
         print("AFP_EXISTING_JOB",job.state,"billed",job.total_bytes_billed,flush=True)
@@ -149,6 +149,7 @@ def run(client,bq,store):
     create_verified(store,KEY,data)
     print("AFP_PRIVATE_PILOT_VERIFIED",len(data),sha(data),flush=True)
     print("AFP_TOTALS",json.dumps({s:{k:result["totals"][s][k] for k in ("distinct_urls","indexed_rows","with_title","any_topic")} for s in SCOPES}),flush=True)
+    print("AFP_MONTHS_WITH_URLS",[sum(r["distinct_urls"]>0 for r in result["monthly"] if r["scope"]==s) for s in SCOPES],flush=True)
     print("AFP_JOB_BYTES",job.total_bytes_processed,job.total_bytes_billed,flush=True)
 
 def main():
