@@ -1,0 +1,182 @@
+{
+  "version": "0.1.0",
+  "status": "candidate_not_semantically_validated",
+  "nodes": [
+    {
+      "id": "humanas",
+      "parent": null,
+      "label": "Ciências Humanas"
+    },
+    {
+      "id": "humanas/politica",
+      "parent": "humanas",
+      "label": "Política",
+      "market_terms": [
+        "election",
+        "elections",
+        "vote",
+        "parliament",
+        "president",
+        "eleicao",
+        "eleições",
+        "elecciones",
+        "gouvernement",
+        "government"
+      ]
+    },
+    {
+      "id": "humanas/economia",
+      "parent": "humanas",
+      "label": "Economia",
+      "market_terms": [
+        "economy",
+        "economic",
+        "inflation",
+        "trade",
+        "finance",
+        "economia",
+        "inflacao",
+        "comercio",
+        "mercado",
+        "économie"
+      ]
+    },
+    {
+      "id": "humanas/sociedade",
+      "parent": "humanas",
+      "label": "Sociedade",
+      "market_terms": [
+        "education",
+        "school",
+        "migration",
+        "culture",
+        "educacao",
+        "escola",
+        "educacion",
+        "cultura",
+        "immigration"
+      ]
+    },
+    {
+      "id": "humanas/esportes",
+      "parent": "humanas",
+      "label": "Esportes",
+      "market_terms": [
+        "football",
+        "soccer",
+        "olympic",
+        "tennis",
+        "futebol",
+        "futbol",
+        "sport",
+        "sports"
+      ]
+    },
+    {
+      "id": "exatas",
+      "parent": null,
+      "label": "Ciências Exatas"
+    },
+    {
+      "id": "exatas/tecnologia",
+      "parent": "exatas",
+      "label": "Tecnologia",
+      "market_terms": [
+        "artificial intelligence",
+        "inteligencia artificial",
+        "intelligence artificielle",
+        "machine learning",
+        "software",
+        "cybersecurity",
+        "tecnologia",
+        "technology"
+      ]
+    },
+    {
+      "id": "exatas/engenharia",
+      "parent": "exatas",
+      "label": "Engenharia",
+      "market_terms": [
+        "engineering",
+        "engineer",
+        "satellite",
+        "rocket",
+        "spacecraft",
+        "engenharia",
+        "ingenieria"
+      ]
+    },
+    {
+      "id": "exatas/energia",
+      "parent": "exatas",
+      "label": "Energia",
+      "market_terms": [
+        "renewable energy",
+        "solar power",
+        "wind power",
+        "nuclear energy",
+        "energia solar",
+        "energia nuclear",
+        "énergie"
+      ]
+    },
+    {
+      "id": "biologicas",
+      "parent": null,
+      "label": "Ciências Biológicas"
+    },
+    {
+      "id": "biologicas/saude",
+      "parent": "biologicas",
+      "label": "Saúde",
+      "market_terms": [
+        "hospital",
+        "vaccine",
+        "disease",
+        "medicine",
+        "health",
+        "saude",
+        "salud",
+        "vacina",
+        "vaccin",
+        "maladie"
+      ]
+    },
+    {
+      "id": "biologicas/biologia",
+      "parent": "biologicas",
+      "label": "Biologia",
+      "market_terms": [
+        "genetics",
+        "genome",
+        "biology",
+        "biodiversity",
+        "wildlife",
+        "genetica",
+        "biologia",
+        "biodiversidade"
+      ]
+    },
+    {
+      "id": "biologicas/ambiente",
+      "parent": "biologicas",
+      "label": "Meio ambiente",
+      "market_terms": [
+        "ecosystem",
+        "deforestation",
+        "species",
+        "ecology",
+        "ecossistema",
+        "desmatamento",
+        "écosystème"
+      ]
+    }
+  ],
+  "primary_states": [
+    "multidisciplinar",
+    "nao_classificado"
+  ],
+  "strategic_dimension": "independent_TOP-001_to_TOP-019",
+  "academic_mapping_status": "pending_native_id_inventory",
+  "source": "hub/market/topic_discovery.py lexical_v1"
+}
