@@ -4,6 +4,8 @@ import PeriodFilter from "./PeriodFilter";
 import {formatMonth} from "./periodFormat";
 import {topics,axes,colors} from "./topics";
 import data from "./afp-display.json";
+import referenceData from "./afp-references.json";
+import {filterAfpReferences,validateAfpReferences} from "./afpReferences";
 import {readEdition,seriesFor} from "./afpMetrics";
 import "./afp.css";
 
@@ -19,6 +21,8 @@ export default function MarketDashboard(){
   const sum=fn=>rows.reduce((s,r)=>s+fn(r),0);
   const urls=sum(r=>r.urls),matches=sum(hit);
   const label=topics[topic]?.name||axes[axis]||"Todos os temas";
+  const verified=validateAfpReferences(referenceData,edition,topics);
+  const references=verified?filterAfpReferences(referenceData,{start:months[start],end:months[end],channel,axis:axis<0?null:axis,topic:topic<0?null:topics[topic].id},topics):[];
   const ranking=topics.map((t,i)=>({...t,i,n:sum(r=>r.counts[i])})).filter(t=>axis<0||axis===t.axis).sort((a,b)=>b.n-a.n||a.i-b.i);
   const value=r=>volume?r.urls:hit(r);
   const max=Math.max(1,...rows.map(value));
@@ -57,6 +61,9 @@ export default function MarketDashboard(){
         <section className="beta04-panel" id="market-themes"><div className="afp-head"><h2>Incidências por tema</h2><Link to="/observatorio/temas/?origem=mercado">Abrir temas estratégicos</Link></div>
           <p className="beta04-muted">Selecione um tema para ver sua evolução. Os valores abaixo usam o período, o canal e o eixo selecionados.</p>
           {ranking.map(t=><button type="button" className="afp-row" key={t.id} aria-pressed={topic===t.i} onClick={()=>chooseTopic(topic===t.i?-1:t.i)}><span>{t.name}</span><span><i style={{background:colors[t.axis],width:t.n/Math.max(1,ranking[0].n)*100+"%"}}/></span><strong>{fmt(t.n)}</strong></button>)}
+        </section>
+        <section className="beta04-panel" id="market-references"><h2>Notícias e referências individuais</h2>
+          {!verified?<p className="beta04-muted">A recuperação dos links individuais do piloto AFP está pendente de validação. Os indicadores agregados permanecem disponíveis.</p>:<><p className="beta04-muted">{fmt(references.length)} referências verificadas neste filtro{referenceData.complete?".":". Recuperação parcial."}</p><ul>{references.slice(0,100).map(r=><li key={r.id}><a href={r.url} target="_blank" rel="noopener noreferrer">{r.title||r.url}</a> <small>{r.date||r.month}</small></li>)}</ul>{references.length>100&&<p className="beta04-muted">Exibindo as primeiras 100 referências. Refine os filtros para consultar outras notícias.</p>}</>}
         </section>
         <details className="beta04-panel"><summary>Fonte e critérios de contagem</summary>
           <p>Fonte: <a href="https://blog.gdeltproject.org/announcing-the-gdelt-article-list-rss-feed/">GDELT Article List</a>. Cada URL distinta por domínio conta uma vez, no primeiro mês observado no período anual. A data pode ser de publicação ou detecção. Uma mesma notícia em sites diferentes conta separadamente.</p>
