@@ -1,4 +1,6 @@
 import afp from "./afp-display.json";
+import referenceData from "./afp-references.json";
+import {validateAfpReferences,filterAfpReferences} from "./afpReferences";
 import {readEdition,seriesFor} from "./afpMetrics";
 import {useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
@@ -34,6 +36,8 @@ export default function StrategicDashboard(){
   const columns=origin==="all"?["academic","market"]:[origin];
   const hasData=universe!==null;
   const article=publicacoes.find(a=>a.slug===topic.slug);
+  const referencesReady=validateAfpReferences(referenceData,marketEdition,topics);
+  const topicReferences=referencesReady?filterAfpReferences(referenceData,{start:summary.months[start],end:summary.months[end],topic:topic.id},topics):[];
   return <section className="obs-strategic" aria-label="Análise dos temas estratégicos">
     <div className="obs-strategy-note" role="note"><strong>Classificação acadêmica ampliada — validação semântica pendente</strong><p>{valid?<>Mesma edição anual da Inteligência do conhecimento. Os 19 temas representam incidências candidatas, não o total de publicações únicas.</>:"Edição acadêmica divergente: indicadores estratégicos bloqueados."} O piloto AFP identifica termos nos títulos. As duas origens usam métodos distintos. <Link to="/observatorio/?dados=mercado">Explorar o piloto AFP</Link></p><details><summary>Período, metodologia e evidências</summary><p>Dez/2025 a Nov/2026. Uma publicação pode estar associada a vários temas. A reprodução técnica da classificação foi aprovada; a revisão semântica de {format(edition.classification.reviewSample)} registros permanece pendente. {monthlyReady?"Séries mensais reconciliadas com a edição anual.":"A série temporal estratégica aguarda extração e reconciliação."} <a href={edition.evidence.classificationRun}>Consultar validação técnica</a>.</p><p>Mercado: GDELT, domínios da AFP e créditos explícitos em outros sites. A cobertura é parcial.</p></details></div>
     <AcademicEditionCoverage strategic/>
@@ -57,6 +61,7 @@ export default function StrategicDashboard(){
       </section>
       <aside className="obs-detail" id="tema-detalhes" aria-labelledby="theme" aria-live="polite"><div className="obs-detail-kicker">TEMA SELECIONADO</div><div className="obs-detail-axis">{axes[topic.axis]}</div><h2 id="theme">{topic.name}</h2><p className="obs-detail-definition">{topic.definition}</p><div className="obs-detail-highlight"><small>INCIDÊNCIAS CANDIDATAS</small><strong>{format(selectedCount)}</strong><div><span>Participação no total</span><b>{percent(selectedCount,universe)}</b></div></div><div className="obs-detail-origins">{columns.map(column=><div key={column}><span><i className={"obs-legend-dot "+column} aria-hidden="true"/>{originLabels[column]}</span><b>{format(selected[column])}</b></div>)}</div>{article&&<div className="obs-reading"><small>LEITURA RELACIONADA</small><Link to={"/insights/"+article.slug}>{article.titulo}</Link></div>}</aside>
     </div>
+    {origin!=="academic"&&<section className="beta04-panel" id="strategy-market-references"><h2>Referências jornalísticas do tema</h2>{!referencesReady?<p className="beta04-muted">Links individuais AFP aguardam recuperação e reconciliação com os indicadores.</p>:<><p className="beta04-muted">{format(topicReferences.length)} referências verificadas{referenceData.complete?".":", recuperação parcial."}</p><ul>{topicReferences.slice(0,100).map(r=><li key={r.id}><a href={r.url} target="_blank" rel="noopener noreferrer">{r.title||r.url}</a> <small>{r.date||r.month}</small></li>)}</ul>{topicReferences.length>100&&<p className="beta04-muted">Exibindo 100 referências. Refine o período.</p>}</>}</section>}
     {(origin==="market"||monthlyReady&&origin==="academic")&&<section className="beta04-panel obs-strategy-series"><h2>Evolução mensal das incidências candidatas</h2><p className="beta04-muted">{topic.name} · {periodLabel}</p><table><thead><tr><th scope="col">Mês</th><th scope="col">Incidências do tema</th><th scope="col">{origin==="market"?"URLs observadas":"Publicações únicas na edição"}</th></tr></thead><tbody>{(origin==="market"?marketRows.map(m=>({month:m.month,works:m.urls,topics:{[topic.id]:m.counts[topics.indexOf(topic)]}})):monthly.rows.slice(start,end+1)).map(row=><tr key={row.month}><th scope="row">{formatMonth(row.month)}</th><td>{format(row.topics[topic.id])}</td><td>{format(row.works)}</td></tr>)}</tbody></table></section>}
   </section>;
 }
