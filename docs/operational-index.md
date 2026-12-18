@@ -36,6 +36,10 @@ The following directories were observed on the PR 75 branch and unified base, no
 - [ETL](https://github.com/IMGestao/imgestao-site/tree/a12621584e0964d10b5d45fd21944cafc279dad7/docs/etl): OpenAlex collection, Silver and annual processing.
 - [Integrations](https://github.com/IMGestao/imgestao-site/tree/a12621584e0964d10b5d45fd21944cafc279dad7/docs/integrations) and [taxonomy](https://github.com/IMGestao/imgestao-site/tree/a12621584e0964d10b5d45fd21944cafc279dad7/docs/taxonomy).
 
+## Knowledge governance and data quality
+
+See [Governança do Conhecimento e Qualidade de Dados do Observatório IM](governanca-conhecimento-qualidade.md). This cross-cutting mandate connects taxonomy, quality metrics, operational controls and existing PR 75 implementation; targets and technical acceptance remain pending. Consult it for all Observatório data changes.
+
 ## Automation routing
 
 See [automation catalog](automation-catalog.md). Workflow presence is not proof of dispatchability, successful execution or active credentials.
