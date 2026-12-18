@@ -20,6 +20,8 @@ from hub.market import market_qualification_v2 as v2
 from hub.market.r2_market_cutover import assert_ready,build_store,create_verified,sha
 
 ENDPOINT="https://search.mediacloud.org/api/sources/sources/"
+COLLECTIONS_ENDPOINT="https://search.mediacloud.org/api/sources/collections/"
+DIRECTORY_HITS_PER_REQUEST=2
 PLATFORM="online_news"
 PAGE_LIMIT=1000
 ACTIVE_PAGE_LIMIT=5000
@@ -54,7 +56,12 @@ def credential():
 def fetch_page(token,offset,limit):
     if type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=ACTIVE_PAGE_LIMIT:
         raise ValueError("invalid pagination")
-    url=ENDPOINT+"?"+urlencode({"platform":PLATFORM,"limit":limit,"offset":offset})
+    return fetch_metadata(token,ENDPOINT,{"platform":PLATFORM,"limit":limit,"offset":offset})
+
+def fetch_metadata(token,endpoint,params=None):
+    if endpoint not in (ENDPOINT,COLLECTIONS_ENDPOINT,COLLECTIONS_ENDPOINT+"geo_collections/"):
+        raise ValueError("unexpected directory endpoint")
+    url=endpoint+("?" + urlencode(params) if params else "")
     req=Request(url,headers={"Authorization":"Token "+token,"Accept":"application/json",
         "User-Agent":"IMKnowledgeHub/1.0 (https://imgestao.com.br; directory research)"})
     try:
@@ -214,6 +221,91 @@ def collect_active(fetch,token,sleep=time.sleep):
         "directory_count":len(records),"rows_examined":len(seen),"api_requests":page_calls,
         "response_page_hashes":hashes,"records":sorted(records,key=lambda r:r["id"])}
 
+
+def national_plan(request,token,sleep=time.sleep):
+    # Source list ordering is not stable across equal weekly observations.
+    # Never page through it; request geographically scoped, complete single pages.
+    geo,geo_hash=request(token,COLLECTIONS_ENDPOINT+"geo_collections/",None)
+    sleep(MIN_INTERVAL)
+    listing,list_hash=request(token,COLLECTIONS_ENDPOINT,{"platform":PLATFORM,"offset":0,"limit":ACTIVE_PAGE_LIMIT})
+    countries=geo["countries"]
+    if not isinstance(countries,list) or not countries:
+        raise ValueError("invalid geography catalogue")
+    ids=[x["country"]["national_tags_id"] for x in countries]
+    if any(type(x) is not int or x<=0 for x in ids) or len(set(ids))!=len(ids):
+        raise ValueError("invalid geography catalogue")
+    rows=listing["results"]
+    if (type(listing["count"]) is not int or listing["count"]!=len(rows) or
+            len(rows)>ACTIVE_PAGE_LIMIT or listing["next"] is not None):
+        raise ValueError("collection catalogue exceeds single-page envelope")
+    by={}
+    for r in rows:
+        cid=r["id"]; count=r["source_count"]
+        if (type(cid) is not int or cid<=0 or cid in by or type(count) is not int or count<0
+                or r["platform"]!=PLATFORM or type(r["public"]) is not bool):
+            raise ValueError("invalid collection catalogue")
+        if r["public"]: by[cid]=count
+    selected=[{"id":i,"catalogue_source_count":by[i]} for i in sorted(ids) if i in by and by[i]>0]
+    absent=sum(i not in by for i in ids); empty=sum(i in by and by[i]==0 for i in ids)
+    if not selected:
+        raise ValueError("no matching public national collections")
+    oversize=sum(r["catalogue_source_count"]>ACTIVE_PAGE_LIMIT for r in selected)
+    calls=2+len(selected)
+    return {"scope":"all_nonempty_public_national_geography_collections",
+        "national_geographies":len(ids),"public_nonempty_collections":len(selected),
+        "unavailable_national_collections":absent,"empty_national_collections":empty,
+        "catalogue_collections":len(rows),"catalogue_source_memberships":sum(r["catalogue_source_count"] for r in selected),
+        "maximum_collection_size":max(r["catalogue_source_count"] for r in selected),
+        "oversize_collections":oversize,"estimated_requests":calls,
+        "estimated_quota_hits":calls*DIRECTORY_HITS_PER_REQUEST,"request_cap":MAX_CALLS,
+        "within_envelope":calls<=MAX_CALLS and oversize==0,
+        "response_page_hashes":[geo_hash,list_hash],"collections":selected}
+
+def collect_national(request,token,sleep=time.sleep):
+    plan=national_plan(request,token,sleep)
+    summary={k:v for k,v in plan.items() if k not in ("collections","response_page_hashes")}
+    print("MEDIACLOUD_COLLECTION_PLAN",json.dumps(summary,sort_keys=True),flush=True)
+    if not plan["within_envelope"]:
+        raise RuntimeError("MEDIACLOUD_COLLECTION_PLAN_EXCEEDS_ENVELOPE")
+    by={}; memberships=collections.defaultdict(list); hashes=plan["response_page_hashes"][:]
+    collected=[]; total=0
+    for c in plan["collections"]:
+        sleep(MIN_INTERVAL)
+        # A single page per collection avoids offset ordering ties and overlapping pages.
+        cid=c["id"]
+        page,digest=request(token,ENDPOINT,{"platform":PLATFORM,"collection_id":cid,"offset":0,"limit":ACTIVE_PAGE_LIMIT})
+        count=page["count"]; rows=page["results"]
+        if (type(count) is not int or count<0 or not isinstance(rows,list) or count!=len(rows)
+                or count>ACTIVE_PAGE_LIMIT or page["next"] is not None):
+            raise ValueError("collection source page incomplete")
+        if count!=c["catalogue_source_count"]:
+            raise ValueError("collection count changed since plan")
+        seen=set()
+        for row in rows:
+            r=compact_record(row); ident=r["id"]
+            if ident in seen: raise ValueError("duplicate source id within collection")
+            if ident in by:
+                # Weekly observation values may change between collection requests, not identity.
+                a={k:v for k,v in by[ident].items() if k!="stories_per_week"}
+                b={k:v for k,v in r.items() if k!="stories_per_week"}
+                if a!=b: raise ValueError("directory source metadata conflict")
+            else: by[ident]=r
+            seen.add(ident); memberships[ident].append(cid)
+        collected.append({"collection_id":cid,"count":count,"sha256":digest})
+        hashes.append(digest); total+=count
+        if len(collected)==1 or len(collected)%10==0 or len(collected)==len(plan["collections"]):
+            print("MEDIACLOUD_COLLECTION_PROGRESS",len(collected),len(plan["collections"]),len(by),total,flush=True)
+    if (len(collected)!=len(plan["collections"]) or total!=plan["catalogue_source_memberships"]
+            or sum(len(x) for x in memberships.values())!=total or not by):
+        raise ValueError("collection reconciliation failed")
+    records=[{**by[i],"collection_ids":memberships[i]} for i in sorted(by)]
+    return {"source":"mediacloud_directory","attribution":ATTRIBUTION,"endpoint":ENDPOINT,
+        "platform":PLATFORM,"complete":True,"scope":plan["scope"],"global_directory_complete":False,
+        "global_directory_count":None,"directory_count":len(by),"rows_examined":total,
+        "api_requests":len(hashes),"estimated_quota_hits":len(hashes)*DIRECTORY_HITS_PER_REQUEST,
+        "national_plan":summary,"collected_collections":collected,
+        "response_page_hashes":hashes,"records":records}
+
 def directory_index(directory):
     if directory.get("complete") is not True or directory.get("source")!="mediacloud_directory":
         raise ValueError("expected complete Media Cloud export")
@@ -312,7 +404,7 @@ def persist(path):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("action",choices=("probe","active-probe","fetch","active-fetch","persist"))
+    parser.add_argument("action",choices=("probe","active-probe","collection-probe","fetch","active-fetch","collection-fetch","persist"))
     parser.add_argument("path",type=Path,nargs="?")
     args=parser.parse_args()
     try:
@@ -320,8 +412,12 @@ def main():
             print("MEDIACLOUD_PROBE",json.dumps(probe(fetch_page,credential()),sort_keys=True))
         elif args.action=="active-probe":
             print("MEDIACLOUD_ACTIVE_PROBE",json.dumps(active_probe(fetch_page,credential()),sort_keys=True))
-        elif args.action in ("fetch","active-fetch"):
-            result=(collect_active if args.action=="active-fetch" else collect)(fetch_page,credential())
+        elif args.action=="collection-probe":
+            p=national_plan(fetch_metadata,credential())
+            print("MEDIACLOUD_COLLECTION_PLAN",json.dumps({k:v for k,v in p.items() if k not in ("collections","response_page_hashes")},sort_keys=True))
+        elif args.action in ("fetch","active-fetch","collection-fetch"):
+            result=(collect_national(fetch_metadata,credential()) if args.action=="collection-fetch" else
+                (collect_active if args.action=="active-fetch" else collect)(fetch_page,credential()))
             raw=json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
             if len(raw)>MAX_DIRECTORY: raise RuntimeError("directory export exceeds envelope")
             with args.path.open("xb") as f: f.write(raw)
@@ -339,11 +435,16 @@ def main():
             "unexpected directory source id or platform","duplicate source id across pages",
             "weekly observation metric missing","invalid weekly observation metric",
             "Media Cloud weekly ordering not confirmed","active directory boundary not established",
-            "V3 reconciliation failed","V2 reconciliation failed"):
+            "V3 reconciliation failed","V2 reconciliation failed",
+            "invalid geography catalogue","collection catalogue exceeds single-page envelope",
+            "invalid collection catalogue","no matching public national collections",
+            "collection source page incomplete","collection count changed since plan",
+            "duplicate source id within collection","directory source metadata conflict","collection reconciliation failed"):
             print("MEDIACLOUD_SAFE_DIAGNOSTIC",str(exc))
         if isinstance(exc,RuntimeError) and str(exc) in (
             "MEDIACLOUD_CREDENTIAL_MISSING","MEDIACLOUD_CREDENTIAL_FORMAT_INVALID",
-            "MEDIACLOUD_REQUEST_CAP_REACHED","MEDIACLOUD_PLAN_EXCEEDS_REQUEST_CAP"):
+            "MEDIACLOUD_REQUEST_CAP_REACHED","MEDIACLOUD_PLAN_EXCEEDS_REQUEST_CAP",
+            "MEDIACLOUD_COLLECTION_PLAN_EXCEEDS_ENVELOPE"):
             print(str(exc))
         raise SystemExit(1) from None
 
