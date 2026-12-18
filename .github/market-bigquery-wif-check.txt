@@ -40,3 +40,5 @@ REUTERS_COPYRIGHT_PILOT_V1
 REUTERS_COPYRIGHT_R2_AUDIT_V1
 2026-12-18: validate journalistic roles extractor offline, no live data collection.
 JOURNALISTIC_ROLES_TEST_V1
+2026-12-18: Reuters existing R2 sample JSON-LD/meta role pilot; no BigQuery, max 86 refetches, private R2.
+REUTERS_ROLES_PILOT_V1
