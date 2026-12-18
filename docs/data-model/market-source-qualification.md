@@ -192,3 +192,28 @@ Aguardar cadastro do Repository Secret MEDIACLOUD_API_KEY pelo titular.
 Reexecutar o probe e conferir contagem/estimativa e franquia antes de
 autorizar o modo collect. Nenhuma escrita R2 nem alteração nos status
 V2, academia, main ou Pages.
+
+### Probe autenticado e adequacao do escopo
+
+17/12/2026, SP; titular confirmou franquia de 10.000 hits/semana.
+[Run 50194212630](https://github.com/IMGestao/imgestao-site/actions/runs/50194212630),
+tentativa 2, job 154800475063: 46 testes e autenticacao OK. O endpoint
+global informou 1.053.668 registros, retornou 1.000 na pagina e exigiria
+ao menos 1.054 chamadas, acima do teto operacional de 250. Nao iniciar
+exportacao integral do diretorio de mais de um milhao de registros.
+
+O backend publico do Media Cloud, `SourcesViewSet` em
+https://github.com/mediacloud/web-search/blob/main/mcweb/backend/sources/api.py,
+documenta ordenacao por stories_per_week decrescente, nulos ao final.
+O Source Guide define o campo como uma media das publicacoes ingeridas
+pelo provedor, nao o total editorial. O modo active-probe verifica
+ordenacao real e tamanho de pagina (solicitado 5.000). Se aprovado,
+active-collect le o prefixo inteiro com stories_per_week > 0 ate a
+primeira pagina de fronteira zero/nulo; verifica a ordem dentro e
+entre paginas, count estavel, IDs unicos e paginacao, mantendo a
+cadencia de 31 segundos. O resultado distingue diretorio completo
+global de subconjunto ativo completo. Candidatos sem evidencia nesse
+subconjunto nao sao excluidos nem recebem zero de publicacoes.
+Nenhum teto de fontes permanentes, nenhuma mudanca do universo
+origem de 6.995 candidatos. Se o servidor nao assegurar a ordem
+ou o limite de chamadas for atingido, interromper sem escrever V3.
