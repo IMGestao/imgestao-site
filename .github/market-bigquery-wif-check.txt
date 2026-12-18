@@ -36,3 +36,5 @@ REUTERS_DIAG_20261101_V1
 GAL_COPYRIGHT_SCHEMA_V1
 2026-12-18: bounded Reuters copyrightHolder extraction; max 100 URLs, 128 MiB BigQuery, private R2 only.
 REUTERS_COPYRIGHT_PILOT_V1
+2026-12-18: read-only audit of 100 Reuters candidates already in R2; no BigQuery or article refetch.
+REUTERS_COPYRIGHT_R2_AUDIT_V1
