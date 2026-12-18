@@ -217,3 +217,14 @@ subconjunto nao sao excluidos nem recebem zero de publicacoes.
 Nenhum teto de fontes permanentes, nenhuma mudanca do universo
 origem de 6.995 candidatos. Se o servidor nao assegurar a ordem
 ou o limite de chamadas for atingido, interromper sem escrever V3.
+
+[Active probe 50195099694](https://github.com/IMGestao/imgestao-site/actions/runs/50195099694)
+(job 154801965734): 50 testes passaram; retornados 5.000/5.000
+registros com stories_per_week > 0, ordenacao decrescente confirmada
+na pagina, sem fronteira observada. Contagem global permaneceu
+1.053.668. Iniciada execucao controlada
+[50195236102](https://github.com/IMGestao/imgestao-site/actions/runs/50195236102)
+em modo active-collect, commit dfb81601ef09bc16d0d8f0f4025928d931758e08.
+Preflight: integridade R2 V2 e destino V3 ainda ausente verificados.
+Resultado final depende da coleta ate a fronteira e readback do novo
+snapshot. Sem alteracao dos snapshots de origem.
