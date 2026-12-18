@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "candidate_not_semantically_validated",
   "nodes": [
     {
@@ -170,6 +170,115 @@
         "desmatamento",
         "écosystème"
       ]
+    },
+    {
+      "id": "exatas/astronomia",
+      "parent": "exatas",
+      "label": "Astronomia e astrofísica",
+      "market_terms": [],
+      "academic_terms": [
+        "stellar",
+        "planetary",
+        "galactic",
+        "galaxies",
+        "astronomy",
+        "astrophysics",
+        "astrophysical",
+        "astro"
+      ]
+    },
+    {
+      "id": "exatas/fisica",
+      "parent": "exatas",
+      "label": "Física",
+      "market_terms": [],
+      "academic_terms": [
+        "quantum",
+        "physics"
+      ]
+    },
+    {
+      "id": "exatas/matematica",
+      "parent": "exatas",
+      "label": "Matemática e estatística",
+      "market_terms": [],
+      "academic_terms": [
+        "mathematics",
+        "statistical",
+        "statistics"
+      ]
+    },
+    {
+      "id": "exatas/computacao",
+      "parent": "exatas",
+      "label": "Ciência da computação",
+      "market_terms": [],
+      "academic_terms": [
+        "topic modeling",
+        "neural network",
+        "natural language processing",
+        "reinforcement learning",
+        "few shot learning",
+        "quantum computing",
+        "cryptography",
+        "machine learning"
+      ]
+    },
+    {
+      "id": "biologicas/neurociencia",
+      "parent": "biologicas",
+      "label": "Neurociência",
+      "market_terms": [],
+      "academic_terms": [
+        "dementia",
+        "cognitive impairment",
+        "alzheimer",
+        "neuroscience"
+      ]
+    },
+    {
+      "id": "biologicas/oncologia",
+      "parent": "biologicas",
+      "label": "Oncologia",
+      "market_terms": [],
+      "academic_terms": [
+        "cancer",
+        "tumor",
+        "oncology"
+      ]
+    },
+    {
+      "id": "biologicas/genomica",
+      "parent": "biologicas",
+      "label": "Genômica",
+      "market_terms": [],
+      "academic_terms": [
+        "genomics",
+        "transcriptomics",
+        "phylogenetic",
+        "genetic associations"
+      ]
+    },
+    {
+      "id": "humanas/educacao",
+      "parent": "humanas",
+      "label": "Educação",
+      "market_terms": [],
+      "academic_terms": [
+        "education",
+        "educational",
+        "pedagogy"
+      ]
+    },
+    {
+      "id": "humanas/filosofia",
+      "parent": "humanas",
+      "label": "Filosofia e ética",
+      "market_terms": [],
+      "academic_terms": [
+        "ethics",
+        "philosophy"
+      ]
     }
   ],
   "primary_states": [
@@ -177,6 +286,6 @@
     "nao_classificado"
   ],
   "strategic_dimension": "independent_TOP-001_to_TOP-019",
-  "academic_mapping_status": "pending_native_id_inventory",
+  "academic_mapping_status": "candidate_lexical_expansion",
   "source": "hub/market/topic_discovery.py lexical_v1"
 }
