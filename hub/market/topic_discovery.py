@@ -13,24 +13,11 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VOCAB = {
- "humanas": {
-  "politica": ("election", "elections", "vote", "parliament", "president", "eleicao", "eleições", "elecciones", "gouvernement", "government"),
-  "economia": ("economy", "economic", "inflation", "trade", "finance", "economia", "inflacao", "comercio", "mercado", "économie"),
-  "sociedade": ("education", "school", "migration", "culture", "educacao", "escola", "educacion", "cultura", "immigration"),
-  "esportes": ("football", "soccer", "olympic", "tennis", "futebol", "futbol", "sport", "sports"),
- },
- "exatas": {
-  "tecnologia": ("artificial intelligence", "inteligencia artificial", "intelligence artificielle", "machine learning", "software", "cybersecurity", "tecnologia", "technology"),
-  "engenharia": ("engineering", "engineer", "satellite", "rocket", "spacecraft", "engenharia", "ingenieria"),
-  "energia": ("renewable energy", "solar power", "wind power", "nuclear energy", "energia solar", "energia nuclear", "énergie"),
- },
- "biologicas": {
-  "saude": ("hospital", "vaccine", "disease", "medicine", "health", "saude", "salud", "vacina", "vaccin", "maladie"),
-  "biologia": ("genetics", "genome", "biology", "biodiversity", "wildlife", "genetica", "biologia", "biodiversidade"),
-  "ambiente": ("ecosystem", "deforestation", "species", "ecology", "ecossistema", "desmatamento", "écosystème"),
- },
-}
+CATALOG = json.loads((Path(__file__).resolve().parents[1] / "general-taxonomy.json").read_text(encoding="utf-8"))
+VOCAB = {n["id"]: {} for n in CATALOG["nodes"] if n["parent"] is None}
+for node in CATALOG["nodes"]:
+    if node["parent"] is not None:
+        VOCAB[node["parent"]][node["id"].split("/", 1)[1]] = tuple(node["market_terms"])
 AREAS=tuple(VOCAB)
 def norm(value):
     return " ".join("".join(c for c in unicodedata.normalize("NFKD", value.casefold()) if not unicodedata.combining(c)).split())
@@ -39,7 +26,7 @@ def classify(title):
     hits={area:sorted(topic for topic,words in groups.items() if any(" "+norm(w)+" " in text for w in words)) for area,groups in VOCAB.items()}
     matched=[area for area in AREAS if hits[area]]
     return {"primary":matched[0] if len(matched)==1 else ("multidisciplinar" if matched else "nao_classificado"),
-            "areas":matched,"topics":[area+"/"+topic for area in AREAS for topic in hits[area]],"method":"lexical_v1"}
+            "areas":matched,"topics":[area+"/"+topic for area in AREAS for topic in hits[area]],"method":"lexical_v1","taxonomy_version":CATALOG["version"]}
 def run(input_path):
     primary=Counter();areas=Counter();topics=Counter();langs=Counter();months=Counter()
     seen=set();total=0;missing_title=0;invalid=0
@@ -62,9 +49,9 @@ def run(input_path):
             langs[record.get("lang") or "nao_informado"]+=1
             months[str(record.get("date") or "desconhecido")[:7]]+=1
     assert sum(primary.values())==total
-    return {"version":1,"status":"exploratory_not_validated","method":"lexical_v1",
+    return {"version":1,"taxonomy_version":CATALOG["version"],"status":"exploratory_not_validated","method":"lexical_v1",
       "source":"AFP observed URL metadata","denominator":"unique channel+host+URL",
-      "total":total,"invalid_urls":invalid,"missing_title":missing_title,
+      "total":total,"classification_quality":{"classified":total-primary["nao_classificado"],"unclassified":primary["nao_classificado"],"classification_rate":(total-primary["nao_classificado"])/total if total else None,"semantic_precision":None},"invalid_urls":invalid,"missing_title":missing_title,
       "primary_areas":dict(sorted(primary.items())),"area_incidence":dict(sorted(areas.items())),
       "topics":dict(sorted(topics.items())),"languages_declared":dict(sorted(langs.items())),
       "months":dict(sorted(months.items())),
