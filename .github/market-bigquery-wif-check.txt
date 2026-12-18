@@ -19,3 +19,6 @@ AFP_OBSERVED_202512_202611_V1
 
 Diagnostic retry after Forbidden; same fixed BigQuery job ID and immutable target; no duplicate data job.
 AFP_OBSERVED_202512_202611_V1
+
+Inspect existing fixed job rather than submit a new job; keep immutable private destination.
+AFP_OBSERVED_202512_202611_V1
