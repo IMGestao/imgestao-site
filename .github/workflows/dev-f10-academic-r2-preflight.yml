@@ -9,7 +9,7 @@ jobs:
   preflight:
     environment: openalex-collection
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Check academic configuration without exposing values
         env:
@@ -90,4 +90,64 @@ jobs:
                   return value
               return None
           print("OPENALEX_QUOTA " + json.dumps(safe(payload)))
+          PY
+
+      - name: Collect fresh November corpus with bounded calls and R2 checkpoints
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACADEMIC_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACADEMIC_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_ACADEMIC_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_ACADEMIC_BUCKET }}
+          R2_PRIVATE_CONFIRMED: ${{ vars.R2_ACADEMIC_PRIVATE_CONFIRMED }}
+        run: |
+          PYTHONPATH=hub/connectors python - <<'PY'
+          import json, os, sqlite3, tempfile, hashlib
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from openalex import OpenAlexClient, build_query, run, CollectionError
+          from hub.storage.academic_r2 import persist_file
+          import boto3
+          bucket = os.environ["R2_BUCKET"]
+          assert bucket == "im-academic-data" and os.environ["R2_PRIVATE_CONFIRMED"] == "yes"
+          api_key = os.environ["OPENALEX_API_KEY"]
+          request = Request("https://api.openalex.org/rate-limit", headers={"Authorization": "Bearer " + api_key})
+          with urlopen(request, timeout=20) as response:
+              remaining = json.load(response)["rate_limit"]["credits_remaining"]
+          if remaining < 1000:
+              raise SystemExit("Insufficient confirmed credits")
+          catalog = json.loads(Path("hub/catalog/institutions.json").read_text())
+          institutions = [x for x in catalog if x.get("enabled") is True]
+          assert len(institutions) == 48
+          s3 = boto3.client("s3", endpoint_url="https://" + os.environ["R2_ACCOUNT_ID"] + ".r2.cloudflarestorage.com",
+                            aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
+                            aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"], region_name="auto")
+          start, end = "2026-11-01", "2026-11-30"
+          prefix = "academic/fresh-demo-v2/2026-11/"
+          client = OpenAlexClient(96, api_key)
+          summary = []
+          with tempfile.TemporaryDirectory() as folder:
+              for inst in institutions:
+                  sid = inst["id"]
+                  if client.remaining <= 0:
+                      break
+                  p = Path(folder) / (sid + ".sqlite")
+                  key = prefix + "checkpoints/" + sid + "/" + os.environ["GITHUB_RUN_ID"] + ".sqlite"
+                  query = build_query(inst, start, end, 200)
+                  with sqlite3.connect(p) as db:
+                      try:
+                          result = run(db, query, client, sid, inst["openalex_id"], start, end)
+                      except CollectionError:
+                          result = {"status": "failed", "records": db.execute("SELECT count(*) FROM openalex_records").fetchone()[0]}
+                      expected = db.execute("SELECT expected FROM openalex_progress WHERE id=1").fetchone()
+                  persist_file(s3, bucket, p, key)
+                  summary.append({"institution": sid, "expected": expected[0] if expected else None, **result})
+                  print(json.dumps(summary[-1]))
+                  p.unlink()
+              report = {"institutions": len(summary), "complete": sum(x["status"] == "complete" and x["records"] == x["expected"] and not x.get("quarantined") for x in summary),
+                        "calls": client.calls, "incidences": sum(x["records"] for x in summary), "publishable": False, "details": summary}
+              p = Path(folder) / "manifest.json"
+              p.write_text(json.dumps(report))
+              persist_file(s3, bucket, p, prefix + "manifests/" + os.environ["GITHUB_RUN_ID"] + ".json")
+              print("COLLECTION_SUMMARY " + json.dumps({k:v for k,v in report.items() if k != "details"}))
           PY
