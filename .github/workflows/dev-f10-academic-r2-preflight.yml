@@ -59,56 +59,35 @@ jobs:
           printf 'IM academic R2 integrity probe v1\n' > "$probe"
           python -m hub.storage.academic_r2 --file "$probe" --key "academic/preflight/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
 
-      - name: Fresh bounded OpenAlex demonstration (one request)
-        if: github.run_attempt == 1
+      - name: Inspect OpenAlex account rate limit without exposing credentials
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACADEMIC_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACADEMIC_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_ACADEMIC_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ vars.R2_ACADEMIC_BUCKET }}
-          R2_PRIVATE_CONFIRMED: ${{ vars.R2_ACADEMIC_PRIVATE_CONFIRMED }}
         run: |
-          set -eu
-          test "$R2_BUCKET" = im-academic-data
-          test "$R2_PRIVATE_CONFIRMED" = yes
-          PYTHONPATH=hub/connectors python - <<'PY'
-          import json, os, tempfile
-          from pathlib import Path
-          from openalex import OpenAlexClient, build_query, normalize_work, CollectionError
-          from hub.storage.academic_r2 import persist_file
-          import boto3
-          catalog = json.loads(Path("hub/catalog/institutions.json").read_text())
-          inst = next(x for x in catalog if x["id"] == "INST-001" and x.get("enabled") is True)
-          start, end = "2026-11-01", "2026-11-30"
-          query = build_query(inst, start, end, 200)
-          client = OpenAlexClient(1, os.environ["OPENALEX_API_KEY"])
-          page = client.page(query, "*")
-          records = {}
-          rejected = 0
-          for work in page["results"]:
-              try:
-                  wid, doi, published, _, _ = normalize_work(work, start, end)
-              except (CollectionError, ValueError, TypeError, KeyError):
-                  rejected += 1
-                  continue
-              records[wid] = {"id": wid, "doi": doi, "date": published, "title": work["title"],
-                              "url": "https://openalex.org/" + wid, "topics": work.get("topics") or [],
-                              "institution": inst["id"]}
-          if not records:
-              raise SystemExit("No valid demonstration records")
-          complete = (not page["meta"].get("next_cursor") and rejected == 0
-                      and len(records) == page["meta"].get("count"))
-          report = {"generation": "fresh-demo-v1", "source": "OpenAlex", "start": start, "end": end,
-                    "institution": inst["id"], "calls": client.calls, "observed": len(page["results"]),
-                    "unique": len(records), "rejected": rejected, "source_total": page["meta"].get("count"),
-                    "status": "complete" if complete else "sample", "publishable": False}
-          s3 = boto3.client("s3", endpoint_url="https://" + os.environ["R2_ACCOUNT_ID"] + ".r2.cloudflarestorage.com",
-                            aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
-                            aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"], region_name="auto")
-          with tempfile.TemporaryDirectory() as folder:
-              p = Path(folder) / "sample.json"
-              p.write_text(json.dumps({"manifest": report, "records": list(records.values())}, ensure_ascii=False))
-              result = persist_file(s3, os.environ["R2_BUCKET"], p, "academic/fresh-demo-v1/silver/" + os.environ["GITHUB_RUN_ID"] + ".json")
-          print(json.dumps({"manifest": report, "persistence": result}))
+          python - <<'PY'
+          import json, os
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          request = Request("https://api.openalex.org/rate-limit", headers={
+              "Authorization": "Bearer " + os.environ["OPENALEX_API_KEY"],
+              "Accept": "application/json", "User-Agent": "IMKnowledgeHub/0.2"})
+          try:
+              with urlopen(request, timeout=20) as response:
+                  payload = json.load(response)
+          except HTTPError as exc:
+              raise SystemExit("Rate limit endpoint HTTP " + str(exc.code)) from None
+          except URLError:
+              raise SystemExit("Rate limit endpoint unavailable") from None
+          allowed = {"limit", "remaining", "used", "reset", "reset_at", "daily_limit",
+                     "daily_remaining", "credits", "credits_remaining", "credits_used",
+                     "credits_limit", "requests", "rate_limit", "rate_limits", "budget",
+                     "daily_budget", "remaining_budget", "cost", "costs", "list", "singleton",
+                     "search", "currency", "daily", "per_second", "requests_remaining",
+                     "credits_per_day", "remaining_credits", "reset_in_seconds"}
+          def safe(value):
+              if isinstance(value, dict):
+                  return {k: safe(v) for k,v in value.items() if k in allowed}
+              if type(value) in (int, float, bool) or value is None:
+                  return value
+              return None
+          print("OPENALEX_QUOTA " + json.dumps(safe(payload)))
           PY
