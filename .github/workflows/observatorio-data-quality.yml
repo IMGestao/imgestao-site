@@ -23,7 +23,7 @@ jobs:
           node scripts/audit-observatorio-data.mjs
           node scripts/validate-market-snapshot.mjs
       - name: Testar descoberta de assuntos AFP sem dados privados
-        run: python -B -m unittest hub.market.test_topic_discovery hub.test_academic_taxonomy -v
+        run: python -B -m unittest hub.market.test_topic_discovery hub.test_academic_taxonomy hub.market.test_afp_links -v
       - name: Validar site
         run: |
           npm ci
