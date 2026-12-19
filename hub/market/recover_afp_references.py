@@ -26,7 +26,7 @@ def recover(source, matrix):
             channel = int(record["channel"])
             topics = record["topics"]
             if (parts.scheme not in ("http", "https") or not parts.hostname or parts.username is not None
-                or parts.port not in (None, 80, 443) or "\\\\" in url or any(ord(c) < 32 or ord(c) == 127 for c in url) or len(url) > 4096):
+                or parts.port not in (None, 80, 443) or chr(92) in url or any(ord(c) < 32 or ord(c) == 127 for c in url) or len(url) > 4096):
                 raise ValueError("invalid_url")
             if (month, channel) not in counts:
                 raise ValueError("outside_pilot")
