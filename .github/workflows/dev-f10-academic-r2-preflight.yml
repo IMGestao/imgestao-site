@@ -32,3 +32,29 @@ jobs:
               raise SystemExit('BLOCKED: ' + ', '.join(missing))
           print('Configuration present; privacy and quota require independent verification')
           PY
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate existing immutable persistence tests
+        run: PYTHONPATH=hub/storage python -m unittest hub/storage/test_academic_r2.py -v
+      - name: Install S3 client
+        run: python -m pip install boto3==1.40.45
+      - name: Verify private academic R2 write and checksum readback
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACADEMIC_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACADEMIC_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_ACADEMIC_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_ACADEMIC_BUCKET }}
+          R2_PRIVATE_CONFIRMED: ${{ vars.R2_ACADEMIC_PRIVATE_CONFIRMED }}
+        run: |
+          set -eu
+          test "$R2_BUCKET" = im-academic-data
+          test "$R2_PRIVATE_CONFIRMED" = yes
+          probe="$(mktemp)"
+          trap 'rm -f "$probe"' EXIT
+          printf 'IM academic R2 integrity probe v1\n' > "$probe"
+          python -m hub.storage.academic_r2 --file "$probe" --key "academic/preflight/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
