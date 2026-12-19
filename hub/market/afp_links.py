@@ -89,7 +89,7 @@ def run():
     today=sum(j.total_bytes_billed or 0 for j in client.list_jobs(all_users=True,min_creation_time=midnight) if j.job_type=="query")
     budget=min(40*1024**3,pilot.PROJECT_CAP-used,48*1024**3-today)
     print("AFP_BUDGET",today,budget,flush=True)
-    records=[]; end=12
+    records=[]; quarantine=[]; end=12
     def key(i): return "gold/market/afp/references-v1/"+str(months[i])[:7]+".json"
     while end:
         try: data=s.read(key(end-1))
@@ -115,16 +115,28 @@ def run():
                 maximum_bytes_billed=estimate+32*1024**2,query_parameters=params,job_timeout_ms=360000))
         rows=list(job.result(timeout=400,job_retry=None))
         print("AFP_MATCHES",len(rows),job.total_bytes_billed,flush=True)
-        records.extend(item(r) for r in rows)
+        accepted, rejected = partition_rows(rows)
+        records.extend(accepted)
+        quarantine.extend(rejected)
+        print("AFP_QUARANTINED",len(rejected),flush=True)
     else: start=0
     records.sort(key=lambda r:(r["date"],r["host"],r["url"]),reverse=True)
-    validate(records,[r for r in expected if r[0]>=str(months[start])[:7]])
+    report=reconcile_with_quarantine(records,quarantine,[r for r in expected if r[0]>=str(months[start])[:7]])
+    print("AFP_RECONCILIATION",json.dumps(report,sort_keys=True),flush=True)
+    if quarantine:
+        # Immutable, private, auditable quarantine; never silently mark the Gold edition complete.
+        quarantine_key="silver/market/afp/quarantine-v1/"+str(months[start])[:7]+"-"+str(months[end])[:7]+".json"
+        create_verified(s,quarantine_key,json.dumps(quarantine,ensure_ascii=False,separators=(",",":")).encode())
     for i in range(start,end):
         batch=[r for r in records if r["date"][:7]==str(months[i])[:7]]
-        create_verified(s,key(i),json.dumps(batch,ensure_ascii=False,separators=(",",":")).encode())
-    payload=json.dumps({"from":str(months[start])[:7],"items":records},ensure_ascii=False,separators=(",",":")).encode()
+        if quarantine:
+            partial_key="silver/market/afp/references-partial-v1/"+str(months[i])[:7]+".json"
+            create_verified(s,partial_key,json.dumps(batch,ensure_ascii=False,separators=(",",":")).encode())
+        else:
+            create_verified(s,key(i),json.dumps(batch,ensure_ascii=False,separators=(",",":")).encode())
+    payload=json.dumps({"from":str(months[start])[:7],"complete":not quarantine,"reconciliation":report,"items":records},ensure_ascii=False,separators=(",",":")).encode()
     Path(os.environ["RUNNER_TEMP"],"afp-links.json").write_bytes(payload)
-    print("AFP_LINKS_VERIFIED",len(records),len(payload),sha(payload))
+    print("AFP_LINKS_VERIFIED",len(records),"QUARANTINED",len(quarantine),len(payload),sha(payload))
 
 if __name__=="__main__":
     try: run()
