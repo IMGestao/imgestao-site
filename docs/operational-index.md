@@ -54,3 +54,7 @@ Observatório IM monitors observed academic and journalistic trends, not exhaust
 - Review historical branches for superseded workflows before consolidation; preserve evidence.
 - Maintain a single entry point rather than duplicating technical contracts. Update this index and catalog in the PR that changes a baseline, workflow or contract. Record actual run evidence in the relevant PR/issue.
 - Production remains subject to explicit approval and the publication policy.
+
+## Integrated Development Roadmap
+
+Consult [roadmap and PR consolidation audit](integrated-development-roadmap.md) before opening or integrating development PRs. Refresh comparisons and evidence; historical ancestry alone does not authorize closure.
