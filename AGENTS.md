@@ -27,3 +27,6 @@ Leia e cumpra [docs/fluxo-publicacao.md](docs/fluxo-publicacao.md). Este arquivo
 - Diferencie capacidade disponível, configuração existente, execução confirmada e proposta. Não trate histórico de chat como prova de estado atual.
 - Preserve o trabalho de outras branches; não exclua, force-push ou consolide branches sem análise e autorização aplicável.
 - Ao finalizar, informe ações efetivamente executadas, pendências e decisões tomadas. Mantenha a documentação atualizada.
+
+## Operational knowledge entry point
+- At session startup, read [docs/operational-index.md](docs/operational-index.md) and [docs/automation-catalog.md](docs/automation-catalog.md). If absent on a development branch, consult main or the approved governance PR. Refresh live refs and runs; update the index when operational contracts or baselines change. Existing publication policy and approval requirements remain binding.
