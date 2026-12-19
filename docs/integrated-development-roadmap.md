@@ -82,3 +82,7 @@ Baseline: 50325168556 (regressão), 50325168507 (integridade). #75: 50414531653 
 ## Meta de consolidação autorizada
 
 Reduzir 13 PRs de desenvolvimento a 3 (#75 Observatório e qualidade, #76 governança, #77 infraestrutura), redução de 76,92%. Absorção: #21/#58/#64/#65/#66/#67 em #75; #59/#63 em #77; #68 em #76 com aplicação técnica na baseline; #70 em #75/#77. Não fechar antes de equivalência e testes. Em 18/12/2026 foram recuperados os helpers puros de quarentena e reconciliação AFP da #70 em #75 (1a2301fa), testes (0165433b) e inclusão no workflow de qualidade existente (765250f5). O caminho de coleta e persistência não foi alterado; CI e integração operacional pendentes. #77 deverá ser sincronizada com #75 antes de aceite. Nenhum encerramento nesta etapa.
+
+### Onda 1 — evidências adicionais
+
+#58, #64 e #67 são ancestrais da baseline ee20d3da (159, 154 e 149 commits à frente, zero atrás). Comparação dos arquivos de cada PR com baseline, #75 d9ca4aec e #77 e75f9a22: #64 três arquivos idênticos (workflow discovery, discovery_poc, gkg_probe); #67 corpus, testes e contrato idênticos, workflow Hub ampliado mantém test_news_corpus; #58 dois arquivos divergentes, ambos presentes na #64 e idênticos à versão #64 nas três bases. Encerramento #64/#67 candidato após checagem de dependências de PRs ainda abertas; #58 requer revisão do delta. Não excluir branches históricas. #75 CI 50423797499 e 50423891546 concluídos com sucesso; recuperação offline e integração de quarentena no código, sem execução real de coleta ou persistência.
