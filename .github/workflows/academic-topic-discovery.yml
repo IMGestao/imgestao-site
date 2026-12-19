@@ -1,12 +1,13 @@
 name: Academic Topic Discovery - private inventory
 on:
   push:
-    branches: [fix/persist-academic-audit-dropbox]
+    branches: [fix/persist-academic-audit-dropbox, feature/observatorio-qualidade-dados]
     paths: ['.github/workflows/academic-topic-discovery.yml']
 permissions:
   contents: read
 jobs:
   discovery:
+    if: github.ref == 'refs/heads/fix/persist-academic-audit-dropbox'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -186,3 +187,63 @@ jobs:
             discovery/discovery-summary.json
             discovery-persistence-report.json
           retention-days: 7
+
+  taxonomy:
+    if: github.ref == 'refs/heads/feature/observatorio-qualidade-dados'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install duckdb==1.3.2
+      - run: python -m unittest hub.test_academic_taxonomy -v
+      - name: Map full private inventory and persist candidate edition
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,pathlib,urllib.request as u,urllib.error,subprocess,sys
+          from urllib.parse import urlencode
+          token=json.load(u.urlopen(u.Request('https://api.dropboxapi.com/oauth2/token',data=urlencode(dict(grant_type='refresh_token',refresh_token=os.environ['DROPBOX_REFRESH_TOKEN'],client_id=os.environ['DROPBOX_APP_KEY'],client_secret=os.environ['DROPBOX_APP_SECRET'])).encode()),timeout=60))['access_token']
+          print('::add-mask::'+token)
+          auth={'Authorization':'Bearer '+token}
+          def headers(arg):
+              return dict(auth,**{'Dropbox-API-Arg':json.dumps(arg,ensure_ascii=True),'Content-Type':'application/octet-stream'})
+          def download(path):
+              with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/download',data=b'',headers=headers({'path':path})),timeout=120) as r:
+                  meta=json.loads(r.headers['Dropbox-API-Result'])
+                  data=r.read(20_000_001)
+              assert len(data)==meta['size'] and len(data)<=20_000_000
+              h=hashlib.sha256()
+              for i in range(0,len(data),4194304):
+                  h.update(hashlib.sha256(data[i:i+4194304]).digest())
+              assert h.hexdigest()==meta['content_hash']
+              return data,meta
+          base='/IM Estratégia e Gestão/Dados/Gold/Acadêmico/2025-12_2026-11/0166254701111240000000350a9cca1/topic-discovery-v1'
+          data,meta=download(base+'/term-inventory.parquet')
+          pathlib.Path('inventory.parquet').write_bytes(data)
+          subprocess.run([sys.executable,'-m','hub.academic_taxonomy','--input','inventory.parquet','--output','mapping.json'],check=True)
+          report=json.loads(pathlib.Path('mapping.json').read_text())
+          assert report['total']==4389 and report['candidate']+report['unmapped']==4389 and report['validated']==0
+          report['source_revision']=meta['rev']
+          report['source_hash']=meta['content_hash']
+          report['code_sha']=os.environ['GITHUB_SHA']
+          payload=json.dumps(report,ensure_ascii=False,sort_keys=True).encode()
+          target=base+'/taxonomy-candidates-'+report['taxonomy_version']+'-'+os.environ['GITHUB_SHA']+'.json'
+          try:
+              with u.urlopen(u.Request('https://content.dropboxapi.com/2/files/upload',data=payload,headers=headers({'path':target,'mode':'add','autorename':False,'strict_conflict':True,'mute':True})),timeout=120) as r:
+                  json.load(r)
+          except urllib.error.HTTPError as e:
+              if e.code!=409: raise
+          assert download(target)[0]==payload
+          summary={k:report[k] for k in ('taxonomy_version','total','candidate','unmapped','validated','publication_coverage','semantic_precision')}
+          print('FULL_INVENTORY_VERIFIED',json.dumps(summary))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(json.dumps(summary))
+          PY
