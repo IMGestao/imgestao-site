@@ -1,6 +1,6 @@
 """Retrieve only AFP references for the verified display edition."""
 import datetime as dt
-import json, os, re, html
+import json, os, re, html, hashlib
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -27,6 +27,42 @@ def item(r):
     if not title or len(title)>1200: raise ValueError("headline")
     return dict(date=str(r["first_day"]),channel=pilot.SCOPES.index(r["scope"]),host=r["host"],
         title=title,url=u,topics=[i for i,k in enumerate(pilot.NAMES) if r[k]])
+
+def partition_rows(rows):
+    """Keep good references; quarantine bad metadata without stopping the batch."""
+    valid, quarantine = [], []
+    for original in rows:
+        row = dict(original.items()) if hasattr(original, "items") else original
+        try:
+            valid.append(item(row))
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            reason = str(exc) if str(exc) in ("url", "headline") else "metadata"
+            # Preserve reconciliation dimensions, but never expose rejected URLs in logs.
+            raw_url = str(row.get("url", ""))
+            quarantine.append({
+                "id": hashlib.sha256(raw_url.encode("utf-8")).hexdigest(),
+                "reason": reason,
+                "date": str(row.get("first_day", "")),
+                "scope": str(row.get("scope", "")),
+                "host": str(row.get("host", "")),
+                "url": raw_url,
+                "topics": [i for i, key in enumerate(pilot.NAMES) if row.get(key)],
+            })
+    return valid, quarantine
+
+def reconcile_with_quarantine(valid, quarantine, expected):
+    """Reconcile the entire classified universe, including rejected links."""
+    shadow = []
+    for row in quarantine:
+        if row["scope"] not in pilot.SCOPES:
+            raise ValueError("quarantine_scope")
+        shadow.append({
+            "host": row["host"], "url": row["url"], "date": row["date"],
+            "channel": pilot.SCOPES.index(row["scope"]), "topics": row["topics"],
+        })
+    validate(valid + shadow, expected)
+    return {"verified": len(valid), "quarantined": len(quarantine),
+            "expected": sum(r[3] for r in expected), "complete": not quarantine}
 
 def validate(records,expected):
     if len(set((r["host"],r["url"]) for r in records))!=len(records): raise ValueError("duplicates")
