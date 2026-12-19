@@ -42,3 +42,39 @@ Head/base SHA, comparação com main e baseline, arquivos e contratos afetados, 
 ## Limitações
 
 Triagem por ancestralidade realizada; comparação funcional arquivo a arquivo, conflitos reais, CI e aprovação ainda pendentes. Nenhuma coleta, alteração de infraestrutura, fechamento, merge ou publicação autorizada por este documento.
+
+
+## Auditoria de equivalência — seis PRs divergentes
+
+18/12/2026. Comparação de blobs dos arquivos alterados desde o ancestral comum contra baseline ee20d3da388b25a9700f4e2cf95c81cee8ef05fa, #75 32705febc357dd47b3064f367e85d092fca83373 e #77 e75f9a22ac52cba6d77feb27225bf54b121a4658. Resultados de identidade/ausência iguais nas três bases. Contagens por PR incluem arquivos sobrepostos.
+
+| PR | Idênticos / diferentes / ausentes | Decisão técnica preliminar |
+|---|---|---|
+| #59 | 1/0/2 | Validador Dropbox idêntico; dois workflows exclusivos ausentes. Candidata a substituição pelo fluxo R2, confirmar que não há dependência ativa da segunda conta; não reativar acesso live. |
+| #63 | 3/2/2 | Abstração object_store, testes e documento idênticos. Reutilizar baseline; comparar delta do validador e cobertura dos testes antes de encerrar; não restaurar workflows Dropbox automaticamente. |
+| #65 | 0/3/6 | Preservar recuperação offline de referências e testes, adaptar contrato à #75 e UI atual; não copiar dashboards antigos nem publicar JSON sem validação. |
+| #66 | 0/0/4 | Piloto GKG v1 fixo em novembro, não equivalente ao BigQuery; preservar como evidência histórica, sem integrar por padrão. Reavaliar somente se houver requisito de cobertura por arquivo. |
+| #68 | 0/1/1 | Controle de ancestralidade e proteção do cabeçalho ausente no workflow atual; adaptar à baseline unificada, sem restaurar guarda da branch antiga. |
+| #70 | 0/3/16 | Manter frente histórica como fonte de componentes; priorizar quarentena e reconciliação AFP na #75; separar contratos de ingestão e pilotos Reuters/copyright para avaliação posterior, sem reativar consultas. |
+
+### Evidência funcional e lacunas
+
+- #59/#63: baseline possui testes de object_store, migração R2 e validador Dropbox em knowledge-hub-tests.yml; não prova equivalência do delta do validador #63 ou acesso live.
+- #65: recover_afp_references.py valida URL, mês/canal, TOP-001..019 e excesso de incidências; não garante igualdade por tema quando totais coincidem. #75 topic_discovery_r2.py lê subconjunto estratégico e produz agregados não publicáveis; não substitui recuperação e exibição de links. Adaptar reconciliação exata por tema/eixo e identidade antes de publicar.
+- #66: gkg_month_coverage.py mede dias de lançamento do índice, não datas editoriais, com manifesto fixo e limite de 850 MiB. Não executar novamente para esta auditoria.
+- #68: observatorio-baseline-unificada.yml valida indicadores e separação de produção, mas não ancestralidade nem alterações de SiteHeader/CSS; incorporar controle adaptado em workflow existente, com exceções revisadas.
+- #70: afp_links.py histórico mais recente inclui partition_rows e reconcile_with_quarantine, preservação privada de rejeitados e resultados parciais; não assumir equivalência com versão divergente da baseline. Adaptar funções puras e testes, revisar contrato e evitar disparar workflow BigQuery. Pilotos Reuters e enriquecimento não são pré-requisitos para AFP.
+
+### Execuções existentes consultadas (conclusão success)
+
+Baseline: 50325168556 (regressão), 50325168507 (integridade). #75: 50414531653 e 50414538077 (qualidade), 50414538044 (Hub), 50414538036 (regressão), 50414538082 (integridade). #59: 49826553409, 49826553321. #63: 49826623373. #65: 50345076987, 50345093337, 50345093380, 50345093333. #66: 49826734946, 49826734766. #68: 49827132319, 49827132943. #70: 50397810552, 50397817462. Consultar https://github.com/IMGestao/imgestao-site/actions/runs/<id>. Sucesso histórico não comprova equivalência cruzada; nenhum novo teste disparado nesta auditoria.
+
+### Próximas ações e gates
+
+1. #75: adaptar recuperação offline #65 e quarentena #70, testes sintéticos e contrato de referências; verificar R2 autorizado antes de qualquer consulta. Não integrar PRs inteiras.
+2. Baseline: adaptar proteção de cabeçalho #68 em workflow existente e validar regressão visual.
+3. #59/#63: comparar delta do validador, confirmar dependências de armazenamento e cobertura dos testes; documentar substituição por R2 antes de fechar.
+4. #66: registrar substituição metodológica se responsável confirmar que diagnóstico GKG v1 não é requisito; preservar histórico.
+5. #70: avaliar componentes restantes de ingestão e Reuters separadamente no roadmap, sem nova PR enquanto houver frente compatível.
+6. Reexecutar testes aplicáveis após integração seletiva e obter aceite antes de fechar qualquer PR. Nenhuma equivalência integral ou conflito de merge foi confirmado; nenhuma PR encerrada.
+
