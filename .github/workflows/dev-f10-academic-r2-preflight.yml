@@ -17,14 +17,11 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_ACADEMIC_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ vars.R2_ACADEMIC_BUCKET }}
           R2_PRIVATE_CONFIRMED: ${{ vars.R2_ACADEMIC_PRIVATE_CONFIRMED }}
-          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
-          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
-          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: |
           python - <<'PY'
           import os
-          names = ['R2_ACCOUNT_ID','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_BUCKET','DROPBOX_APP_KEY','DROPBOX_APP_SECRET','DROPBOX_REFRESH_TOKEN','OPENALEX_API_KEY']
+          names = ['R2_ACCOUNT_ID','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_BUCKET','OPENALEX_API_KEY']
           missing = [n for n in names if not os.getenv(n)]
           for n in names:
               print(n + ': ' + ('missing' if n in missing else 'configured'))
