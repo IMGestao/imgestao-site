@@ -1,4 +1,5 @@
 import hashlib
+import gzip
 import io
 import sqlite3
 import tempfile
@@ -16,8 +17,8 @@ class CheckpointTests(unittest.TestCase):
         p = "academic/history/checkpoints/INST-001/"
         c.get_paginator.return_value.paginate.return_value = [
             {"Contents": [{"Key": p + "9.sqlite"}, {"Key": p + "100-1.sqlite"}]},
-            {"Contents": [{"Key": p + "100-2.sqlite"}, {"Key": p + "z.json"}]}]
-        self.assertEqual(latest_checkpoint(c, "private", p), p + "100-2.sqlite")
+            {"Contents": [{"Key": p + "100-2.sqlite.gz"}, {"Key": p + "z.json"}]}]
+        self.assertEqual(latest_checkpoint(c, "private", p), p + "100-2.sqlite.gz")
 
     def test_empty_partition(self):
         c = Mock()
@@ -56,6 +57,11 @@ class CheckpointTests(unittest.TestCase):
                 self.assertFalse(result["reconciled"])
                 self.assertEqual(result["quarantined"], 1)
             db.close()
+            gz = gzip.compress(data, mtime=0)
+            c.get_object.return_value = {"Body": io.BytesIO(gz), "ContentLength": len(gz),
+                                         "Metadata": {"sha256": hashlib.sha256(gz).hexdigest()}}
+            restore_checkpoint(c, "private", "academic/test.sqlite.gz", restored)
+            self.assertEqual(restored.read_bytes(), data)
             c.get_object.return_value = {"Body": io.BytesIO(data), "ContentLength": len(data),
                                          "Metadata": {"sha256": "bad"}}
             with self.assertRaises(RuntimeError):
