@@ -8,8 +8,11 @@ on:
       operation:
         description: 'Academic pipeline operation (private only)'
         type: choice
-        options: [audit, history, native-taxonomy, migration, general-gold]
+        options: [audit, history, history-batch, native-taxonomy, migration, general-gold]
         default: audit
+      cutoff:
+        description: 'Pinned collection cutoff for the historical backfill'
+        default: '2026-12-20'
       start:
         description: 'First day of a missing calendar month'
         default: '2024-01-01'
@@ -25,7 +28,7 @@ jobs:
   preflight:
     if: github.ref == 'refs/heads/feature/dev-f10-academic-r2-pipeline'
     env:
-      OPERATION: ${{ github.event_name == 'workflow_dispatch' && inputs.operation || 'history' }}
+      OPERATION: ${{ github.event_name == 'workflow_dispatch' && inputs.operation || 'history-batch' }}
     environment: openalex-collection
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -125,7 +128,7 @@ jobs:
         run: PYTHONPATH=hub/connectors python -m hub.storage.academic_history
 
       - name: Collect a missing window only after verified migration
-        if: env.OPERATION == 'history'
+        if: env.OPERATION == 'history' || env.OPERATION == 'history-batch'
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACADEMIC_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACADEMIC_ACCESS_KEY_ID }}
@@ -133,10 +136,11 @@ jobs:
           R2_BUCKET: ${{ vars.R2_ACADEMIC_BUCKET }}
           R2_PRIVATE_CONFIRMED: ${{ vars.R2_ACADEMIC_PRIVATE_CONFIRMED }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
-          ACADEMIC_MODE: history
+          ACADEMIC_MODE: ${{ env.OPERATION }}
+          ACADEMIC_CUTOFF: ${{ inputs.cutoff || '2026-12-20' }}
           ACADEMIC_START: ${{ inputs.start || '2024-01-01' }}
           ACADEMIC_END: ${{ inputs.end || '2024-01-31' }}
-          ACADEMIC_CALL_BUDGET: '240'
+          ACADEMIC_CALL_BUDGET: ${{ env.OPERATION == 'history-batch' && '1000' || '240' }}
         run: PYTHONPATH=hub/connectors python -m hub.storage.academic_history
       - name: Migrate audited Silver and Gold without collecting again
         if: env.OPERATION == 'migration'
