@@ -16,8 +16,8 @@ from urllib.request import Request, urlopen
 from hub.storage.academic_r2 import persist_file, validated_key
 
 
-def latest_checkpoint(client, bucket, prefix):
-    """Find the latest immutable checkpoint (legacy run IDs and run-attempt IDs)."""
+def latest_version(client, bucket, prefix, suffix_pattern):
+    """Find the latest immutable version by numeric run and attempt."""
     validated_key(prefix + "checkpoint")
     found = []
     for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
@@ -25,10 +25,31 @@ def latest_checkpoint(client, bucket, prefix):
             key = obj["Key"]
             if not key.startswith(prefix):
                 raise RuntimeError("Unexpected checkpoint prefix")
-            match = re.fullmatch(r"(\d+)(?:-(\d+))?\.sqlite(?:\.gz)?", key[len(prefix):])
+            match = re.fullmatch(r"(\d+)(?:-(\d+))?" + suffix_pattern, key[len(prefix):])
             if match:
                 found.append((int(match[1]), int(match[2] or 1), key))
     return max(found)[2] if found else None
+
+
+def latest_checkpoint(client, bucket, prefix):
+    return latest_version(client, bucket, prefix, r"\.sqlite(?:\.gz)?")
+
+
+def completed_window(client, bucket, start, end, catalog):
+    from hub.storage.academic_native_taxonomy import verified_json
+    prefix = f"academic/history-v1/{start}_{end}/manifests/"
+    key = latest_version(client, bucket, prefix, r"\.json")
+    if not key:
+        return False
+    manifest = verified_json(client, bucket, key)
+    if (manifest["start"], manifest["end"]) != (start, end):
+        raise RuntimeError("Historical window manifest mismatch")
+    details = manifest["details"]
+    ids = [x["institution"] for x in details]
+    expected = {x["id"] for x in catalog}
+    if len(ids) != len(set(ids)) or not set(ids) <= expected:
+        raise RuntimeError("Invalid historical manifest institutions")
+    return set(ids) == expected and all(x["finished"] and not x["error"] and x["checkpoint"] for x in details)
 
 
 def restore_checkpoint(client, bucket, key, path):
@@ -163,7 +184,8 @@ def run_window(client, bucket, catalog, api_key, start, end, budget, run_id):
             if error:
                 break
         summary = {"institutions": len(results), "reconciled": sum(x["reconciled"] for x in results),
-                   "calls": api.calls, "incidences": sum(x["records"] for x in results),
+                   "calls": api.calls, "finished": sum(x["finished"] for x in results),
+                   "incidences": sum(x["records"] for x in results),
                    "quarantined": sum(x["quarantined"] for x in results),
                    "start": start, "end": end, "publishable": False,
                    "storage_before": storage_before, "checkpoint_bytes_added": added_bytes,
@@ -193,7 +215,7 @@ def main():
     if mode == "audit":
         audit_pilot(client, bucket, catalog)
         return
-    if mode != "history":
+    if mode not in ("history", "history-batch"):
         raise RuntimeError("Unsupported academic mode")
     from hub.storage.academic_migration import PREFIX, REV
     obj = client.get_object(Bucket=bucket, Key=PREFIX + "migration-manifest.json")
@@ -204,12 +226,19 @@ def main():
     manifest = json.loads(raw)
     if manifest["source_revision"] != REV or manifest["audit"]["unique_works"] != 592803 or len(manifest["objects"]) != 9:
         raise RuntimeError("Migration manifest is not the verified audited edition")
-    start, end = os.environ["ACADEMIC_START"], os.environ["ACADEMIC_END"]
-    if (start, end) not in set(months(date.today())):
-        raise RuntimeError("Window is not an approved missing calendar interval")
+    cutoff = date.fromisoformat(os.environ.get("ACADEMIC_CUTOFF", date.today().isoformat()))
+    if cutoff > date.today() or cutoff < date(2026, 12, 1):
+        raise RuntimeError("Invalid historical cutoff")
+    windows = list(months(cutoff))
     budget = int(os.environ.get("ACADEMIC_CALL_BUDGET", "240"))
-    if not 1 <= budget <= 240:
-        raise RuntimeError("Call budget exceeds validated pilot")
+    max_budget = 240 if mode == "history" else 1000
+    if not 1 <= budget <= max_budget:
+        raise RuntimeError("Call budget exceeds controlled batch")
+    if mode == "history":
+        start, end = os.environ["ACADEMIC_START"], os.environ["ACADEMIC_END"]
+        if (start, end) not in windows:
+            raise RuntimeError("Window is not an approved missing calendar interval")
+        windows = [(start, end)]
     api_key = os.environ["OPENALEX_API_KEY"]
     with urlopen(Request("https://api.openalex.org/rate-limit",
                         headers={"Authorization": "Bearer " + api_key}), timeout=20) as response:
@@ -217,7 +246,23 @@ def main():
     if remaining < budget + 760:
         raise RuntimeError("Insufficient quota reserve")
     run_id = os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
-    run_window(client, bucket, catalog, api_key, start, end, budget, run_id)
+    remaining_budget = budget
+    skipped, attempted = 0, 0
+    for start, end in windows:
+        if not remaining_budget:
+            break
+        if completed_window(client, bucket, start, end, catalog):
+            skipped += 1
+            continue
+        result = run_window(client, bucket, catalog, api_key, start, end, remaining_budget, run_id)
+        remaining_budget -= result["calls"]
+        attempted += 1
+        if result["institutions"] != len(catalog) or result["finished"] != len(catalog):
+            # Resume the same window in the next bounded batch.
+            break
+    print("ACADEMIC_HISTORY_BATCH", json.dumps({"calls": budget - remaining_budget,
+        "completed_windows_skipped": skipped, "windows_attempted": attempted, "cutoff": cutoff.isoformat(),
+        "publishable": False}), flush=True)
 
 
 if __name__ == "__main__":
