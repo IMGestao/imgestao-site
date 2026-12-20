@@ -1,11 +1,14 @@
 name: AFP Market Topic Discovery - R2 existente
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/observatorio-qualidade-dados]
+    paths: ['.github/afp-references-recovery.txt']
 permissions:
   contents: read
 jobs:
   classify-existing:
-    if: github.repository_id == '1179230267'
+    if: github.repository_id == '1179230267' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -28,3 +31,22 @@ jobs:
           name: afp-market-topic-discovery-aggregate
           path: ${{ runner.temp }}/market-topic-discovery.json
           retention-days: 7
+  recover-references:
+    if: github.repository_id == '1179230267' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Testar recuperacao e validacao sem credenciais
+        run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references -v
+      - name: Preparar dependencias R2
+        run: python -m pip install boto3==1.40.0
+      - name: Reconciliar e persistir somente metadados de exibicao no R2 privado
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.afp_references_r2
