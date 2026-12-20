@@ -1,5 +1,7 @@
 """Private academic checkpoint recovery and bounded historical collection."""
 import calendar
+import gzip
+import shutil
 import hashlib
 import json
 import os
@@ -23,7 +25,7 @@ def latest_checkpoint(client, bucket, prefix):
             key = obj["Key"]
             if not key.startswith(prefix):
                 raise RuntimeError("Unexpected checkpoint prefix")
-            match = re.fullmatch(r"(\d+)(?:-(\d+))?\.sqlite", key[len(prefix):])
+            match = re.fullmatch(r"(\d+)(?:-(\d+))?\.sqlite(?:\.gz)?", key[len(prefix):])
             if match:
                 found.append((int(match[1]), int(match[2] or 1), key))
     return max(found)[2] if found else None
@@ -33,13 +35,19 @@ def restore_checkpoint(client, bucket, key, path):
     obj = client.get_object(Bucket=bucket, Key=validated_key(key))
     digest = hashlib.sha256()
     size = 0
-    with obj["Body"] as src, Path(path).open("wb") as out:
+    path = Path(path)
+    download = path.with_suffix(".download.gz") if key.endswith(".gz") else path
+    with obj["Body"] as src, download.open("wb") as out:
         while block := src.read(4 * 1024 * 1024):
             digest.update(block)
             size += len(block)
             out.write(block)
     if size != obj["ContentLength"] or digest.hexdigest() != obj.get("Metadata", {}).get("sha256"):
         raise RuntimeError("Checkpoint checksum mismatch")
+    if key.endswith(".gz"):
+        with gzip.open(download, "rb") as src, path.open("wb") as out:
+            shutil.copyfileobj(src, out, 4 * 1024 * 1024)
+        download.unlink()
     with closing(sqlite3.connect(path)) as db:
         if db.execute("PRAGMA quick_check").fetchone() != ("ok",):
             raise RuntimeError("Checkpoint SQLite integrity failure")
@@ -88,12 +96,26 @@ def audit_pilot(client, bucket, catalog):
           "quarantined": sum(x["quarantined"] for x in results)}), flush=True)
 
 
+def stored_bytes(client, bucket):
+    total = 0
+    for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket):
+        total += sum(obj["Size"] for obj in page.get("Contents", []))
+    return total
+
+
 def run_window(client, bucket, catalog, api_key, start, end, budget, run_id):
     # Reuse the established connector and its signature and quarantine semantics.
     from openalex import OpenAlexClient, build_query, run, CollectionError
     api = OpenAlexClient(budget, api_key)
     prefix = f"academic/history-v1/{start}_{end}/"
     results = []
+    storage_before = stored_bytes(client, bucket)
+    # Conservative bucket-local guard, not an account-level billing guarantee.
+    storage_limit = 8_000_000_000
+    if storage_before > storage_limit - 500_000_000:
+        raise RuntimeError("Academic storage headroom below 500 MB")
+    added_bytes = 0
+    print("ACADEMIC_STORAGE_BEFORE", storage_before, flush=True)
     with tempfile.TemporaryDirectory() as d:
         for inst in catalog:
             if not api.remaining:
@@ -125,7 +147,16 @@ def run_window(client, bucket, catalog, api_key, start, end, budget, run_id):
                 else:
                     summary = checkpoint_summary(db)
             if summary["pages"] and (api.calls != calls_before or not latest):
-                receipt = persist_file(client, bucket, path, key_prefix + run_id + ".sqlite")
+                compressed = path.with_suffix(".sqlite.gz")
+                with path.open("rb") as src, compressed.open("wb") as raw:
+                    with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as out:
+                        shutil.copyfileobj(src, out, 4 * 1024 * 1024)
+                if storage_before + added_bytes + compressed.stat().st_size > storage_limit:
+                    raise RuntimeError("Academic storage safety cap reached")
+                receipt = persist_file(client, bucket, compressed, key_prefix + run_id + ".sqlite.gz")
+                if receipt["status"] == "uploaded":
+                    added_bytes += receipt["bytes"]
+                compressed.unlink()
                 latest = receipt["key"]
             results.append(dict(institution=sid, checkpoint=latest, error=error, **summary))
             path.unlink()
@@ -134,7 +165,9 @@ def run_window(client, bucket, catalog, api_key, start, end, budget, run_id):
         summary = {"institutions": len(results), "reconciled": sum(x["reconciled"] for x in results),
                    "calls": api.calls, "incidences": sum(x["records"] for x in results),
                    "quarantined": sum(x["quarantined"] for x in results),
-                   "start": start, "end": end, "publishable": False}
+                   "start": start, "end": end, "publishable": False,
+                   "storage_before": storage_before, "checkpoint_bytes_added": added_bytes,
+                   "storage_cap_bytes": storage_limit}
         manifest = Path(d) / "manifest.json"
         manifest.write_text(json.dumps(dict(summary, details=results), sort_keys=True))
         persist_file(client, bucket, manifest, prefix + "manifests/" + run_id + ".json")
