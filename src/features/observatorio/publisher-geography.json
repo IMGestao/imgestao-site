@@ -1,0 +1,520 @@
+{
+  "version": 1,
+  "verifiedOn": "2026-12-20",
+  "basis": "Origem editorial do veículo; evidência institucional ou registro reconhecido, não agência, idioma, TLD ou local do fato.",
+  "sources": [
+    {
+      "domain": "em.com.br",
+      "name": "Estado de Minas",
+      "country": "BR",
+      "region": "América do Sul",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.em.com.br/expediente"
+      ]
+    },
+    {
+      "domain": "digitaljournal.com",
+      "name": "Digital Journal",
+      "country": "CA",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.digitaljournal.com/privacy/",
+        "https://corporate.digitaljournal.com/about/history/"
+      ]
+    },
+    {
+      "domain": "freemalaysiatoday.com",
+      "name": "Free Malaysia Today",
+      "country": "MY",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.freemalaysiatoday.com/about"
+      ]
+    },
+    {
+      "domain": "thehindu.com",
+      "name": "The Hindu",
+      "country": "IN",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.thehindugroup.com/contact.html",
+        "https://www.kslmedia.in/"
+      ]
+    },
+    {
+      "domain": "notretemps.com",
+      "name": "Notre Temps",
+      "country": "FR",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.bayardmediadeveloppement.com/marque/notre-temps/",
+        "https://www.groupebayard.com/fr/mentions/"
+      ]
+    },
+    {
+      "domain": "journaldemontreal.com",
+      "name": "Le Journal de Montréal",
+      "country": "CA",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.journaldemontreal.com/contactez-nous",
+        "https://www.fpjq.org/fr/repertoire-des-medias/detailorganization/id/415"
+      ]
+    },
+    {
+      "domain": "crhoy.com",
+      "name": "CR Hoy",
+      "country": "CR",
+      "region": "América Central",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://si.cultura.cr/agrupaciones-y-organizaciones/periodico-digital-costa-rica-hoy",
+        "https://crhoy.com/politicas-de-privacidad/"
+      ]
+    },
+    {
+      "domain": "manilatimes.net",
+      "name": "The Manila Times",
+      "country": "PH",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.manilatimes.net/manilatimes/contact-us",
+        "https://www.cac.com.ph/2025/Affidavits%20of%20Publication%20for%20the%202025%20CAC%20ASM.pdf#page=8"
+      ]
+    },
+    {
+      "domain": "deccanchronicle.com",
+      "name": "Deccan Chronicle",
+      "country": "IN",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.deccanchronicle.com/contact-us"
+      ]
+    },
+    {
+      "domain": "japantoday.com",
+      "name": "Japan Today",
+      "country": "JP",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://japantoday.com/about-us"
+      ]
+    },
+    {
+      "domain": "tvanouvelles.ca",
+      "name": "TVA Nouvelles",
+      "country": "CA",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.tvanouvelles.ca/nous-joindre"
+      ]
+    },
+    {
+      "domain": "lesaffaires.com",
+      "name": "Les Affaires",
+      "country": "CA",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.groupecontex.ca/marque/les-affaires/"
+      ]
+    },
+    {
+      "domain": "arabnews.com",
+      "name": "Arab News",
+      "country": "SA",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.arabnews.com/media/arab-news-moves-editorial-headquarters-to-riyadh-1287956"
+      ]
+    },
+    {
+      "domain": "arynews.tv",
+      "name": "ARY News",
+      "country": "PK",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://urdu.arynews.tv/contact-us/"
+      ]
+    },
+    {
+      "domain": "journaldequebec.com",
+      "name": "Le Journal de Québec",
+      "country": "CA",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.journaldequebec.com/contactez-nous"
+      ]
+    },
+    {
+      "domain": "eltiempo.com",
+      "name": "El Tiempo",
+      "country": "CO",
+      "region": "América do Sul",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://b2bmarketplace.procolombia.co/es/servicios/editorial/casa-editorial-el-tiempo.aspx"
+      ]
+    },
+    {
+      "domain": "ewn.co.za",
+      "name": "Eyewitness News",
+      "country": "ZA",
+      "region": "África",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.ewn.co.za/ewn-contact-us"
+      ]
+    },
+    {
+      "domain": "newindianexpress.com",
+      "name": "The New Indian Express",
+      "country": "IN",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.newindianexpress.com/contact-us"
+      ]
+    },
+    {
+      "domain": "thejournal.ie",
+      "name": "The Journal",
+      "country": "IE",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.thejournal.ie/contact/?publication=thejournal"
+      ]
+    },
+    {
+      "domain": "ledevoir.com",
+      "name": "Le Devoir",
+      "country": "CA",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.fpjq.org/fr/repertoire-des-medias/detailorganization/id/401"
+      ]
+    },
+    {
+      "domain": "standardmedia.co.ke",
+      "name": "The Standard",
+      "country": "KE",
+      "region": "África",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.standardmedia.co.ke/corporate/contact-us",
+        "https://standardmedia.co.ke/topic/contacts"
+      ]
+    },
+    {
+      "domain": "jn.pt",
+      "name": "Jornal de Notícias",
+      "country": "PT",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://atom.uevora.pt/index.php/jornal-de-noticias",
+        "https://www.e-cultura.pt/efemeride/1068"
+      ]
+    },
+    {
+      "domain": "abc.es",
+      "name": "ABC",
+      "country": "ES",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/autoridad/62290"
+      ]
+    },
+    {
+      "domain": "koreatimes.co.kr",
+      "name": "The Korea Times",
+      "country": "KR",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.koreatimes.co.kr/contactus"
+      ]
+    },
+    {
+      "domain": "theguardian.com",
+      "name": "The Guardian",
+      "country": "GB",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.theguardian.com/help/contact-us"
+      ]
+    },
+    {
+      "domain": "winnipegsun.com",
+      "name": "Winnipeg Sun",
+      "country": "CA",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://business.mbchamber.mb.ca/list/member/winnipeg-sun-606.htm"
+      ]
+    },
+    {
+      "domain": "gulfnews.com",
+      "name": "Gulf News",
+      "country": "AE",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://gulfnews.com/contact-us",
+        "https://store.gulfnews.com/contact"
+      ]
+    },
+    {
+      "domain": "correiobraziliense.com.br",
+      "name": "Correio Braziliense",
+      "country": "BR",
+      "region": "América do Sul",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.correiobraziliense.com.br/contato/"
+      ]
+    },
+    {
+      "domain": "timesofmalta.com",
+      "name": "Times of Malta",
+      "country": "MT",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://timesofmalta.com/contact-us/"
+      ]
+    },
+    {
+      "domain": "breitbart.com",
+      "name": "Breitbart News",
+      "country": "US",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.breitbart.com/policy-information/",
+        "https://www.breitbart.com/mediakit/"
+      ]
+    },
+    {
+      "domain": "excelsior.com.mx",
+      "name": "Excélsior",
+      "country": "MX",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://impreso.excelsior.com.mx/Periodico/flip-nacional/12-06-2026/portada.pdf#page=14"
+      ]
+    },
+    {
+      "domain": "wapa.tv",
+      "name": "WAPA TV",
+      "country": "PR",
+      "region": "Caribe",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://hemispheretv.com/"
+      ]
+    },
+    {
+      "domain": "expansion.mx",
+      "name": "Expansión",
+      "country": "MX",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://expansion.mx/aviso-legal-y-privacidad"
+      ]
+    },
+    {
+      "domain": "koreaherald.com",
+      "name": "The Korea Herald",
+      "country": "KR",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.koreaherald.com/contactus"
+      ]
+    },
+    {
+      "domain": "odia.ig.com.br",
+      "name": "O Dia",
+      "country": "BR",
+      "region": "América do Sul",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://odia.ig.com.br/rio-de-janeiro/2020/06/5928954-o-dia-completa-69-anos-cada-vez-mais-conectado-com-o-leitor.html"
+      ]
+    },
+    {
+      "domain": "kyivpost.com",
+      "name": "Kyiv Post",
+      "country": "UA",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.kyivpost.com/pages/contact-us",
+        "https://www.kyivpost.com/pages/about-us"
+      ]
+    },
+    {
+      "domain": "jordantimes.com",
+      "name": "The Jordan Times",
+      "country": "JO",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://jordantimes.com/contact-us"
+      ]
+    },
+    {
+      "domain": "launion.com.mx",
+      "name": "La Unión de Morelos",
+      "country": "MX",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.launion.com.mx/images/2026/Diciembre/Periodico-1-Diciembre.pdf#page=2"
+      ]
+    },
+    {
+      "domain": "the42.ie",
+      "name": "The 42",
+      "country": "IE",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.the42.ie/contact/"
+      ]
+    },
+    {
+      "domain": "lequotidien.lu",
+      "name": "Le Quotidien",
+      "country": "LU",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.lequotidien.lu/about_us"
+      ]
+    },
+    {
+      "domain": "koran-jakarta.com",
+      "name": "Koran Jakarta",
+      "country": "ID",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://koran-jakarta.com/page/kontak/"
+      ]
+    },
+    {
+      "domain": "gauchazh.clicrbs.com.br",
+      "name": "GZH",
+      "country": "BR",
+      "region": "América do Sul",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.gruporbs.com.br/nossas-marcas/2/gzh",
+        "https://www.gruporbs.com.br/site/marca-zerohora.html"
+      ]
+    },
+    {
+      "domain": "diariodepernambuco.com.br",
+      "name": "Diário de Pernambuco",
+      "country": "BR",
+      "region": "América do Sul",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://midias.diariodepernambuco.com.br/expediente"
+      ]
+    },
+    {
+      "domain": "neoskosmos.com",
+      "name": "Neos Kosmos",
+      "country": "AU",
+      "region": "Oceania",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://neoskosmos.com/en/2023/12/24/news/community/neos-kosmos-rings-in-the-holidays-a-celebration-of-community-growth-and-66-years-of-storytelling/"
+      ]
+    },
+    {
+      "domain": "thejakartapost.com",
+      "name": "The Jakarta Post",
+      "country": "ID",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.thejakartapost.com/contact-us"
+      ]
+    },
+    {
+      "domain": "lavenir.net",
+      "name": "L'Avenir",
+      "country": "BE",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://faq.lavenir.net/hc/fr/articles/26474426779281-Comment-nous-contacter"
+      ]
+    },
+    {
+      "domain": "opovo.com.br",
+      "name": "O Povo",
+      "country": "BR",
+      "region": "América do Sul",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.opovo.com.br/falecomagente//"
+      ]
+    },
+    {
+      "domain": "la-croix.com",
+      "name": "La Croix",
+      "country": "FR",
+      "region": "Europa",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.alliancepresse.fr/adherent/croix/",
+        "https://www.eurotopics.net/fr/148661/la-croix"
+      ]
+    },
+    {
+      "domain": "milenio.com",
+      "name": "Milenio",
+      "country": "MX",
+      "region": "América do Norte",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://sic.cultura.gob.mx/ficha.php?table=impresos&table_id=165"
+      ]
+    },
+    {
+      "domain": "geo.tv",
+      "name": "Geo News",
+      "country": "PK",
+      "region": "Ásia",
+      "countryStatus": "verified",
+      "countryEvidence": [
+        "https://www.geo.tv/about-us/"
+      ]
+    }
+  ]
+}

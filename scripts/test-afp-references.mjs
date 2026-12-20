@@ -29,3 +29,30 @@ test("display edition is either explicitly pending or passes all reconciliation 
  if(real.status==="pending")assert.deepEqual(real,{version:1,status:"pending",complete:false,references:[]});
  else assert.equal(validateAfpReferences(real,edition,topics),true);
 });
+
+import {buildPublisherIndex,publisherFor,publisherOptions,filterPublisherRefs} from "../src/features/observatorio/publisherGeo.js";
+const catalog=load("publisher-geography.json");
+const index=buildPublisherIndex(catalog);
+test("country is editorial origin of exact publisher, not agency or guessed suffix",()=>{
+ assert.equal(publisherFor("https://www.em.com.br/noticias",index).country,"BR");
+ assert.equal(publisherFor("https://www.freemalaysiatoday.com/story",index).country,"MY");
+ assert.equal(publisherFor("https://afp.com/story",index).country,"unknown");
+ assert.equal(publisherFor("https://unverified.com.br/article",index).country,"unknown");
+ assert.equal(publisherFor("https://sub.em.com.br/article",index).country,"unknown");
+ assert.equal(publisherFor("https://em.com.br.example.org/article",index).country,"unknown");
+});
+test("geography and text filters preserve actual references and totals",()=>{
+ assert.equal(index.size,50);
+ assert.equal(real.references.filter(r=>publisherFor(r.url,index).status==="verified").length,496);
+ assert.equal(publisherOptions(real.references,index,"country").filter(o=>o.value!=="unknown").length,29);
+ assert.equal(filterPublisherRefs(real.references,index,{country:"BR"}).length,119);
+ assert.equal(filterPublisherRefs(real.references,index,{country:"unknown"}).length,3);
+ assert.equal(filterPublisherRefs(real.references,index,{search:"Estado de Minas",publisher:"em.com.br"}).length,111);
+ assert.equal(filterPublisherRefs(real.references,index,{region:"Ásia",country:"BR"}).length,0);
+ assert.equal(publisherOptions(real.references,index,"country").reduce((n,o)=>n+o.count,0),499);
+});
+
+test("title projection retains all 499 references with 336 original or recovered headlines",()=>{
+ assert.equal(real.references.length,499);
+ assert.equal(real.references.filter(r=>r.title!==null).length,336);
+});
