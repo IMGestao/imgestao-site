@@ -2,13 +2,14 @@ import hashlib
 import gzip
 import io
 import sqlite3
+import json
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
 from unittest.mock import Mock
 
-from hub.storage.academic_history import latest_checkpoint, restore_checkpoint, months, checkpoint_summary
+from hub.storage.academic_history import latest_checkpoint, restore_checkpoint, months, checkpoint_summary, completed_window
 
 
 class CheckpointTests(unittest.TestCase):
@@ -20,6 +21,18 @@ class CheckpointTests(unittest.TestCase):
             {"Contents": [{"Key": p + "100-2.sqlite.gz"}, {"Key": p + "z.json"}]}]
         self.assertEqual(latest_checkpoint(c, "private", p), p + "100-2.sqlite.gz")
 
+    def test_complete_window_respects_finished_quarantine(self):
+        c = Mock()
+        prefix = "academic/history-v1/2024-01-01_2024-01-31/manifests/"
+        c.get_paginator.return_value.paginate.return_value = [{"Contents":[{"Key":prefix+"10-1.json"}]}]
+        manifest = {"start":"2024-01-01","end":"2024-01-31","details":[
+            {"institution":"I1","finished":True,"error":None,"checkpoint":"private-key","quarantined":1}]}
+        data=json.dumps(manifest).encode()
+        c.get_object.return_value={"Body":io.BytesIO(data),"Metadata":{"sha256":hashlib.sha256(data).hexdigest()}}
+        self.assertTrue(completed_window(c,"private","2024-01-01","2024-01-31",[{"id":"I1"}]))
+        c.get_object.return_value={"Body":io.BytesIO(data),"Metadata":{"sha256":hashlib.sha256(data).hexdigest()}}
+        self.assertFalse(completed_window(c,"private","2024-01-01","2024-01-31",[{"id":"I1"},{"id":"I2"}]))
+    
     def test_empty_partition(self):
         c = Mock()
         c.get_paginator.return_value.paginate.return_value = [{}]
