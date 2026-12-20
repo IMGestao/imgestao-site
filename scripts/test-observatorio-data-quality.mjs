@@ -28,5 +28,5 @@ test("referencias individuais da edicao reconciliam com a matriz",()=>{
   assert.equal(report.status,"passed");
   assert.equal(report.referenceTraceability.status,"verified");
   assert.equal(report.referenceTraceability.recovered,499);
-  assert.equal(report.referenceTraceability.withoutTitle,454);
+  assert.equal(report.referenceTraceability.withoutTitle,163);
 });
