@@ -104,10 +104,30 @@ def dry_run(client, bq, start=DAY, end=DAY+dt.timedelta(days=1)):
             "estimated_bytes":estimate,"cap_bytes":CAP,"live_queries":0,
             "geography":"publisher_editorial_origin_verified_only", "consolidated_dedup":"host+url"}
 
+def annual_dry_run(client,bq):
+    # Same edition as AFP; estimate only, not a live query.
+    start,end=dt.date(2025,12,1),dt.date(2026,12,1)
+    sql,patterns=query_spec(include_links=True)
+    params=[bq.ScalarQueryParameter("start","DATE",start),bq.ScalarQueryParameter("end","DATE",end)]
+    params.extend(bq.ScalarQueryParameter(k,"STRING",v) for k,v in patterns.items())
+    estimate=client.query(sql,location="US",job_config=bq.QueryJobConfig(
+        dry_run=True,use_query_cache=False,query_parameters=params)).total_bytes_processed
+    limit=40*1024**3
+    if type(estimate) is not int or estimate<0:raise RuntimeError("invalid estimate")
+    return {"status":"dry_run_only","start":str(start),"end_exclusive":str(end),
+            "estimated_bytes":estimate,"cap_bytes":limit,"within_cap":estimate<=limit,
+            "live_queries":0}
+
 def main():
     from google.cloud import bigquery
     try:
-        print("MULTI_AGENCY_DRY_RUN",json.dumps(dry_run(bigquery.Client(project=daily.PROJECT),bigquery)),flush=True)
+        import sys
+        client=bigquery.Client(project=daily.PROJECT)
+        if sys.argv[1:]==["--annual-estimate"]:
+            print("MULTI_AGENCY_ANNUAL_ESTIMATE",json.dumps(annual_dry_run(client,bigquery)),flush=True)
+        elif not sys.argv[1:]:
+            print("MULTI_AGENCY_DRY_RUN",json.dumps(dry_run(client,bigquery)),flush=True)
+        else:raise ValueError("unknown mode")
     except Exception as exc:
         print("MULTI_AGENCY_DRY_RUN_BLOCKED",type(exc).__name__,flush=True)
         raise SystemExit(1) from None

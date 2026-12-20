@@ -1,6 +1,6 @@
 import unittest
 from types import SimpleNamespace
-from hub.market.agency_query import AGENCIES, agency_scope, query_spec, dry_run, DAY, CAP
+from hub.market.agency_query import AGENCIES, agency_scope, query_spec, dry_run, annual_dry_run, DAY, CAP
 import datetime as dt
 class AgencyTests(unittest.TestCase):
     def test_direct_not_substring(self):
@@ -37,3 +37,18 @@ class AgencyTests(unittest.TestCase):
         class Large:
             def query(self,*a,**k): return SimpleNamespace(total_bytes_processed=CAP+1)
         with self.assertRaises(RuntimeError): dry_run(Large(),BQ)
+
+    def test_annual_estimate_is_not_an_execution(self):
+        calls=[]
+        class BQ:
+            ScalarQueryParameter=staticmethod(lambda *a:a)
+            QueryJobConfig=staticmethod(lambda **k:k)
+        class Client:
+            def query(self,sql,**kw):
+                calls.append(kw)
+                return SimpleNamespace(total_bytes_processed=1000)
+        result=annual_dry_run(Client(),BQ)
+        self.assertEqual(result["start"],"2025-12-01")
+        self.assertEqual(result["end_exclusive"],"2026-12-01")
+        self.assertEqual(len(calls),1)
+        self.assertTrue(calls[0]["job_config"]["dry_run"])
