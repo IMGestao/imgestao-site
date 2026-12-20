@@ -6,6 +6,7 @@ The display edition contains only individual public-link metadata, never quarant
 import datetime as dt
 import hashlib
 import ipaddress
+import os
 import json
 import re
 from collections import Counter
@@ -183,9 +184,15 @@ def main():
         create_verified(store, DISPLAY, content)
         print("AFP_DISPLAY_REFERENCES_VERIFIED", json.dumps(report, sort_keys=True), flush=True)
         print("AFP_DISPLAY_OBJECT", len(content), sha(content), flush=True)
+        # Only the deliberately projected public-link metadata intended for the UI.
+        Path(os.environ["RUNNER_TEMP"],"afp-display-references.json").write_bytes(store.read(DISPLAY))
     except Exception as exc:
         # Neither private URLs nor provider error text may appear in public logs.
         print("AFP_DISPLAY_RECOVERY_BLOCKED", type(exc).__name__, flush=True)
+        if isinstance(exc, ModuleNotFoundError) and exc.name in {"boto3","botocore","s3transfer","jmespath","urllib3","dateutil"}:
+            print("AFP_MISSING_DEPENDENCY", exc.name, flush=True)
+        if isinstance(exc, ValueError) and str(exc) in {"edition mismatch","missing monthly source","month mismatch","invalid object","quarantine integrity","invalid date","invalid dimensions","no safe display links","total","duplicates","monthly","axes","quarantine_scope"}:
+            print("AFP_RECOVERY_REASON",str(exc),flush=True)
         raise SystemExit(1) from None
 
 if __name__ == "__main__":
