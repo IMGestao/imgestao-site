@@ -9,6 +9,7 @@ import summary from "./beta04-summary.json";
 import {validateStrategicMonthly,strategicPeriod,amount,total} from "./strategicMetrics";
 import monthly from "./strategic-academic-monthly.json";
 import PeriodFilter from "./PeriodFilter";
+import AfpReferences from "./AfpReferences";
 import {formatMonth} from "./periodFormat";
 const format=n=>n==null?"Sem dados":n.toLocaleString("pt-BR");
 const percent=(n,d)=>n!=null&&d?((n/d)*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%":"Indisp.";
@@ -52,6 +53,7 @@ export default function StrategicDashboard(){
       </section>
       <aside className="obs-detail" id="tema-detalhes" aria-labelledby="theme" aria-live="polite"><div className="obs-detail-kicker">TEMA SELECIONADO</div><div className="obs-detail-axis">{axes[topic.axis]}</div><h2 id="theme">{topic.name}</h2><p className="obs-detail-definition">{topic.definition}</p><div className="obs-detail-highlight"><small>INCIDÊNCIAS CANDIDATAS</small><strong>{format(selectedCount)}</strong><div><span>Participação no total</span><b>{percent(selectedCount,universe)}</b></div></div><div className="obs-detail-origins">{columns.map(column=><div key={column}><span><i className={"obs-legend-dot "+column} aria-hidden="true"/>{originLabels[column]}</span><b>{format(selected[column])}</b></div>)}</div>{article&&<div className="obs-reading"><small>LEITURA RELACIONADA</small><Link to={"/insights/"+article.slug}>{article.titulo}</Link></div>}</aside>
     </div>
+    {origin!=="academic"&&<AfpReferences key={[start,end,topic.id].join("|")} id="strategy-market-references" title="Referências jornalísticas do tema" edition={marketEdition} expected={selected.market} filters={{start:summary.months[start],end:summary.months[end],topic:topic.id}}/>}
     {(origin==="market"||monthlyReady&&origin==="academic")&&<section className="beta04-panel obs-strategy-series"><h2>Evolução mensal das incidências candidatas</h2><p className="beta04-muted">{topic.name} · {periodLabel}</p><table><thead><tr><th scope="col">Mês</th><th scope="col">Incidências do tema</th><th scope="col">{origin==="market"?"URLs observadas":"Publicações únicas na edição"}</th></tr></thead><tbody>{(origin==="market"?marketRows.map(m=>({month:m.month,works:m.urls,topics:{[topic.id]:m.counts[topics.indexOf(topic)]}})):monthly.rows.slice(start,end+1)).map(row=><tr key={row.month}><th scope="row">{formatMonth(row.month)}</th><td>{format(row.topics[topic.id])}</td><td>{format(row.works)}</td></tr>)}</tbody></table></section>}
   </section>;
 }

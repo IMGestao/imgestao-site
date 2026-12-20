@@ -21,3 +21,12 @@ test("incidencia maior que total bloqueia qualidade",()=>{
   changed.rows[12][3]=changed.rows[12][2]+1;
   assert.equal(auditAfp(changed).status,"blocked");
 });
+
+test("referencias individuais da edicao reconciliam com a matriz",()=>{
+  const references=JSON.parse(readFileSync(new URL("../src/features/observatorio/afp-references.json",import.meta.url)));
+  const report=auditAfp(source,undefined,references);
+  assert.equal(report.status,"passed");
+  assert.equal(report.referenceTraceability.status,"verified");
+  assert.equal(report.referenceTraceability.recovered,499);
+  assert.equal(report.referenceTraceability.withoutTitle,454);
+});

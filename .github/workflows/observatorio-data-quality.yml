@@ -19,7 +19,7 @@ jobs:
           node-version: '22'
       - name: Auditar dados e reconciliacao
         run: |
-          node --test scripts/test-observatorio-data-quality.mjs
+          node --test scripts/test-observatorio-data-quality.mjs scripts/test-afp-references.mjs
           node scripts/audit-observatorio-data.mjs
           node scripts/validate-market-snapshot.mjs
       - name: Testar descoberta de assuntos AFP sem dados privados
