@@ -1,7 +1,7 @@
 // Single, audited AFP display contract for both Observatory pages.
 // The aggregate matrix is authoritative. Missing individual references do not change its counts.
 const safeUrl=value=>{
-  if(typeof value!=="string"||!value||value.length>4096||/[\s\\\x00-\x1f\x7f]/.test(value))return false;
+  if(typeof value!=="string"||!value||value.length>4096||/\s/.test(value)||value.includes(String.fromCharCode(92))||Array.from(value).some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127))return false;
   try {
     const u=new URL(value);
     if(!["http:","https:"].includes(u.protocol)||!u.hostname||u.username||u.password||!["","80","443"].includes(u.port))return false;
