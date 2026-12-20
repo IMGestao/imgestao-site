@@ -34,24 +34,37 @@ jobs:
   recover-references:
     if: github.repository_id == '1179230267' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Selecionar modo explicito
+        id: mode
+        run: |
+          if [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_ENRICHMENT_V1" ]; then
+            echo 'mode=titles' >> "$GITHUB_OUTPUT"
+          else
+            echo 'mode=recovery' >> "$GITHUB_OUTPUT"
+          fi
       - name: Testar recuperacao e validacao sem credenciais
-        run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references -v
+        run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references hub.market.test_afp_title_enrichment -v
       - name: Preparar dependencias R2
         run: |
           python3 -m venv "$RUNNER_TEMP/afp-recovery"
-          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install boto3==1.40.0
+          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install boto3==1.40.0 protego==0.3.1
       - name: Reconciliar e persistir somente metadados de exibicao no R2 privado
         env:
           R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
           R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
           R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
           R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
-        run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_references_r2'
+        run: |
+          if [ "${{ steps.mode.outputs.mode }}" = "titles" ]; then
+            "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_title_enrichment
+          else
+            "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_references_r2
+          fi
       - name: Exportar somente metadados publicos de exibicao validados
         uses: actions/upload-artifact@v4
         with:
