@@ -279,3 +279,10 @@ jobs:
           path: ${{ runner.temp }}/afp-links.json
           retention-days: 1
           if-no-files-found: error
+
+      - name: Multi-agency GAL one-day estimate only
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_DRY_20261101_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_agency_query hub.market.test_afp_annual_pilot -v
+          python3 -B -m hub.market.agency_query
