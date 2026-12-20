@@ -1,0 +1,833 @@
+{
+  "version": 1,
+  "edition_sha256": "507d057d275251f545df969df2c2c0ed4fceca300bceeec1d30456b3caf462e1",
+  "status": "AI_assisted_provisional_review_not_human_gold",
+  "method": "stratified by original candidate theme, sorted stable id, labels reviewed before model inference; publication unit, content overlaps possible",
+  "rows": [
+    {
+      "id": "05cb41c453314b83194bf258",
+      "general_acceptable": [
+        "humanas/politica"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "092073f14ba7a369df4547a9",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "09c01b87afa4fcd473b1af20",
+      "general_acceptable": [
+        "humanas/politica"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "0bba1ca20cffc3afb3367ecd",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "0eeefef6b2ec8158c92d2f06",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "109a325789117d91c5cc82cb",
+      "general_acceptable": [
+        "humanas/politica"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "113f94e685b4d07f3375b8a7",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "114a42d4fe424d9290a56c56",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "164a548cea33d3b65128e3a3",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "1809ca5f689319891296d83c",
+      "general_acceptable": [
+        "humanas/politica"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "1d306bb896216a2f73606152",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "1f1278db1ef2a5752653219c",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "21e07dc2b48b137e794113a3",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "227308d0d5497e9b7eaae186",
+      "general_acceptable": [
+        "humanas/educacao",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-010": "uncertain"
+      }
+    },
+    {
+      "id": "24d9a4dd7f65c02fa049ca34",
+      "general_acceptable": [
+        "humanas/politica"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "2732c387f0b6280de8c88cfd",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "2854aad51a154a0cc536a69d",
+      "general_acceptable": [
+        "humanas/politica"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "28e524664b01ae082b24dd7a",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "2ae434f0481e1fe53365ef94",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "2b5632383120193cb4059834",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "2da05cd947b3fccd3e5cad36",
+      "general_acceptable": [
+        "humanas/politica"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "2dc19429987c8a97ac4cf2d9",
+      "general_acceptable": [
+        "humanas/esportes"
+      ],
+      "original_topics": {
+        "TOP-010": "no"
+      }
+    },
+    {
+      "id": "028cff25285a95bfe0ea4510",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "030f85cb8d5f9504e04a89b4",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "066735c38af5f58145b2f3a7",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "06d28a4d3d3f65063d00ecf6",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "07caa18a929407b33be0896d",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "093bd63fde799c776f4eac96",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "0c6d577563005090eb1300dd",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "0d6c3b82d15c467a3ac2fb77",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "106d630ba06f67ef311805a9",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "112dea88185213b6458c9211",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "1157f71d65938208f357561e",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "17ad22539c3c7bffd6ea3c67",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "188231ff934f263a63d16008",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "191ec992c507b749acae6b41",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "19dd3b2a9b046d61958a1dcf",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "1d81bb837df4a437ae699c4e",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "1dff24bfbb81bba7025dd7bd",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "2137e48b857f445e9397e335",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "215ce3bd520b30994b51ebd3",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "2168a5757d2d31cdcf5d6ebc",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "22d26f111583b4b582f9a88e",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "243b432b394db59a627da122",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "251125822070340e60a9b353",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "26147c287a795aa5072ca1a5",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-013": "yes"
+      }
+    },
+    {
+      "id": "296842a41061655048c03d61",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-013": "uncertain"
+      }
+    },
+    {
+      "id": "04fe83a6d0ba19c8474e65cc",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "074ebc82e7148617fabb388c",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "0a9443d5a4ea813aa28d7160",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "0b3f2f3beb69f6fdf5682681",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "0e26f2dbec3ea9daec48481b",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "11f4c95de2b067d1e0fbcd8d",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "1213e2b6c8a636cae8008890",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "1256bb3f5363596b6064ad66",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "1854c802ba8d9a751c95c0a9",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "22cf6e5669f60b8738524d7d",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "2588447020b121b5ed0ceb38",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "29041c4156a863e9d5f304b1",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "42b70450ebb1c4fda59345fa",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "47a8b8d70effbfbf4392ebee",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "5cb9b55477ee2942b724a7c0",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/computacao",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-015": "yes"
+      }
+    },
+    {
+      "id": "28faa605cc4e409f44f19f08",
+      "general_acceptable": [
+        "humanas/esportes",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-007": "uncertain"
+      }
+    },
+    {
+      "id": "df785e52b3eda64d29a1e1fd",
+      "general_acceptable": [
+        "humanas/economia",
+        "exatas/tecnologia"
+      ],
+      "original_topics": {
+        "TOP-007": "yes"
+      }
+    },
+    {
+      "id": "f8b695813a4e236b40cbf083",
+      "general_acceptable": [
+        "humanas/economia",
+        "exatas/tecnologia"
+      ],
+      "original_topics": {
+        "TOP-007": "yes"
+      }
+    },
+    {
+      "id": "0f7a8122fc9e5f3ebc98d990",
+      "general_acceptable": [
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-012": "no"
+      }
+    },
+    {
+      "id": "12aa3aa607cf48015d081ab9",
+      "general_acceptable": [
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-012": "no"
+      }
+    },
+    {
+      "id": "13c2b286528a6567acde7b6d",
+      "general_acceptable": [
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-012": "no"
+      }
+    },
+    {
+      "id": "27a3bd1a2c57b5d7ebfaf16d",
+      "general_acceptable": [
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-012": "no"
+      }
+    },
+    {
+      "id": "967c7b69444c6b5f3fb80778",
+      "general_acceptable": [
+        "humanas/politica",
+        "humanas/sociedade"
+      ],
+      "original_topics": {
+        "TOP-012": "no"
+      }
+    },
+    {
+      "id": "60e190b032b863a1c0613d1e",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "humanas/politica"
+      ],
+      "original_topics": {
+        "TOP-009": "yes"
+      }
+    },
+    {
+      "id": "83679eadff862596ecb25e64",
+      "general_acceptable": [
+        "biologicas/saude"
+      ],
+      "original_topics": {
+        "TOP-009": "uncertain"
+      }
+    },
+    {
+      "id": "270d220d9af7653bfa01ace9",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/engenharia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-016": "uncertain"
+      }
+    },
+    {
+      "id": "31d65a9d2d4206ef58accc2a",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/engenharia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-016": "uncertain"
+      }
+    },
+    {
+      "id": "48261912d790b20997a0e5bc",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/engenharia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-016": "uncertain"
+      }
+    },
+    {
+      "id": "5f33f5d6b6ff26d432433ca7",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/engenharia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-016": "uncertain"
+      }
+    },
+    {
+      "id": "7523a83261c427e41623043b",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/engenharia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-016": "uncertain"
+      }
+    },
+    {
+      "id": "9855bf42fee56b1f2baa14ec",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "exatas/engenharia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-016": "yes"
+      }
+    },
+    {
+      "id": "5193f90238d84bbf0a4fc092",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-017": "yes"
+      }
+    },
+    {
+      "id": "f87d7c80717db3f350d375a1",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-017": "yes"
+      }
+    },
+    {
+      "id": "fe2ae4e01ea426b1b4b34327",
+      "general_acceptable": [
+        "exatas/tecnologia",
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-017": "yes"
+      }
+    },
+    {
+      "id": "f09979d0f3eb9a0053e68cba",
+      "general_acceptable": [
+        "humanas/economia"
+      ],
+      "original_topics": {
+        "TOP-004": "yes"
+      }
+    }
+  ]
+}

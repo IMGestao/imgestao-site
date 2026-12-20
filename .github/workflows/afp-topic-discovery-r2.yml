@@ -34,7 +34,7 @@ jobs:
   recover-references:
     if: github.repository_id == '1179230267' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,7 +42,9 @@ jobs:
       - name: Selecionar modo explicito
         id: mode
         run: |
-          if [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_UPGRADE_HTTP_V1" ]; then
+          if [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_CONTEXTUAL_NLI_V1" ]; then
+            echo 'mode=semantic' >> "$GITHUB_OUTPUT"
+          elif [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_UPGRADE_HTTP_V1" ]; then
             echo 'mode=http-upgrade' >> "$GITHUB_OUTPUT"
           elif [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_ENRICHMENT_V1" ]; then
             echo 'mode=titles' >> "$GITHUB_OUTPUT"
@@ -50,12 +52,13 @@ jobs:
             echo 'mode=recovery' >> "$GITHUB_OUTPUT"
           fi
       - name: Testar recuperacao e validacao sem credenciais
-        run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references hub.market.test_afp_title_enrichment -v
+        run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references hub.market.test_afp_title_enrichment hub.market.test_semantic_market -v
       - name: Preparar dependencias R2
         run: |
           python3 -m venv "$RUNNER_TEMP/afp-recovery"
           "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install boto3==1.40.0 protego==0.3.1
       - name: Reconciliar e persistir somente metadados de exibicao no R2 privado
+        if: steps.mode.outputs.mode != 'semantic'
         env:
           R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
           R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
@@ -70,9 +73,46 @@ jobs:
             "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_references_r2
           fi
       - name: Exportar somente metadados publicos de exibicao validados
+        if: steps.mode.outputs.mode != 'semantic'
         uses: actions/upload-artifact@v4
         with:
           name: afp-display-references-validated
           path: ${{ runner.temp }}/afp-display-references.json
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Contextual rules audit from existing R2 metadata
+        if: steps.mode.outputs.mode == 'semantic'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.semantic_market_r2 --rules-only --model-dir "$RUNNER_TEMP/im-nli" --output "$RUNNER_TEMP/contextual-rules.json"'
+      - name: Install pinned CPU model dependencies and snapshot (no R2 credentials)
+        if: steps.mode.outputs.mode == 'semantic'
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          HF_HUB_DISABLE_XET: "1"
+        run: |
+          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install --disable-pip-version-check --retries 1 --timeout 30 torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install --disable-pip-version-check --retries 1 --timeout 30 transformers==4.49.0 sentencepiece==0.2.0 protobuf==5.29.3 huggingface_hub==0.29.3 safetensors==0.5.3
+          "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.semantic_market_r2 --download --model-dir "$RUNNER_TEMP/im-nli"
+      - name: Run local NLI only on title metadata
+        if: steps.mode.outputs.mode == 'semantic'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.semantic_market_r2 --model-dir "$RUNNER_TEMP/im-nli" --output "$RUNNER_TEMP/contextual-nli.json"'
+      - name: Export only aggregate contextual reports
+        if: always() && steps.mode.outputs.mode == 'semantic'
+        uses: actions/upload-artifact@v4
+        with:
+          name: afp-contextual-aggregate-v1
+          path: |
+            ${{ runner.temp }}/contextual-rules.json
+            ${{ runner.temp }}/contextual-nli.json
           retention-days: 1
           if-no-files-found: error
