@@ -86,8 +86,8 @@ FROM combined GROUP BY agency,scope,month ORDER BY agency,scope,month
         sql=sql.replace('MIN(first_day) AS first_day,','MIN(first_day) AS first_day, CAST(NULL AS STRING) AS headline,')
         sql=sql.replace('host,url,first_day,with_title,','host,url,first_day,headline,with_title,')
         topic_values=','.join(f"IF({k},'TOP-{i:03d}',NULL)" for i,k in enumerate(NAMES,1))
-        links=f\"ARRAY_AGG(IF(any_topic AND agency!='all',STRUCT(host AS publisher,url,CAST(first_day AS STRING) AS observed_at,headline AS title,ARRAY(SELECT v FROM UNNEST([{topic_values}]) v WHERE v IS NOT NULL) AS topics),NULL) IGNORE NULLS ORDER BY host,url LIMIT 2000) AS links\"
-        sql=sql.replace('FROM combined GROUP BY',', '+links+'\\nFROM combined GROUP BY')
+        links=f"ARRAY_AGG(IF(any_topic AND agency!='all',STRUCT(host AS publisher,url,CAST(first_day AS STRING) AS observed_at,headline AS title,ARRAY(SELECT v FROM UNNEST([{topic_values}]) v WHERE v IS NOT NULL) AS topics),NULL) IGNORE NULLS ORDER BY host,url LIMIT 2000) AS links"
+        sql=sql.replace('FROM combined GROUP BY',', '+links+'\nFROM combined GROUP BY')
     return sql, patterns
 
 def dry_run(client, bq, start=DAY, end=DAY+dt.timedelta(days=1)):
