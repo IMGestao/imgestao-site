@@ -24,3 +24,10 @@ class TestAfpTitle(unittest.TestCase):
         self.assertEqual(report["missing_titles"],453)
         self.assertEqual(result["references"][454],refs[454])
         self.assertEqual(result["references"][0]["url"],refs[0]["url"])
+
+    def test_http_only_preserves_https_missing_and_original_url(self):
+        refs=[{"id":str(i),"url":("http" if i==0 else "https")+"://news.example.org/article/"+str(i),"title":None if i<2 else "Initial title","topics":["TOP-001"]} for i in range(499)]
+        result,report=enrich({"status":"ready","complete":True,"references":refs},http_only=True,expected_missing=1,worker=lambda rows,deadline: [(r["id"],"Recovered headline","test") for r in rows])
+        self.assertEqual(report["new_titles"],1)
+        self.assertEqual(result["references"][0]["url"],refs[0]["url"])
+        self.assertIsNone(result["references"][1]["title"])

@@ -42,7 +42,9 @@ jobs:
       - name: Selecionar modo explicito
         id: mode
         run: |
-          if [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_ENRICHMENT_V1" ]; then
+          if [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_UPGRADE_HTTP_V1" ]; then
+            echo 'mode=http-upgrade' >> "$GITHUB_OUTPUT"
+          elif [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_ENRICHMENT_V1" ]; then
             echo 'mode=titles' >> "$GITHUB_OUTPUT"
           else
             echo 'mode=recovery' >> "$GITHUB_OUTPUT"
@@ -60,7 +62,9 @@ jobs:
           R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
           R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
         run: |
-          if [ "${{ steps.mode.outputs.mode }}" = "titles" ]; then
+          if [ "${{ steps.mode.outputs.mode }}" = "http-upgrade" ]; then
+            "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_title_enrichment --upgrade-http
+          elif [ "${{ steps.mode.outputs.mode }}" = "titles" ]; then
             "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_title_enrichment
           else
             "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_references_r2

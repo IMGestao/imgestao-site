@@ -9,11 +9,12 @@ import json
 import os
 import socket
 import ssl
+import sys
 import time
 from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 from hub.market.afp_references_r2 import DISPLAY, check_url, optional_read
 from hub.market.r2_market_cutover import build_store, create_verified, sha
 
@@ -179,19 +180,25 @@ def enrich_host(items, deadline):
             results.append((r["id"], None, "robots_denied"))
             continue
         time.sleep(delay)
-        markup, status = fetch(r["url"])
+        original = urlsplit(r["url"])
+        # Upgrade only the transport for the same hostname, path and query; keep original display URL.
+        target = urlunsplit(("https", original.hostname, original.path, original.query, "")) if original.scheme == "http" and original.port in (None,80) else r["url"]
+        if not policy.can_fetch(target, UA):
+            results.append((r["id"], None, "robots_denied"))
+            continue
+        markup, status = fetch(target)
         title, evidence = extract_title(r["url"], markup) if markup is not None else (None,status)
         results.append((r["id"], title, evidence))
     return results
 
-def enrich(payload, *, worker=enrich_host, seconds=MAX_SECONDS):
+def enrich(payload, *, worker=enrich_host, seconds=MAX_SECONDS, http_only=False, expected_missing=MAX_MISSING):
     if payload.get("status") != "ready" or payload.get("complete") is not True or len(payload["references"]) != 499:
         raise ValueError("unexpected base edition")
     groups = defaultdict(list)
     for r in payload["references"]:
-        if r.get("title") is None:
+        if r.get("title") is None and (not http_only or urlsplit(r["url"]).scheme == "http"):
             groups[urlsplit(r["url"]).hostname].append(r)
-    if sum(map(len,groups.values())) != MAX_MISSING:
+    if sum(map(len,groups.values())) != expected_missing:
         raise ValueError("base title count mismatch")
     statuses = Counter()
     titles = {}
@@ -203,36 +210,43 @@ def enrich(payload, *, worker=enrich_host, seconds=MAX_SECONDS):
                     raise ValueError("duplicate enrichment")
                 titles[ident] = title
                 statuses[evidence] += 1
-    if len(titles) != MAX_MISSING:
+    if len(titles) != expected_missing:
         raise ValueError("incomplete attempt accounting")
     refs = [dict(r, title=titles[r["id"]]) if r["id"] in titles else r for r in payload["references"]]
     result = dict(payload, references=refs)
-    report = {"references":len(refs),"original_titles":499-MAX_MISSING,
+    report = {"references":len(refs),"original_titles":sum(r["title"] is not None for r in payload["references"]),
               "new_titles":sum(t is not None for t in titles.values()),
               "missing_titles":sum(r["title"] is None for r in refs),
-              "statuses":dict(statuses),"bigquery_queries":0,"article_bodies_persisted":0}
+              "statuses":dict(statuses),"attempted":len(titles),"bigquery_queries":0,"article_bodies_persisted":0}
     return result, report
 
 def main():
     try:
         store = build_store()
-        base = store.read(DISPLAY)
-        if sha(base) != BASE_SHA:
+        upgrade = sys.argv[1:] == ['--upgrade-http']
+        if sys.argv[1:] and not upgrade:
+            raise ValueError('invalid mode')
+        source = OUT if upgrade else DISPLAY
+        base_sha = '2c740a004f3f824691835eb96a3cb4ade51233904ff3bc767211a2e0fd65eb09' if upgrade else BASE_SHA
+        output = 'gold/market/afp/display-references-v4.json' if upgrade else OUT
+        report_key = 'logs/market/afp-title-http-upgrade-v1.json' if upgrade else REPORT
+        base = store.read(source)
+        if sha(base) != base_sha:
             raise ValueError("base integrity mismatch")
-        existing = optional_read(store, OUT)
+        existing = optional_read(store, output)
         if existing is not None:
             result = json.loads(existing)
-            report = json.loads(store.read(REPORT))
+            report = json.loads(store.read(report_key))
             if report["sha256"] != sha(existing):
                 raise ValueError("previous enrichment integrity mismatch")
             data = existing
         else:
-            result, report = enrich(json.loads(base))
+            result, report = enrich(json.loads(base), http_only=upgrade, expected_missing=111 if upgrade else MAX_MISSING)
             data = json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
             report["sha256"] = sha(data)
             # Persist the immutable report and the exact minimal display projection, never HTML.
-            create_verified(store, REPORT, json.dumps(report,sort_keys=True,separators=(",",":")).encode())
-            create_verified(store, OUT, data)
+            create_verified(store, report_key, json.dumps(report,sort_keys=True,separators=(",",":")).encode())
+            create_verified(store, output, data)
         print("AFP_TITLE_ENRICHMENT_VERIFIED",json.dumps(report,sort_keys=True),flush=True)
         print("AFP_TITLE_DISPLAY_OBJECT",len(data),sha(data),flush=True)
         Path(os.environ["RUNNER_TEMP"],"afp-display-references.json").write_bytes(data)
