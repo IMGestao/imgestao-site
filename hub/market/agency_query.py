@@ -31,7 +31,7 @@ def agency_scope(host, author, agency):
         return "explicit_credit"
     return None
 
-def query_spec():
+def query_spec(include_links=False):
     _, patterns = afp_spec()  # same 19 strategic themes and 3 axes; no drift
     # Values are versioned constants, not query strings supplied by external callers.
     # BigQuery JSON-compatible quoted string literals are sufficient for these values.
@@ -80,6 +80,14 @@ SELECT agency,scope,DATE_TRUNC(first_day,MONTH) AS month,COUNT(*) AS distinct_ur
        COUNT(DISTINCT host) AS observed_hosts,COUNTIF(with_title) AS with_title,{counts}
 FROM combined GROUP BY agency,scope,month ORDER BY agency,scope,month
 """
+    if include_links:
+        sql=sql.replace('TRIM(url) AS url,','TRIM(url) AS url, TRIM(COALESCE(title,\'\')) AS raw_title,')
+        sql=sql.replace('MIN(index_day) AS first_day, LOGICAL_OR(TRIM(title)', 'MIN(index_day) AS first_day, ARRAY_AGG(NULLIF(raw_title,\'\') IGNORE NULLS ORDER BY REGEXP_CONTAINS(title,@any_topic) DESC,index_day,raw_title LIMIT 1)[SAFE_OFFSET(0)] AS headline, LOGICAL_OR(TRIM(title)')
+        sql=sql.replace('MIN(first_day) AS first_day,','MIN(first_day) AS first_day, CAST(NULL AS STRING) AS headline,')
+        sql=sql.replace('host,url,first_day,with_title,','host,url,first_day,headline,with_title,')
+        topic_values=','.join(f"IF({k},'TOP-{i:03d}',NULL)" for i,k in enumerate(NAMES,1))
+        links=f\"ARRAY_AGG(IF(any_topic AND agency!='all',STRUCT(host AS publisher,url,CAST(first_day AS STRING) AS observed_at,headline AS title,ARRAY(SELECT v FROM UNNEST([{topic_values}]) v WHERE v IS NOT NULL) AS topics),NULL) IGNORE NULLS ORDER BY host,url LIMIT 2000) AS links\"
+        sql=sql.replace('FROM combined GROUP BY',', '+links+'\\nFROM combined GROUP BY')
     return sql, patterns
 
 def dry_run(client, bq, start=DAY, end=DAY+dt.timedelta(days=1)):

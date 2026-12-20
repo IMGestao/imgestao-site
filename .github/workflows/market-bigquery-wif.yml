@@ -286,3 +286,17 @@ jobs:
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_DRY_20261101_V1" ]; then exit 0; fi
           python3 -B -m unittest hub.market.test_agency_query hub.market.test_afp_annual_pilot -v
           python3 -B -m hub.market.agency_query
+
+      - name: Multi-agency one-day pilot with strict private R2 and byte gate
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          MULTI_AGENCY_ONE_DAY_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_LIVE_20261101_V1" ]; then exit 0; fi
+          python3 -m pip install boto3==1.40.0
+          python3 -B -m unittest hub.market.test_agency_query hub.market.test_agency_live_pilot -v
+          python3 -B -m hub.market.agency_live_pilot
