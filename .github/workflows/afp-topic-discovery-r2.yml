@@ -51,6 +51,11 @@ jobs:
           else
             echo 'mode=recovery' >> "$GITHUB_OUTPUT"
           fi
+      - name: Selecionar Python compativel com dependencias do modelo
+        if: steps.mode.outputs.mode == 'semantic'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Testar recuperacao e validacao sem credenciais
         run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references hub.market.test_afp_title_enrichment hub.market.test_semantic_market -v
       - name: Preparar dependencias R2
@@ -95,7 +100,7 @@ jobs:
           HF_HUB_DISABLE_TELEMETRY: "1"
           HF_HUB_DISABLE_XET: "1"
         run: |
-          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install --disable-pip-version-check --retries 1 --timeout 30 torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install --disable-pip-version-check --retries 1 --timeout 30 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
           "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install --disable-pip-version-check --retries 1 --timeout 30 transformers==4.49.0 sentencepiece==0.2.0 protobuf==5.29.3 huggingface_hub==0.29.3 safetensors==0.5.3
           "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.semantic_market_r2 --download --model-dir "$RUNNER_TEMP/im-nli"
       - name: Run local NLI only on title metadata
