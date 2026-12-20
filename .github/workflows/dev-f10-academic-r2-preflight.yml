@@ -3,6 +3,19 @@ on:
   push:
     branches: [feature/dev-f10-academic-r2-pipeline]
     paths: ['.github/workflows/dev-f10-academic-r2-preflight.yml']
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 'Academic pipeline operation (private only)'
+        type: choice
+        options: [audit, history, native-taxonomy, migration]
+        default: audit
+      start:
+        description: 'First day of a missing calendar month'
+        default: '2024-01-01'
+      end:
+        description: 'Last day of the missing window'
+        default: '2024-01-31'
 permissions:
   contents: read
 concurrency:
@@ -10,6 +23,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preflight:
+    if: github.ref == 'refs/heads/feature/dev-f10-academic-r2-pipeline'
+    env:
+      OPERATION: ${{ github.event_name == 'workflow_dispatch' && inputs.operation || 'native-taxonomy' }}
     environment: openalex-collection
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -45,7 +61,7 @@ jobs:
       - name: Validate existing immutable persistence tests
         run: |
           PYTHONPATH=hub/storage python -m unittest hub/storage/test_academic_r2.py -v
-          python -m unittest hub.storage.test_academic_migration hub.storage.test_academic_history -v
+          python -m unittest hub.storage.test_academic_migration hub.storage.test_academic_history hub.storage.test_academic_native_taxonomy -v
       - name: Install S3 client
         run: python -m pip install boto3==1.40.45 duckdb==1.3.2
       - name: Verify private academic R2 write and checksum readback
@@ -98,6 +114,7 @@ jobs:
           PY
 
       - name: Audit the latest existing November checkpoints and quarantine
+        if: env.OPERATION == 'audit'
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACADEMIC_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACADEMIC_ACCESS_KEY_ID }}
@@ -107,7 +124,8 @@ jobs:
           ACADEMIC_MODE: audit
         run: PYTHONPATH=hub/connectors python -m hub.storage.academic_history
 
-      - name: Begin missing January 2024 window only after verified migration
+      - name: Collect a missing window only after verified migration
+        if: env.OPERATION == 'history'
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACADEMIC_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACADEMIC_ACCESS_KEY_ID }}
@@ -116,7 +134,29 @@ jobs:
           R2_PRIVATE_CONFIRMED: ${{ vars.R2_ACADEMIC_PRIVATE_CONFIRMED }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           ACADEMIC_MODE: history
-          ACADEMIC_START: '2024-01-01'
-          ACADEMIC_END: '2024-01-31'
+          ACADEMIC_START: ${{ inputs.start }}
+          ACADEMIC_END: ${{ inputs.end }}
           ACADEMIC_CALL_BUDGET: '240'
         run: PYTHONPATH=hub/connectors python -m hub.storage.academic_history
+      - name: Migrate audited Silver and Gold without collecting again
+        if: env.OPERATION == 'migration'
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACADEMIC_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACADEMIC_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_ACADEMIC_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_ACADEMIC_BUCKET }}
+          R2_PRIVATE_CONFIRMED: ${{ vars.R2_ACADEMIC_PRIVATE_CONFIRMED }}
+        run: python -m hub.storage.academic_migration
+      - name: Retrieve and reconcile the native OpenAlex hierarchy
+        if: env.OPERATION == 'native-taxonomy'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACADEMIC_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACADEMIC_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_ACADEMIC_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_ACADEMIC_BUCKET }}
+          R2_PRIVATE_CONFIRMED: ${{ vars.R2_ACADEMIC_PRIVATE_CONFIRMED }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: python -m hub.storage.academic_native_taxonomy
