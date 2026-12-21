@@ -1,6 +1,6 @@
 // Single, audited AFP display contract for both Observatory pages.
 // The aggregate matrix is authoritative. Missing individual references do not change its counts.
-const safeUrl=value=>{
+export const isSafeReferenceUrl=value=>{
   if(typeof value!=="string"||!value||value.length>4096||/\s/.test(value)||value.includes(String.fromCharCode(92))||Array.from(value).some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127))return false;
   try {
     const u=new URL(value);
@@ -16,7 +16,7 @@ export function validateAfpReferences(payload,edition,topics){
   const months=new Set(edition.months),ids=new Set(),urls=new Set(),monthly=new Map(),topicMonthly=new Map(),axisMonthly=new Map();
   const inc=(map,key)=>map.set(key,(map.get(key)||0)+1);
   for(const r of payload.references){
-    if(typeof r.id!=="string"||!r.id||ids.has(r.id)||!safeUrl(r.url)||!months.has(r.month)||![0,1].includes(r.channel)||
+    if(typeof r.id!=="string"||!r.id||ids.has(r.id)||!isSafeReferenceUrl(r.url)||!months.has(r.month)||![0,1].includes(r.channel)||
        !Array.isArray(r.topics)||!r.topics.length||new Set(r.topics).size!==r.topics.length||r.topics.some(t=>!topicIds.has(t))||
        (r.title!==null&&(typeof r.title!=="string"||!r.title.trim()||r.title.length>1200))||
        (typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||r.date.slice(0,7)!==r.month))return false;

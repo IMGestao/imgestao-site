@@ -2,6 +2,7 @@ import {useState} from "react";
 import {Link} from "react-router-dom";
 import PeriodFilter from "./PeriodFilter";
 import AfpReferences from "./AfpReferences";
+import OtherMarketNews from "./OtherMarketNews";
 import {formatMonth} from "./periodFormat";
 import {topics,axes,colors} from "./topics";
 import data from "./afp-display.json";
@@ -56,6 +57,7 @@ export default function MarketDashboard(){
         <section className="beta04-panel"><h2>Correspondências por eixo</h2>
           <div className="afp-axes">{axes.map((a,i)=><button key={a} type="button" aria-pressed={axis===i} style={{"--accent":colors[i]}} onClick={()=>chooseAxis(axis===i?-1:i)}>{a}<strong>{fmt(sum(r=>r.axes[i]))}</strong></button>)}</div>
         </section>
+        <OtherMarketNews edition={edition} start={start} end={end} channel={channel} id="market-other-news"/>
         <section className="beta04-panel" id="market-themes"><div className="afp-head"><h2>Incidências por tema</h2><Link to="/observatorio/temas/?origem=mercado">Abrir temas estratégicos</Link></div>
           <p className="beta04-muted">Selecione um tema para ver sua evolução. Os valores abaixo usam o período, o canal e o eixo selecionados.</p>
           {ranking.map(t=><button type="button" className="afp-row" key={t.id} aria-pressed={topic===t.i} onClick={()=>chooseTopic(topic===t.i?-1:t.i)}><span>{t.name}</span><span><i style={{background:colors[t.axis],width:t.n/Math.max(1,ranking[0].n)*100+"%"}}/></span><strong>{fmt(t.n)}</strong></button>)}

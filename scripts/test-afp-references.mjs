@@ -56,3 +56,24 @@ test("title projection retains all 499 references with 336 original or recovered
  assert.equal(real.references.length,499);
  assert.equal(real.references.filter(r=>r.title!==null).length,336);
 });
+
+import {residualCount,validateResidualReferences} from "../src/features/observatorio/marketResidual.js";
+test("residual count is exclusive of matched URLs and respects channel and period",()=>{
+ assert.equal(residualCount(edition),102150);
+ assert.equal(residualCount(edition,{channel:"0"})+residualCount(edition,{channel:"1"}),102150);
+ assert.equal(edition.months.reduce((n,month)=>n+residualCount(edition,{start:month,end:month}),0),102150);
+});
+test("residual links are independent, explicit and reconciled",()=>{
+ const pending=load("afp-residual-references.json");
+ assert.equal(validateResidualReferences(pending,edition,real),false);
+ const candidate=real.references[0];
+ const r={...candidate,id:"other-1",url:"https://news.example.org/other",topics:[]};
+ const data={version:1,basis:"no_lexical_match",status:"partial",references:[r]};
+ assert.equal(validateResidualReferences(data,edition,real),true);
+ assert.equal(validateResidualReferences({...data,status:"ready"},edition,real),false);
+ assert.equal(validateResidualReferences({...data,references:[{...r,url:candidate.url}]},edition,real),false);
+ assert.equal(validateResidualReferences({...data,references:[{...r,topics:["TOP-013"]}]},edition,real),false);
+ assert.equal(validateResidualReferences({...data,references:[{...r,url:"javascript:alert(1)"}]},edition,real),false);
+ assert.equal(validateResidualReferences({...data,references:[r,{...r,id:"other-2"}]},edition,real),false);
+ assert.equal(filterAfpReferences(data,{start:r.month,end:r.month,channel:String(r.channel)},topics).length,1);
+});
