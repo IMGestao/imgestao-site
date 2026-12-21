@@ -161,7 +161,7 @@ def fetch(url, robots=False):
     except (OSError, ValueError, http.client.HTTPException, UnicodeError):
         return None, "inaccessible"
 
-def enrich_host(items, deadline):
+def enrich_host(items, deadline, *, extract=extract_title):
     from protego import Protego
     host = urlsplit(items[0]["url"]).hostname
     robots, status = fetch("https://" + host + "/robots.txt", robots=True)
@@ -187,7 +187,7 @@ def enrich_host(items, deadline):
             results.append((r["id"], None, "robots_denied"))
             continue
         markup, status = fetch(target)
-        title, evidence = extract_title(r["url"], markup) if markup is not None else (None,status)
+        title, evidence = extract(r["url"], markup) if markup is not None else (None,status)
         results.append((r["id"], title, evidence))
     return results
 

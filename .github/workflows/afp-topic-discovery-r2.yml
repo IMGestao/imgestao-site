@@ -42,7 +42,9 @@ jobs:
       - name: Selecionar modo explicito
         id: mode
         run: |
-          if [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_CONTEXTUAL_NLI_V1" ]; then
+          if [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_SECTION_AUDIT_V1" ]; then
+            echo 'mode=sections' >> "$GITHUB_OUTPUT"
+          elif [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_CONTEXTUAL_NLI_V1" ]; then
             echo 'mode=semantic' >> "$GITHUB_OUTPUT"
           elif [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_UPGRADE_HTTP_V1" ]; then
             echo 'mode=http-upgrade' >> "$GITHUB_OUTPUT"
@@ -57,13 +59,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Testar recuperacao e validacao sem credenciais
-        run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references hub.market.test_afp_title_enrichment hub.market.test_semantic_market -v
+        run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references hub.market.test_afp_title_enrichment hub.market.test_semantic_market hub.market.test_afp_section_audit -v
       - name: Preparar dependencias R2
         run: |
           python3 -m venv "$RUNNER_TEMP/afp-recovery"
           "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install boto3==1.40.0 protego==0.3.1
       - name: Reconciliar e persistir somente metadados de exibicao no R2 privado
-        if: steps.mode.outputs.mode != 'semantic'
+        if: steps.mode.outputs.mode != 'semantic' && steps.mode.outputs.mode != 'sections'
         env:
           R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
           R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
@@ -78,7 +80,7 @@ jobs:
             "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_references_r2
           fi
       - name: Exportar somente metadados publicos de exibicao validados
-        if: steps.mode.outputs.mode != 'semantic'
+        if: steps.mode.outputs.mode != 'semantic' && steps.mode.outputs.mode != 'sections'
         uses: actions/upload-artifact@v4
         with:
           name: afp-display-references-validated
@@ -120,4 +122,20 @@ jobs:
             ${{ runner.temp }}/contextual-rules.json
             ${{ runner.temp }}/contextual-nli.json
           retention-days: 1
+          if-no-files-found: error
+      - name: Auditar editorias nas 499 referencias
+        if: steps.mode.outputs.mode == 'sections'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_section_audit'
+      - name: Exportar cobertura agregada por veiculo
+        if: steps.mode.outputs.mode == 'sections'
+        uses: actions/upload-artifact@v4
+        with:
+          name: afp-editoria-cobertura
+          path: ${{ runner.temp }}/afp-editoria-cobertura.json
+          retention-days: 14
           if-no-files-found: error
