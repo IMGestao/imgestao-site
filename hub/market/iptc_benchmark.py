@@ -99,6 +99,23 @@ def main():
             report["comparisons"][policy]=dict(agreement=sum(x==y for x,y in zip(a,b,strict=True)),transitions=Counter(x+" -> "+y for x,y in zip(a,b,strict=True)))
         report["selection_status"]="exploratory_only_no_independent_reference"
     assert sum(s["pairs"] for s in report["scenarios"].values())==(6120 if calibration else 12240)
+    if calibration:
+        levels=("baseline","conservative","moderate","exploratory","top1")
+        source=report["calibration"]["mmbert_combined"]
+        cells=[]
+        for agency in sorted(source["top1"]["by_agency"]):
+            for topic in TOPICS:
+                previous=0
+                for level in levels:
+                    count=source[level]["by_agency"][agency].get(topic,0)
+                    assert count>=previous
+                    if count>previous:
+                        cells.append(dict(agency=agency,category=topic,evidence=level,count=count-previous))
+                    previous=count
+        assert sum(c["count"] for c in cells)==180
+        assert all(sum(c["count"] for c in cells if c["agency"]==a)==30 for a in source["top1"]["by_agency"])
+        gold=dict(schema=1,sample_sha256=EXPECTED,period="2026-11-01",total=180,model=MODELS["mmbert"][0],revision=MODELS["mmbert"][1],experimental=True,reference_labels_available=False,taxonomy=report["taxonomy"],cells=cells)
+        (tmp/"iptc-gold.json").write_text(json.dumps(gold,sort_keys=True,separators=(",",":")))
     (tmp/"iptc-benchmark.json").write_text(json.dumps(report,sort_keys=True))
     print("IPTC_BENCHMARK_COMPLETE",360 if calibration else 720,6120 if calibration else 12240,flush=True)
 
