@@ -426,3 +426,35 @@ jobs:
           print("MMBERT_CHECKPOINT_SMOKE",json.dumps(dict(model=model,revision=revision,architecture=net.config.model_type,labels=labels,examples=len(cases),correct=correct,seconds=round(time.monotonic()-start,2))))
           assert correct>=4, "synthetic smoke quality gate failed"
           PY
+
+      - name: Recover original cohort for IPTC benchmark
+        id: iptc
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_IPTC_BENCHMARK_180_V1" ]; then exit 0; fi
+          "$RUNNER_TEMP/bq-venv/bin/python" -B -m hub.market.agency_desc_pilot prepare
+          echo "active=yes" >> "$GITHUB_OUTPUT"
+      - name: Run paired IPTC root benchmark on CPU
+        if: steps.iptc.outputs.active == 'yes'
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+        run: |
+          python -m venv "$RUNNER_TEMP/iptc-env"
+          p="$RUNNER_TEMP/iptc-env/bin/python"
+          "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 transformers==4.57.3 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3
+          "$p" -B -c 'from hub.market.iptc_benchmark import choose, TOPICS; assert choose([.95]+[.1]*16)==TOPICS[0]; assert choose([.5]*17)=="unclassified"'
+          "$p" -B -m hub.market.iptc_benchmark
+      - name: Export aggregate IPTC benchmark only
+        if: steps.iptc.outputs.active == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: iptc-benchmark-180-v1
+          path: ${{ runner.temp }}/iptc-benchmark.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Remove private cohort
+        if: always()
+        run: rm -f "$RUNNER_TEMP/paired-input.json"
