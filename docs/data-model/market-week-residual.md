@@ -1,0 +1,5 @@
+# Projeção residual da semana multiagência
+
+A partir da Gold semanal verificada de 1 a 7/11/2026, sem nova coleta ou inferência. Reconciliar os sete SHA-256 da Gold diária e os hashes da Silver com o manifesto semanal. Particionar todas as URLs únicas em quatro grupos exclusivos: com tema candidato, sem tema candidato (todos os 19 not_candidate), revisão (nenhum candidato e pelo menos uma revisão), metadados insuficientes. Sem candidato não é prova de irrelevância. Não atribuir eixo estratégico artificialmente; assunto geral candidato é independente. Categorias com evidência insuficiente/baixa ficam sem classificação.
+
+O drill-down privado preserva apenas ID, título quando disponível, link seguro, data de observação, agências, grupo e categoria geral candidata com nível de evidência. Não replica descrição, corpo ou scores por tema. A projeção imutável particionada por dia e seu manifesto ficam no R2 privado; o log contém apenas contagens e hashes. Não publicar os registros experimentais nem expor o bucket; a integração ao Observatório depende de autorização da projeção de exibição e dos gates de validação.
