@@ -52,7 +52,7 @@ def main():
                 p=urlsplit(r.url)
                 if not p.hostname or p.username or p.password or any(c.isspace() for c in r.url) or any(any(s in k.casefold() for s in ("token","secret","password","session","signature","api_key","authorization")) for k,_ in parse_qsl(p.query)):
                     rejected+=1; continue
-                item=dict(url=r.url,host=p.hostname.lower(),agencies=list(r.agencies),title=(r.metadata.title or "")[:1200],description=(r.metadata.description or "")[:4000])
+                item=dict(url=r.url,host=p.hostname.lower(),agencies=list(r.agencies),title=(r.metadata['title'] or "")[:1200],description=(r.metadata['description'] or "")[:4000])
                 if r.url in rows:
                     old=rows[r.url]; item["agencies"]=sorted(set(old["agencies"]+item["agencies"]))
                     if len(old["title"])+len(old["description"])>len(item["title"])+len(item["description"]): item.update(title=old["title"],description=old["description"])
@@ -69,5 +69,6 @@ def main():
 if __name__=="__main__":
     try: main()
     except Exception as exc:
-        print("WEEK_SILVER_BLOCKED",type(exc).__name__,flush=True)
+        import traceback
+        print("WEEK_SILVER_BLOCKED",type(exc).__name__,[(f.name,f.lineno) for f in traceback.extract_tb(exc.__traceback__) if f.filename.endswith("agency_week_silver.py")],flush=True)
         raise SystemExit(1) from None
