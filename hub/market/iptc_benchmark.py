@@ -34,8 +34,13 @@ def main():
     rows=json.loads(raw)
     assert len(rows)==len({r["id"] for r in rows})==180
     assert sorted(Counter(r["agency"] for r in rows).values())==[30]*6
-    torch.set_num_threads(2)
-    report=dict(sample_sha256=EXPECTED, sample_size=180, taxonomy="IPTC Media Topics root labels (experimental English projection)", threshold=.8, margin=.15, publishable=False, reference_labels_available=False, scenarios={}, comparisons={})
+    available = len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else (os.cpu_count() or 1)
+    threads = min(4, available)
+    torch.set_num_threads(threads)
+    torch.set_num_interop_threads(1)
+    batch_size = 17
+    print('IPTC_CPU_CONFIG', threads, available, batch_size, flush=True)
+    report=dict(sample_sha256=EXPECTED, sample_size=180, taxonomy="IPTC Media Topics root labels (experimental English projection)", threshold=.8, margin=.15, publishable=False, reference_labels_available=False, cpu_threads=threads, available_cpus=available, batch_size=batch_size, scenarios={}, comparisons={})
     assignments={}
     for key,(model,rev) in MODELS.items():
         path=snapshot_download(model,revision=rev,allow_patterns=["*.json","*.safetensors","*.model","*.txt"],ignore_patterns=["onnx/*","*.bin"])
@@ -53,8 +58,8 @@ def main():
                     premise=r["title"]
                     if mode=="combined" and r["desc"].casefold()!=premise.casefold(): premise+=" "+r["desc"]
                     scores=[]
-                    for i in range(0,17,8):
-                        topics=TOPICS[i:i+8]
+                    for i in range(0,17,batch_size):
+                        topics=TOPICS[i:i+batch_size]
                         batch=tok([premise]*len(topics),["This news article is about "+c+"." for c in topics],padding=True,truncation=True,max_length=512,return_tensors="pt")
                         scores.extend(net(**batch).logits.softmax(-1)[:,entail].tolist())
                     label=choose(scores)
@@ -65,7 +70,7 @@ def main():
             name=key+"_"+mode
             assignments[name]=assigned
             report["scenarios"][name]=dict(model=model,revision=rev,counts={k:counts[k] for k in (*TOPICS,"unclassified")},by_agency=agencies,pairs=3060,seconds=round(time.monotonic()-start,2))
-            print("IPTC_SCENARIO_COMPLETE",name,180,3060,flush=True)
+            print("IPTC_SCENARIO_COMPLETE",name,180,3060,report["scenarios"][name]["seconds"],flush=True)
         del net,tok
     for a,b in (("mmbert_title","mmbert_combined"),("mdeberta_title","mdeberta_combined"),("mmbert_combined","mdeberta_combined"),("mmbert_title","mdeberta_title")):
         report["comparisons"][a+"__"+b]=dict(agreement=sum(x==y for x,y in zip(assignments[a],assignments[b],strict=True)),transitions=dict(Counter(x+" -> "+y for x,y in zip(assignments[a],assignments[b],strict=True))))
