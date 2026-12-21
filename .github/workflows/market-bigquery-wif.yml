@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -509,3 +509,45 @@ jobs:
           p="$RUNNER_TEMP/bq-venv/bin/python"
           "$p" -m pip install --disable-pip-version-check boto3==1.40.0
           "$p" -B -m hub.market.agency_week_silver
+
+  week-gold:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 48
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        day: [1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            ~/.cache/pip
+          key: iptc-cpu-v1-${{ runner.os }}-py312-28655c8-e81df37
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install --disable-pip-version-check torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check transformers==4.57.3 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3 boto3==1.40.0
+      - name: Classify private weekly shard
+        env:
+          WEEK_SHARD: ${{ matrix.day }}
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_WEEK_GOLD_20261101_V1
+          python -B -m hub.market.agency_week_gold
