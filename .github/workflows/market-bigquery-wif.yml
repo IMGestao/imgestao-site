@@ -510,8 +510,37 @@ jobs:
           "$p" -m pip install --disable-pip-version-check boto3==1.40.0
           "$p" -B -m hub.market.agency_week_silver
 
+  week-gold-preflight:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1_RESUME') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline checkpoint and reconciliation tests
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_WEEK_GOLD_20261101_V1_RESUME
+          python -B -m unittest hub.market.test_agency_week_gold -v
+      - name: Verify Silver and preserve previous Gold
+        env:
+          WEEK_PREFLIGHT: 'yes'
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          python -m pip install --disable-pip-version-check boto3==1.40.0
+          python -B -m hub.market.agency_week_gold
+
   week-gold:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1_RESUME') }}
+    needs: week-gold-preflight
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -520,7 +549,49 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        day: [1, 2, 3, 4, 5, 6, 7]
+        include:
+          - day: 2
+            block: 0
+          - day: 2
+            block: 1
+          - day: 2
+            block: 2
+          - day: 2
+            block: 3
+          - day: 2
+            block: 4
+          - day: 3
+            block: 0
+          - day: 3
+            block: 1
+          - day: 3
+            block: 2
+          - day: 3
+            block: 3
+          - day: 3
+            block: 4
+          - day: 4
+            block: 0
+          - day: 4
+            block: 1
+          - day: 4
+            block: 2
+          - day: 4
+            block: 3
+          - day: 4
+            block: 4
+          - day: 4
+            block: 5
+          - day: 5
+            block: 0
+          - day: 5
+            block: 1
+          - day: 5
+            block: 2
+          - day: 5
+            block: 3
+          - day: 5
+            block: 4
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -538,9 +609,10 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
           python -m pip install --disable-pip-version-check transformers==4.57.3 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3 boto3==1.40.0
-      - name: Classify private weekly shard
+      - name: Classify private block with verified 250-row checkpoints
         env:
           WEEK_SHARD: ${{ matrix.day }}
+          WEEK_BLOCK: ${{ matrix.block }}
           HF_HUB_DISABLE_TELEMETRY: '1'
           HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
           TOKENIZERS_PARALLELISM: 'false'
@@ -549,5 +621,31 @@ jobs:
           R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
           R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
         run: |
-          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_WEEK_GOLD_20261101_V1
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_WEEK_GOLD_20261101_V1_RESUME
+          python -B -m hub.market.agency_week_gold
+
+  week-gold-consolidate:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1_RESUME') }}
+    needs: week-gold
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify all 7 days, consolidate and audit strategic scores
+        env:
+          WEEK_CONSOLIDATE: 'yes'
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_WEEK_GOLD_20261101_V1_RESUME
+          python -m pip install --disable-pip-version-check boto3==1.40.0
           python -B -m hub.market.agency_week_gold
