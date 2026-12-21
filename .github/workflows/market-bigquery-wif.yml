@@ -497,3 +497,15 @@ jobs:
       - name: Remove private cohort
         if: always()
         run: rm -f "$RUNNER_TEMP/paired-input.json"
+
+      - name: Collect seven daily private Silver partitions
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_WEEK_SILVER_20261101_V1" ]; then exit 0; fi
+          p="$RUNNER_TEMP/bq-venv/bin/python"
+          "$p" -m pip install --disable-pip-version-check boto3==1.40.0
+          "$p" -B -m hub.market.agency_week_silver
