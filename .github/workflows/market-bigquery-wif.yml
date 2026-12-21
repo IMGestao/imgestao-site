@@ -431,7 +431,7 @@ jobs:
         id: iptc
         if: ${{ github.run_attempt == 1 }}
         run: |
-          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_IPTC_BENCHMARK_180_V1" ]; then exit 0; fi
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in MARKET_IPTC_BENCHMARK_180_V1|MARKET_MMBERT_CALIBRATION_180_V1) ;; *) exit 0 ;; esac
           "$RUNNER_TEMP/bq-venv/bin/python" -B -m hub.market.agency_desc_pilot prepare
           echo "active=yes" >> "$GITHUB_OUTPUT"
       - name: Cache pinned public model weights and Python packages
@@ -456,6 +456,7 @@ jobs:
           "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
           "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 transformers==4.57.3 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3
           "$p" -B -c 'from hub.market.iptc_benchmark import choose, TOPICS; assert choose([.95]+[.1]*16)==TOPICS[0]; assert choose([.5]*17)=="unclassified"'
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "MARKET_MMBERT_CALIBRATION_180_V1" ]; then export IPTC_CALIBRATION=1; fi
           "$p" -B -m hub.market.iptc_benchmark
       - name: Export aggregate IPTC benchmark only
         if: steps.iptc.outputs.active == 'yes'
