@@ -56,7 +56,7 @@ try{
   await page.locator("[data-period-preset='3']").click();
   assert.equal(await page.locator(".afp-column").count(),3);
   await waitText("#market-kpi-0","20.935");
-  await page.getByRole("button",{name:"Limpar filtros"}).click();
+  await page.getByRole("button",{name:"Limpar filtros",exact:true}).click();
   await waitText("#market-kpi-1","499");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:process.env.PLAYWRIGHT_ROOT+"/evidencias/market-"+width+".png",fullPage:true});
