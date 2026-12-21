@@ -383,3 +383,43 @@ jobs:
           print("IPTC_COHORT_PREFLIGHT_OK", len(rows), hashlib.sha256(p.read_bytes()).hexdigest())
           p.unlink()
           PY
+
+      - name: Validate pinned mmBERT checkpoint on synthetic multilingual news
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_MMBERT_CHECKPOINT_V1" ]; then exit 0; fi
+          python3 -m venv "$RUNNER_TEMP/mmbert"
+          p="$RUNNER_TEMP/mmbert/bin/python"
+          "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 transformers==4.57.3 safetensors==0.7.0
+          "$p" - <<'PY'
+          import json, math, os, time
+          from huggingface_hub import HfApi, snapshot_download
+          model = "Horizon-Labs/multilingual-zeroshot-small"
+          revision = "28655c812783e97b1221970d037aea1d1addd980"
+          info = HfApi().model_info(model, revision=revision)
+          assert info.sha == revision
+          assert info.card_data.license == "apache-2.0"
+          path = snapshot_download(model, revision=revision, allow_patterns=["*.json","*.safetensors","*.model","*.txt"], ignore_patterns=["onnx/*","*.bin"])
+          os.environ["HF_HUB_OFFLINE"]="1"
+          from transformers import AutoModelForSequenceClassification, AutoTokenizer
+          import torch
+          torch.set_num_threads(2)
+          tok=AutoTokenizer.from_pretrained(path,local_files_only=True,trust_remote_code=False)
+          net=AutoModelForSequenceClassification.from_pretrained(path,local_files_only=True,trust_remote_code=False,use_safetensors=True).eval()
+          assert net.config.model_type == "modernbert"
+          labels={str(k).lower():v for k,v in net.config.label2id.items()}
+          assert set(labels)=={"not_entailment","entailment"}
+          cases=[("O banco central elevou a taxa de juros.","economy and finance"),("La selección ganó el campeonato de fútbol.","sport"),("Le vaccin réduit le risque de maladie.","health"),("Das Parlament verabschiedet ein neues Wahlgesetz.","politics"),("Scientists discovered a new planet.","science and technology")]
+          cats=[x[1] for x in cases]
+          start=time.monotonic()
+          correct=0
+          with torch.inference_mode():
+              for premise,expected in cases:
+                  batch=tok([premise]*len(cats),["This news article is about "+c+"." for c in cats],padding=True,truncation=True,max_length=512,return_tensors="pt")
+                  scores=net(**batch).logits.softmax(-1)[:,labels["entailment"]].tolist()
+                  assert all(math.isfinite(x) and 0<=x<=1 for x in scores)
+                  correct+=int(cats[max(range(len(cats)),key=scores.__getitem__)]==expected)
+          print("MMBERT_CHECKPOINT_SMOKE",json.dumps(dict(model=model,revision=revision,architecture=net.config.model_type,labels=labels,examples=len(cases),correct=correct,seconds=round(time.monotonic()-start,2))))
+          assert correct>=4, "synthetic smoke quality gate failed"
+          PY
