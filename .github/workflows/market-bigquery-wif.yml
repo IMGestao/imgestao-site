@@ -431,7 +431,7 @@ jobs:
         id: iptc
         if: ${{ github.run_attempt == 1 }}
         run: |
-          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in MARKET_IPTC_BENCHMARK_180_V1|MARKET_MMBERT_CALIBRATION_180_V1) ;; *) exit 0 ;; esac
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in MARKET_IPTC_BENCHMARK_180_V1|MARKET_MMBERT_CALIBRATION_180_V1|MARKET_IPTC_GOLD_180_V1) ;; *) exit 0 ;; esac
           "$RUNNER_TEMP/bq-venv/bin/python" -B -m hub.market.agency_desc_pilot prepare
           echo "active=yes" >> "$GITHUB_OUTPUT"
       - name: Cache pinned public model weights and Python packages
@@ -456,7 +456,7 @@ jobs:
           "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
           "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 transformers==4.57.3 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3
           "$p" -B -c 'from hub.market.iptc_benchmark import choose, TOPICS; assert choose([.95]+[.1]*16)==TOPICS[0]; assert choose([.5]*17)=="unclassified"'
-          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "MARKET_MMBERT_CALIBRATION_180_V1" ]; then export IPTC_CALIBRATION=1; fi
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in MARKET_MMBERT_CALIBRATION_180_V1|MARKET_IPTC_GOLD_180_V1) export IPTC_CALIBRATION=1 ;; esac
           "$p" -B -m hub.market.iptc_benchmark
       - name: Export aggregate IPTC benchmark only
         if: steps.iptc.outputs.active == 'yes'
@@ -466,6 +466,34 @@ jobs:
           path: ${{ runner.temp }}/iptc-benchmark.json
           retention-days: 30
           if-no-files-found: error
+      - name: Persist and verify private IPTC gold
+        if: steps.iptc.outputs.active == 'yes'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_IPTC_GOLD_180_V1" ]; then exit 0; fi
+          p="$RUNNER_TEMP/iptc-env/bin/python"
+          "$p" -m pip install --disable-pip-version-check boto3==1.40.0
+          "$p" - <<'PY'
+          import os, hashlib
+          from pathlib import Path
+          from hub.market.r2_market_cutover import build_store, create_verified
+          data=(Path(os.environ["RUNNER_TEMP"])/"iptc-gold.json").read_bytes()
+          key="gold/market/iptc/pilot-180-v1.json"
+          create_verified(build_store(),key,data)
+          print("IPTC_GOLD_R2_VERIFIED",key,len(data),hashlib.sha256(data).hexdigest())
+          PY
+      - name: Export verified IPTC gold aggregate
+        if: steps.iptc.outputs.active == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: iptc-gold-180-v1
+          path: ${{ runner.temp }}/iptc-gold.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Remove private cohort
         if: always()
         run: rm -f "$RUNNER_TEMP/paired-input.json"
