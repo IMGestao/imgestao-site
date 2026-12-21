@@ -2,7 +2,7 @@ name: DEV F10 - Academic private storage preflight
 on:
   push:
     branches: [feature/dev-f10-academic-r2-pipeline]
-    paths: ['.github/workflows/dev-f10-academic-r2-preflight.yml']
+    paths: ['.github/workflows/dev-f10-academic-r2-preflight.yml', '.github/academic-history-batch.txt']
   workflow_dispatch:
     inputs:
       operation:
