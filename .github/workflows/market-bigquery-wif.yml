@@ -434,6 +434,14 @@ jobs:
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_IPTC_BENCHMARK_180_V1" ]; then exit 0; fi
           "$RUNNER_TEMP/bq-venv/bin/python" -B -m hub.market.agency_desc_pilot prepare
           echo "active=yes" >> "$GITHUB_OUTPUT"
+      - name: Cache pinned public model weights and Python packages
+        if: steps.iptc.outputs.active == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            ~/.cache/pip
+          key: iptc-cpu-v1-${{ runner.os }}-py312-28655c8-e81df37
       - name: Run paired IPTC root benchmark on CPU
         if: steps.iptc.outputs.active == 'yes'
         env:
@@ -441,6 +449,8 @@ jobs:
           HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
           TOKENIZERS_PARALLELISM: 'false'
         run: |
+          nproc
+          free -h
           python -m venv "$RUNNER_TEMP/iptc-env"
           p="$RUNNER_TEMP/iptc-env/bin/python"
           "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
