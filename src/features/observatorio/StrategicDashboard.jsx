@@ -11,6 +11,7 @@ import monthly from "./strategic-academic-monthly.json";
 import PeriodFilter from "./PeriodFilter";
 import AfpReferences from "./AfpReferences";
 import OtherMarketNews from "./OtherMarketNews";
+import AcademicEditionCoverage from "./AcademicEditionCoverage";
 import {formatMonth} from "./periodFormat";
 const format=n=>n==null?"Sem dados":n.toLocaleString("pt-BR");
 const percent=(n,d)=>n!=null&&d?((n/d)*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%":"Indisp.";
@@ -43,6 +44,7 @@ export default function StrategicDashboard(){
       })}
     </nav>
     <section className="obs-inline-filters" aria-label="Filtros dos temas estratégicos"><div className="obs-inline-filter"><span>Origem</span><div className="obs-chip-group" role="group" aria-label="Origem das informações">{Object.entries(originLabels).map(([value,name])=><button type="button" key={value} aria-pressed={origin===value} onClick={()=>{setOrigin(value);if(!monthlyReady&&value!=="market"){setStart(0);setEnd(summary.months.length-1)}}}>{name}</button>)}</div></div>{(origin==="market"||monthlyReady&&origin==="academic")?<div className="obs-strategy-period"><PeriodFilter compact months={summary.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/></div>:<span className="beta04-muted">{periodLabel}</span>}</section>
+    {origin!=="market"&&<><p className="beta04-muted">Classificação acadêmica ampliada — validação semântica pendente</p><AcademicEditionCoverage strategic/></>}
     {origin!=="academic"&&<OtherMarketNews edition={marketEdition} start={start} end={end} id="strategy-other-news"/>}
     <div className="obs-layout">
       <section className="obs-leaderboard" aria-labelledby="obs-chart-title"><div className="obs-board-heading"><h2 id="obs-chart-title">Referências por tema</h2><p>Selecione um tema para explorar suas incidências.</p><div className="obs-subline">{rows.length} de 19 temas · {origin==="market"?"Piloto AFP":"Classificação candidata"}</div></div>
