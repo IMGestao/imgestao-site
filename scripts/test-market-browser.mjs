@@ -31,7 +31,19 @@ try{
   await waitText("#market-kpi-0","102.649");
   await waitText("#market-kpi-1","499");
   assert.equal(await page.locator(".afp-column").count(),12);
-  assert.equal(await page.locator(".afp-row").count(),19);
+  assert.equal(await page.locator(".beta04-content .afp-row").count(),19);
+  const pilot=page.locator("#market-topic-discovery");
+  await pilot.waitFor();
+  assert.equal(await pilot.locator(".afp-row").count(),17);
+  for(const [level,total] of [[4,180],[3,118],[2,107],[1,88],[0,68],[4,180]]){
+    await pilot.locator("#market-pilot-evidence").selectOption(String(level));
+    assert.equal(await pilot.locator(".beta04-kpis article").nth(1).locator("strong").innerText(),String(total));
+    assert.equal((await pilot.locator(".afp-row strong").allTextContents()).reduce((s,n)=>s+Number(n),0),total);
+    await waitText("#market-kpi-0","102.649");
+    await waitText("#market-kpi-1","499");
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await pilot.screenshot({path:process.env.PLAYWRIGHT_ROOT+"/evidencias/market-topic-discovery-"+width+".png"});
   await page.locator("#market-source").selectOption("0");
   await waitText("#market-kpi-0","47");
   await waitText("#market-kpi-1","0");
