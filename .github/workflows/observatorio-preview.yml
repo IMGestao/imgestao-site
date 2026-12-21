@@ -6,6 +6,8 @@ on:
       - 'scripts/prerender-dist.mjs'
       - 'scripts/generate-institution-ranking.mjs'
       - 'scripts/test-institution-filter.mjs'
+      - 'scripts/test-market-browser.mjs'
+      - 'scripts/test-market-metrics.mjs'
       - 'package.json'
       - 'public/observatorio/**'
       - '.github/workflows/observatorio-preview.yml'
@@ -15,7 +17,7 @@ permissions:
   pull-requests: read
 jobs:
   navegador:
-    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao' || github.head_ref == 'feature/observatorio-seletor-periodo' || github.head_ref == 'feature/observatorio-analise-unificada' || github.head_ref == 'feature/cabecalho-compacto-desktop' || github.head_ref == 'feature/observatorio-exploracao-mercado') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: (((github.head_ref == 'feature/observatorio-im-beta-04' || github.head_ref == 'feature/observatorio-filtro-instituicao' || github.head_ref == 'feature/observatorio-seletor-periodo' || github.head_ref == 'feature/observatorio-analise-unificada' || github.head_ref == 'feature/cabecalho-compacto-desktop' || github.head_ref == 'feature/observatorio-exploracao-mercado') && github.base_ref == 'feature/observatorio-im-beta-01') || (github.head_ref == 'feature/observatorio-im-beta-01' && github.base_ref == 'main') || (github.head_ref == 'feature/observatorio-qualidade-dados' && github.base_ref == 'feature/observatorio-baseline-unificada')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
