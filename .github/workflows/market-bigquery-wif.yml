@@ -364,3 +364,22 @@ jobs:
           path: ${{ runner.temp }}/paired-report.json
           retention-days: 30
           if-no-files-found: error
+
+      - name: IPTC mmBERT pilot cohort preflight (no new data collection)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_IPTC_MMBERT_180_PREFLIGHT_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.agency_desc_pilot prepare
+          python3 - <<'PY'
+          import hashlib, json, os
+          from collections import Counter
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "paired-input.json"
+          rows = json.loads(p.read_text())
+          assert len(rows) == len({r["id"] for r in rows}) == 180
+          assert len(Counter(r["agency"] for r in rows)) == 6
+          assert all(n == 30 for n in Counter(r["agency"] for r in rows).values())
+          assert all(r["title"].strip() and r["desc"].strip() for r in rows)
+          print("IPTC_COHORT_PREFLIGHT_OK", len(rows), hashlib.sha256(p.read_bytes()).hexdigest())
+          p.unlink()
+          PY
