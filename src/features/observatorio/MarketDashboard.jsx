@@ -13,35 +13,6 @@ const {months}=edition;
 const fmt=n=>n.toLocaleString("pt-BR");
 const pct=(v,n)=>n?(v/n).toLocaleString("pt-BR",{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2}):"Indisponível";
 
- // Aggregate snapshot from Actions run 50727817769, artifact 17406438610.
-const pilotRows=[
-["Arte, cultura e mídia",3,4,6,8,12],["Conflitos, guerra e paz",0,0,0,0,2],
-["Crime, justiça e direito",2,3,5,6,9],["Desastres e acidentes",5,9,14,16,17],
-["Economia, negócios e finanças",1,2,2,3,13],["Educação",1,1,1,1,4],
-["Meio ambiente",2,2,2,2,2],["Saúde",5,5,5,5,5],["Interesse humano",0,0,1,1,2],
-["Trabalho e emprego",0,2,2,2,3],["Política",24,31,37,39,48],
-["Religião",1,1,1,2,2],["Ciência e tecnologia",1,2,2,3,10],
-["Sociedade",1,3,5,5,26],["Esportes",17,18,19,20,20],["Meteorologia",5,5,5,5,5],
-["Estilo de vida e lazer",0,0,0,0,0]];
-const evidenceLabels=["Muito alta","Alta ou superior","Moderada ou superior","Baixa ou superior","Todas (inclui evidência insuficiente)"];
-function MarketTopicPilot(){
-  const [level,setLevel]=useState(4);
-  const rows=pilotRows.map(r=>({name:r[0],n:r[level+1]})).sort((a,b)=>b.n-a.n);
-  const total=rows.reduce((s,r)=>s+r.n,0);
-  return <section className="beta04-panel" id="market-topic-discovery">
-    <h2>Market Topic Discovery</h2>
-    <p className="beta04-muted">Piloto experimental independente do recorte AFP anual: 180 publicações, seis agências, 01/11/2026. mmBERT, título e descrição, categorias jornalísticas inspiradas nas raízes IPTC.</p>
-    <label htmlFor="market-pilot-evidence">Evidência semântica mínima</label>
-    <select id="market-pilot-evidence" value={level} onChange={e=>setLevel(Number(e.target.value))}>{evidenceLabels.map((v,i)=><option key={v} value={i}>{v}</option>)}</select>
-    <div className="beta04-kpis" aria-live="polite"><article><span>Amostra</span><strong>180</strong></article><article><span>Incluídas no filtro</span><strong>{total}</strong></article><article><span>Cobertura</span><strong>{pct(total,180)}</strong></article></div>
-    <h3>Categoria predominante</h3>
-    {rows.map(r=><div className="afp-row" key={r.name}><span>{r.name}</span><span><i style={{background:"#78d9c3",width:r.n/Math.max(1,rows[0].n)*100+"%"}}/></span><strong>{r.n}</strong></div>)}
-    <h3>Evidência semântica (faixas exclusivas)</h3>
-    <p>Muito alta: 68; alta: 20; moderada: 19; baixa: 11; insuficiente: 62.</p>
-    <p className="beta04-muted">A categoria predominante é provisória. Evidência não equivale a precisão validada. Snapshot agregado do benchmark; não altera indicadores estratégicos nem os filtros AFP. <a href="https://github.com/IMGestao/imgestao-site/actions/runs/50727817769">Origem do processamento</a>.</p>
-  </section>;
-}
-
 export default function MarketDashboard(){
   const [channel,setChannel]=useState("all"),[axis,setAxis]=useState(-1),[topic,setTopic]=useState(-1);
   const [start,setStart]=useState(0),[end,setEnd]=useState(11),[volume,setVolume]=useState(false);
@@ -58,7 +29,6 @@ export default function MarketDashboard(){
   const chooseTopic=i=>{setTopic(i);setVolume(false)};
   return <div className="market-dashboard afp">
     <div className="afp-heading"><h2>Agence France-Presse <span>AFP</span></h2><p>Piloto de mercado · {formatMonth(months[start])} a {formatMonth(months[end])}</p></div>
-    <MarketTopicPilot/>
     <div className="beta04-layout">
       <aside className="beta04-filters"><details open><summary>Filtros de exploração</summary>
         <label htmlFor="market-source">Local de publicação</label>
