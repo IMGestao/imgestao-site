@@ -307,3 +307,19 @@ jobs:
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_ANNUAL_ESTIMATE_V1" ]; then exit 0; fi
           python3 -B -m unittest hub.market.test_agency_query hub.market.test_agency_live_pilot -v
           python3 -B -m hub.market.agency_query --annual-estimate
+
+      - name: Inventory GAL and GEMG metadata on 30 URLs per agency
+        id: inventory
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AGENCY_FIELDS_30_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.agency_field_inventory
+          echo "ready=yes" >> "$GITHUB_OUTPUT"
+      - name: Export field names and aggregate coverage only
+        if: steps.inventory.outputs.ready == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdelt-inventario-180
+          path: ${{ runner.temp }}/gdelt-inventario/
+          retention-days: 30
+          if-no-files-found: error
