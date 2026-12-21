@@ -384,11 +384,14 @@ jobs:
           p.unlink()
           PY
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Validate pinned mmBERT checkpoint on synthetic multilingual news
         if: ${{ github.run_attempt == 1 }}
         run: |
           if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_MMBERT_CHECKPOINT_V1" ]; then exit 0; fi
-          python3 -m venv "$RUNNER_TEMP/mmbert"
+          python -m venv "$RUNNER_TEMP/mmbert"
           p="$RUNNER_TEMP/mmbert/bin/python"
           "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
           "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 transformers==4.57.3 safetensors==0.7.0
