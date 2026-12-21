@@ -13,7 +13,7 @@ jobs:
   verify:
     if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 48
     permissions:
       contents: read
       id-token: write
@@ -321,5 +321,46 @@ jobs:
         with:
           name: gdelt-inventario-180
           path: ${{ runner.temp }}/gdelt-inventario/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Recover paired input from the original completed inventory job
+        id: desc
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AGENCY_DESC_NLI_180_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.agency_desc_pilot prepare
+          echo "active=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.desc.outputs.active == 'yes'
+        with:
+          ref: ff0ecb1645097b89820fe96b916b2395f1a22369
+          path: paired-classifier
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        if: steps.desc.outputs.active == 'yes'
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned CPU model
+        if: steps.desc.outputs.active == 'yes'
+        working-directory: paired-classifier
+        run: |
+          python -m venv "$RUNNER_TEMP/paired-env"
+          p="$RUNNER_TEMP/paired-env/bin/python"
+          "$p" -m pip install torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          "$p" -m pip install transformers==4.49.0 sentencepiece==0.2.0 protobuf==5.29.3 huggingface_hub==0.29.3 safetensors==0.5.3 boto3==1.40.0
+          "$p" -B -m hub.market.semantic_market_r2 --download --model-dir "$RUNNER_TEMP/paired-model"
+      - name: Recalculate the two paired conditions
+        if: steps.desc.outputs.active == 'yes'
+        working-directory: paired-classifier
+        run: |
+          export PYTHONPATH="$PWD"
+          for mode in title combined report; do
+            "$RUNNER_TEMP/paired-env/bin/python" -B "$GITHUB_WORKSPACE/hub/market/agency_desc_pilot.py" "$mode"
+          done
+      - name: Export aggregate paired results
+        if: steps.desc.outputs.active == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdelt-classificacao-descricao-180
+          path: ${{ runner.temp }}/paired-report.json
           retention-days: 30
           if-no-files-found: error
