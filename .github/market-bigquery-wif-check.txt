@@ -1,2 +1,2 @@
-# Reprocessar origens editoriais da semana existente, sem novas consultas BigQuery.
-MARKET_EDITORIAL_ORIGIN_202611_V1
+# Segunda passagem com tratamento de robots ausente e redirecionamentos seguros.
+MARKET_EDITORIAL_ORIGIN_202611_V2
