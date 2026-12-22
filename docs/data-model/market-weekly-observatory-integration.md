@@ -22,3 +22,9 @@ Data: 22/12/2026. PR #75, branch feature/observatorio-qualidade-dados. Base: aec
 
 ## Segundo incremento — cruzamentos reais
 A execução [50981061252](https://github.com/IMGestao/imgestao-site/actions/runs/50981061252) na PR #70 reconciliou 812 células sobre 14.203 URLs distintas, por dia, pertença a agência, assunto IPTC e situação de aderência. Arquivo agregado privado verificado SHA-256 cfbbee2dc58e7cc13192bfdf3046c6d32021be01a1c2f56372ac895f5bd14c93 (4.146 bytes compactados); 0 consultas BigQuery, 0 inferências. A projeção pública contém somente essas dimensões e contagens, não contém título, URL, identificador ou texto individual. Filtros conjuntos e tabelas agora refletem a interseção real; AP + Política = 1.562, AP + Política + 04/11/2026 + sem candidato = 499. O auditor do objeto anual confirmou os 102.649 registros e o grão mensal por escopo, sem chaves individuais para união. A publicação de referências semanais permanece não aprovada. Primeira versão (cd031216): CI e navegador aprovados; [homologação](https://github.com/IMGestao/imgestao-site/actions/runs/50980626972).
+
+## Ajuste visual da aba Informações de mercado
+
+Na PR #75, a partir de `48640f89`, os quatro filtros e a opção de limpar o recorte passam a anteceder diretamente o mapa e as barras. Saem o cabeçalho semanal, os três cartões de resumo, o total destacado da seleção, o parágrafo de instruções e a tabela por agência. O seletor continua oferecendo as seis agências. A mensagem de combinação vazia só aparece quando não há resultados.
+
+O teste de navegador verifica a ordem dos blocos, a soma das sete linhas diárias após cada combinação de filtros e a correspondência dos 17 assuntos entre mapa e barras. O histórico anual e a visão acadêmica mantêm seus próprios indicadores.

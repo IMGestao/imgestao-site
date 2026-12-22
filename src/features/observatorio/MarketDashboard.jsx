@@ -67,12 +67,6 @@ export default function MarketDashboard(){
     return <tr key={value}><th scope="row"><button type="button" className="market-drill-button" aria-pressed={filters[dimension]===value} onClick={()=>change(dimension,filters[dimension]===value?"all":value)}>{r[nameKey]}</button></th><td>{format(count)}</td></tr>;
   });
   return <div className="market-dashboard afp">
-    <div className="afp-heading"><h2>Notícias monitoradas</h2><p>{edition.period} · GDELT</p></div>
-    <div className="beta04-kpis">
-      <article><span>Registros observados</span><strong id="market-kpi-0">{format(edition.total)}</strong><small>Edição semanal multiagência</small></article>
-      <article><span>Agências</span><strong>{edition.agencies.length}</strong></article>
-      <article><span>Assuntos identificados</span><strong>{edition.categories.length}</strong><small>IPTC · classificação preliminar</small></article>
-    </div>
     <section className="beta04-panel" id="market-explore">
       <h2>Explorar o universo monitorado</h2>
       <div className="afp-reference-filters">
@@ -82,17 +76,7 @@ export default function MarketDashboard(){
         <label>Aderência à IM<select id="market-status" value={filters.status} onChange={e=>change("status",e.target.value)}><option value="all">Todas as situações</option>{Object.entries(relevanceLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <button className="afp-more" type="button" onClick={()=>setFilters({...emptyWeekFilters})}>Limpar recorte semanal</button>
       </div>
-      <div className="market-selection" aria-live="polite">
-        <p>Notícias no recorte selecionado</p>
-        <strong id="market-selected-total">{format(selected.total)}</strong>
-        <span> · {percent(selected.total,edition.total)} do universo semanal</span>
-      </div>
-      {selected.total===0&&<p className="beta04-muted">Nenhum registro observado para essa combinação.</p>}
-      <p className="beta04-muted">Os filtros podem ser combinados. As tabelas refletem o recorte selecionado. O mapa e as barras mantêm visíveis as alternativas de assunto. Uma publicação atribuída a mais de uma agência conta uma única vez no universo. A lista individual semanal aguarda aprovação para exibição.</p>
-    </section>
-    <section className="beta04-panel" id="market-agencies">
-      <h2>Notícias por agência</h2>
-      <div className="afp-table"><table><thead><tr><th scope="col">Agência</th><th scope="col">Registros</th></tr></thead><tbody>{rows([...edition.agencies].sort((a,b)=>b.count-a.count),"agency","id","name")}</tbody></table></div>
+      {selected.total===0&&<p className="beta04-muted" role="status">Nenhum registro observado para essa combinação.</p>}
     </section>
     <div className="beta04-visuals" id="market-categories">
       <section className="beta04-panel" aria-labelledby="market-map-title">
