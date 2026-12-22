@@ -1,1 +1,2 @@
+# Display excerpts for oversized headlines only
 AFP_HISTORY_DISPLAY_V1

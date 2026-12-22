@@ -50,7 +50,9 @@ def project(store):
                 problem=check_url(url,host)
                 if problem: issues[problem]+=1
                 title=" ".join(r["title"].split())
-                if not title or len(title)>1200: issues["title"]+=1
+                if not title: issues["title"]+=1
+                if len(title.encode("utf-16-le"))>2400:
+                    title=title.encode("utf-16-le")[:2398].decode("utf-16-le","ignore").rstrip()+"…"
                 out.append([date,channel,title,url])
         batches[month]=sorted(out,reverse=True)
     print("DISPLAY_AUDIT",len(seen),len(matched),sum(counts.values()),dict(issues),flush=True)
