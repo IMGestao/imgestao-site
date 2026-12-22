@@ -42,7 +42,7 @@ def audit_annual(store):
     return dict(period=[doc["start_utc"],doc["end_exclusive_utc"]],count=n,sha256=sha(raw),
                 grain="monthly_scope_aggregates",union_with_week=None,full_url_keys_available_in_object=False)
 
-def project(store):
+def reconcile_week(store, observe=None):
     sources,hashes=g.read_week(store)
     raw_summary=store.read(g.PREFIX+"weekly-summary.json.gz")
     if sha(raw_summary)!=residual.SUMMARY_SHA:
@@ -65,13 +65,20 @@ def project(store):
             if result["id"] in seen:
                 raise ValueError("duplicate news")
             seen.add(result["id"])
-            cells[cell_key(result,sources[result["url"]],day)] += 1
+            key=cell_key(result,sources[result["url"]],day)
+            cells[key] += 1
+            if observe is not None:
+                observe(key,result["url"])
     margins=aggregate_margins(cells)
     if len(seen)!=len(sources) or margins["total"]!=summary["total"] or margins["agencies"]!=summary["agencies"] or margins["categories"]!=summary["categories"] or margins["statuses"]!=residual_report["counts"] or margins["days"]!={r["day"]:r["total"] for r in summary["daily"]}:
         raise ValueError("cube margins")
+    return cells,summary
+
+def project(store):
+    cells,summary=reconcile_week(store)
     annual_audit=audit_annual(store)
     # Store no URL, title, ID, description, source content or model score.
-    cube=dict(schema=1,period=summary["period"],total=len(seen),source_summary_sha256=residual.SUMMARY_SHA,
+    cube=dict(schema=1,period=summary["period"],total=summary['total'],source_summary_sha256=residual.SUMMARY_SHA,
               dimensions=["day","agency_memberships","category","status","count"],
               cells=[[day,list(agencies),cat,status,count] for (day,agencies,cat,status),count in sorted(cells.items())],
               annual_aggregate_audit=annual_audit,reference_publication_approved=False,experimental=True,
@@ -80,7 +87,7 @@ def project(store):
     create_verified(store,KEY,raw)
     # Sanitized aggregates only, as required for validation and subsequent frontend integration.
     print("WEEK_CUBE_AGGREGATE_JSON",json.dumps(cube,separators=(",",":")),flush=True)
-    print("WEEK_CUBE_VERIFIED",json.dumps(dict(total=len(seen),cells=len(cells),sha256=sha(raw),bytes=len(raw),
+    print("WEEK_CUBE_VERIFIED",json.dumps(dict(total=summary['total'],cells=len(cells),sha256=sha(raw),bytes=len(raw),
           annual_count=annual_audit["count"],union_verified=False,bigquery_queries=0,inference_pairs=0)),flush=True)
     return cube
 

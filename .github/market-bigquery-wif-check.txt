@@ -1,2 +1,2 @@
-# Reuse existing result only. Reconcile date to calendar month.
-AFP_ARCHIVE_202512_202611_V1
+# Existing weekly Gold and private qualification only. No queries, crawling or inference.
+MARKET_WEEK_REGIONS_20261101_V1

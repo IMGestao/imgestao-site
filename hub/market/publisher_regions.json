@@ -1,0 +1,77 @@
+{
+  "source": "https://github.com/IMGestao/imgestao-site/blob/913a74a1bc903dc0e2c79bb54887341d8af623ba/src/features/observatorio/publisher-geography.json",
+  "verified": {
+    "em.com.br": "SA",
+    "digitaljournal.com": "NA",
+    "freemalaysiatoday.com": "AS",
+    "thehindu.com": "AS",
+    "notretemps.com": "EU",
+    "journaldemontreal.com": "NA",
+    "crhoy.com": "CA",
+    "manilatimes.net": "AS",
+    "deccanchronicle.com": "AS",
+    "japantoday.com": "AS",
+    "tvanouvelles.ca": "NA",
+    "lesaffaires.com": "NA",
+    "arabnews.com": "AS",
+    "arynews.tv": "AS",
+    "journaldequebec.com": "NA",
+    "eltiempo.com": "SA",
+    "ewn.co.za": "AF",
+    "newindianexpress.com": "AS",
+    "thejournal.ie": "EU",
+    "ledevoir.com": "NA",
+    "standardmedia.co.ke": "AF",
+    "jn.pt": "EU",
+    "abc.es": "EU",
+    "koreatimes.co.kr": "AS",
+    "theguardian.com": "EU",
+    "winnipegsun.com": "NA",
+    "gulfnews.com": "AS",
+    "correiobraziliense.com.br": "SA",
+    "timesofmalta.com": "EU",
+    "breitbart.com": "NA",
+    "excelsior.com.mx": "NA",
+    "wapa.tv": "CA",
+    "expansion.mx": "NA",
+    "koreaherald.com": "AS",
+    "odia.ig.com.br": "SA",
+    "kyivpost.com": "EU",
+    "jordantimes.com": "AS",
+    "launion.com.mx": "NA",
+    "the42.ie": "EU",
+    "lequotidien.lu": "EU",
+    "koran-jakarta.com": "AS",
+    "gauchazh.clicrbs.com.br": "SA",
+    "diariodepernambuco.com.br": "SA",
+    "neoskosmos.com": "OC",
+    "thejakartapost.com": "AS",
+    "lavenir.net": "EU",
+    "opovo.com.br": "SA",
+    "la-croix.com": "EU",
+    "milenio.com": "NA",
+    "geo.tv": "AS"
+  },
+  "additional": {
+    "agenciabrasil.ebc.com.br": [
+      "SA",
+      "https://agenciabrasil.ebc.com.br/sobre"
+    ],
+    "apnews.com": [
+      "NA",
+      "https://www.ap.org/contact-us/"
+    ],
+    "dpa.com": [
+      "EU",
+      "https://www.dpa.com/de/impressum"
+    ],
+    "afp.com": [
+      "EU",
+      "https://www.afp.com/fr/mentions-legales"
+    ],
+    "efe.com": [
+      "EU",
+      "https://verifica.efe.com/que-es-efe-verifica/"
+    ]
+  }
+}
