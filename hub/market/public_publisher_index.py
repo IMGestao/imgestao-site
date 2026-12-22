@@ -10,21 +10,22 @@ from hub.market.market_qualification_v2 import read_url
 from hub.market.r2_market_cutover import sha
 
 ROOTS=" ".join("wd:"+q for q in GROUPS["news"])
+BROADCAST="wd:Q1616075 wd:Q14350 wd:Q2001305 wd:Q15265344"
 QUERY="""PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 SELECT DISTINCT ?site ?iso WHERE {
  VALUES ?root { %s }
- ?outlet wdt:P31/wdt:P279* ?root ; wdt:P856 ?site ; wdt:P17 ?country .
+ ?outlet wdt:P31/wdt:P279* ?root ; wdt:P856 ?site ; (wdt:P17|wdt:P495|wdt:P159/wdt:P17) ?country .
  ?country wdt:P297 ?iso .
-} LIMIT 50001""" % ROOTS
+} LIMIT 50001"""
 
 def destination():
     return Path(os.environ["RUNNER_TEMP"])/"publisher-country-v2.json"
 
-def fetch():
-    for base in ENDPOINTS:
+def fetch(roots):
+    for base in reversed(ENDPOINTS):
         try:
-            body=read_url(base+"?"+urlencode({"query":QUERY,"format":"json"}))
+            body=read_url(base+"?"+urlencode({"query":QUERY % roots,"format":"json"}))
             rows=json.loads(body)["results"]["bindings"]
             if not 500<len(rows)<50001:
                 raise ValueError("unexpected publisher metadata volume")
@@ -37,11 +38,13 @@ def fetch():
             if len(index)<500:
                 raise ValueError("insufficient root identities")
             print("PUBLIC_PUBLISHER_INDEX",base,len(rows),len(index),sha(body))
-            destination().write_text(json.dumps({k:sorted(v) for k,v in index.items()}))
-            return
+            return index
         except Exception as exc:
             print("PUBLIC_INDEX_UNAVAILABLE",base,type(exc).__name__,getattr(exc,"code",None))
     raise SystemExit("No usable public publisher index")
 
 if __name__=="__main__":
-    fetch()
+    news=fetch(ROOTS)
+    for host,countries in fetch(BROADCAST).items():
+        news[host].update(countries)
+    destination().write_text(json.dumps({k:sorted(v) for k,v in news.items()}))

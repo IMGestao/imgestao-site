@@ -1,2 +1,2 @@
-# Regional metadata only. No candidate hosts transmitted. Reuse R2.
-MARKET_WEEK_REGIONS_20261101_V2
+# Final publisher directory pass with broadcaster metadata only.
+MARKET_WEEK_REGIONS_20261101_V3

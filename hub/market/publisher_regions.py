@@ -95,7 +95,7 @@ def project(store):
         raise ValueError("coverage")
     result=dict(schema=1,cubeSha256=CUBE_SHA,codes=CODES,rows=matrix,evidence=dict(evidence))
     packed=cube.g.packed(result)
-    create_verified(store,cube.g.PREFIX+"publisher-regions-v2.json.gz",packed)
+    create_verified(store,cube.g.PREFIX+"publisher-regions-v3.json.gz",packed)
     print("REGION_TOTALS",json.dumps(dict(zip(CODES,map(sum,zip(*matrix)))),sort_keys=True),sha(packed))
     print("REGION_META",json.dumps({k:v for k,v in result.items() if k!="rows"}))
     for i in range(0,len(matrix),80):

@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V2') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -675,7 +675,7 @@ jobs:
           python -B -m hub.market.agency_week_gold
 
   week-residual-projection:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && (contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') || contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') || contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V2')) }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && (contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') || contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') || contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -691,12 +691,12 @@ jobs:
         run: |
           case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in
             MARKET_WEEK_RESIDUAL_20261101_V1) python -B -m unittest hub.market.test_agency_week_residual -v ;;
-            MARKET_WEEK_REGIONS_20261101_V2) python -m pip install --disable-pip-version-check pycountry==24.6.1 && python -B -m unittest hub.market.test_agency_week_cube hub.market.test_agency_week_residual hub.market.test_publisher_regions -v ;;
+            MARKET_WEEK_REGIONS_20261101_V3) python -m pip install --disable-pip-version-check pycountry==24.6.1 && python -B -m unittest hub.market.test_agency_week_cube hub.market.test_agency_week_residual hub.market.test_publisher_regions -v ;;
             MARKET_WEEK_CUBE_20261101_V1) python -B -m unittest hub.market.test_agency_week_cube hub.market.test_agency_week_residual -v ;;
             *) exit 1 ;;
           esac
       - name: Load bounded public publisher metadata before private access
-        if: ${{ contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V2') }}
+        if: ${{ contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') }}
         run: python -B -m hub.market.public_publisher_index
       - name: Reconcile existing private Gold and persist minimal residual references
         env:
@@ -708,7 +708,7 @@ jobs:
           python -m pip install --disable-pip-version-check boto3==1.40.0
           case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in
             MARKET_WEEK_RESIDUAL_20261101_V1) python -B -m hub.market.agency_week_residual ;;
-            MARKET_WEEK_REGIONS_20261101_V2) python -B -m hub.market.publisher_regions ;;
+            MARKET_WEEK_REGIONS_20261101_V3) python -B -m hub.market.publisher_regions ;;
             MARKET_WEEK_CUBE_20261101_V1) python -B -m hub.market.agency_week_cube ;;
             *) exit 1 ;;
           esac
