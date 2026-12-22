@@ -40,3 +40,6 @@
 #history-other-news{margin-top:16px}
 .afp-reference-list li{grid-template-columns:minmax(0,1fr)}
 @media(max-width:600px){#history-other-news .afp-reference-panel{padding:8px;border:0}.history-months{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.history-months button{font-size:11px;padding:6px 2px}.history-months strong{font-size:15px}.history-pages label{order:-1;width:100%;text-align:center}}
+
+.market-topic-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr))}
+.market-topic-map button[aria-pressed=true]{outline:2px solid #e4f4ff;outline-offset:-4px}

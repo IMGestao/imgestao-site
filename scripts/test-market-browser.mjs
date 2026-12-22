@@ -32,17 +32,29 @@ try{
   assert.ok(await editorialLink.isVisible());
   assert.equal(await editorialLink.getAttribute("href"),"https://www.estadao.com.br/educacao/blog-fundacao-vanzolini/workflows-o-que-sao-e-como-estruturar-fluxos-de-trabalho/");
   await waitText("#market-kpi-0","14.203");
-  for(const [id,count] of [["market-agencies",6],["market-categories",17],["market-days",7]]){
+  for(const [id,count] of [["market-agencies",6],["market-days",7]]){
     const values=await page.locator("#"+id+" tbody td").allTextContents();
     assert.equal(values.length,count);
     assert.equal(values.reduce((sum,value)=>sum+Number(value.replaceAll(".","")),0),14203);
   }
+  const map=page.getByRole("region",{name:"Mapa de assuntos de mercado"});
+  const ranking=page.getByRole("region",{name:"Participação por assunto"});
+  const mapCounts=await map.locator("button strong").allTextContents();
+  assert.equal(mapCounts.length,17);
+  assert.equal(mapCounts.reduce((sum,value)=>sum+Number(value.replaceAll(".","")),0),14203);
+  assert.deepEqual(await ranking.locator("button strong").allTextContents(),mapCounts);
   await page.locator("#market-agency").selectOption("ap");
   await waitText("#market-selected-total","3.840");
   await waitText("#market-kpi-0","14.203");
-  await page.locator("#market-categories").getByRole("button",{name:"Política",exact:true}).click();
+  await map.getByRole("button",{name:/^Política /}).click();
   await waitText("#market-selected-total","1.562");
   assert.equal(await page.locator("#market-category").inputValue(),"politics");
+  const politicsBar=ranking.getByRole("button",{name:/^Política /});
+  assert.equal(await politicsBar.getAttribute("aria-pressed"),"true");
+  await politicsBar.click();
+  await waitText("#market-selected-total","3.840");
+  await politicsBar.click();
+  await waitText("#market-selected-total","1.562");
   await page.locator("#market-days").getByRole("button",{name:"04/11/2026",exact:true}).click();
   await waitText("#market-selected-total","499");
   await page.locator("#market-status").selectOption("no_candidate");

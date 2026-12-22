@@ -10,6 +10,7 @@ import PeriodFilter from "./PeriodFilter";
 import AfpReferences from "./AfpReferences";
 import OtherMarketNews from "./OtherMarketNews";
 import {formatMonth} from "./periodFormat";
+import "./beta04.css";
 import "./afp.css";
 
 const format=count=>count.toLocaleString("pt-BR");
@@ -54,6 +55,13 @@ export default function MarketDashboard(){
   if(!validateCube(cube,edition,topics))return <section className="beta04-panel" role="alert">Edição de mercado indisponível: falha de reconciliação dos indicadores.</section>;
   const selected=projectCube(cube,edition,filters);
   const change=(dimension,key)=>setFilters(old=>({...old,[dimension]:key}));
+  const categoryScope=filters.category==="all"?selected:projectCube(cube,edition,{...filters,category:"all"});
+  const categoryColors=["#438ecb","#c89a52","#35a889","#8b78bb","#668ea2"];
+  const categoryRanking=edition.categories.map((category,index)=>({
+    ...category,count:categoryScope.category[category.label],color:categoryColors[index%categoryColors.length],
+  })).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"pt-BR"));
+  const chartMax=Math.max(1,...categoryRanking.map(category=>category.count));
+  const toggleCategory=label=>change("category",filters.category===label?"all":label);
   const rows=(values,dimension,idKey,nameKey)=>values.map(r=>{
     const value=r[idKey],count=selected[dimension][value];
     return <tr key={value}><th scope="row"><button type="button" className="market-drill-button" aria-pressed={filters[dimension]===value} onClick={()=>change(dimension,filters[dimension]===value?"all":value)}>{r[nameKey]}</button></th><td>{format(count)}</td></tr>;
@@ -80,17 +88,34 @@ export default function MarketDashboard(){
         <span> · {percent(selected.total,edition.total)} do universo semanal</span>
       </div>
       {selected.total===0&&<p className="beta04-muted">Nenhum registro observado para essa combinação.</p>}
-      <p className="beta04-muted">Os filtros podem ser combinados. As tabelas refletem o recorte selecionado, e o indicador do universo semanal permanece inalterado. Uma publicação atribuída a mais de uma agência conta uma única vez no universo. A lista individual semanal aguarda aprovação para exibição.</p>
+      <p className="beta04-muted">Os filtros podem ser combinados. As tabelas refletem o recorte selecionado. O mapa e as barras mantêm visíveis as alternativas de assunto. Uma publicação atribuída a mais de uma agência conta uma única vez no universo. A lista individual semanal aguarda aprovação para exibição.</p>
     </section>
     <section className="beta04-panel" id="market-agencies">
       <h2>Notícias por agência</h2>
       <div className="afp-table"><table><thead><tr><th scope="col">Agência</th><th scope="col">Registros</th></tr></thead><tbody>{rows([...edition.agencies].sort((a,b)=>b.count-a.count),"agency","id","name")}</tbody></table></div>
     </section>
-    <section className="beta04-panel" id="market-categories">
-      <h2>Assuntos monitorados</h2>
-      <p className="beta04-muted">Classificação automática em categorias de primeiro nível do IPTC Media Topics, ainda sem validação independente de precisão.</p>
-      <div className="afp-table"><table><thead><tr><th scope="col">Assunto</th><th scope="col">Registros</th></tr></thead><tbody>{rows([...edition.categories].sort((a,b)=>b.count-a.count),"category","label","name")}</tbody></table></div>
-    </section>
+    <div className="beta04-visuals" id="market-categories">
+      <section className="beta04-panel" aria-labelledby="market-map-title">
+        <h2 id="market-map-title">Mapa de assuntos de mercado</h2>
+        <p className="beta04-muted">Distribuição pelo assunto principal na classificação preliminar IPTC. Os percentuais usam as {format(categoryScope.total)} notícias que atendem aos filtros de agência, dia e aderência à IM.</p>
+        <div className="beta04-map market-topic-map">
+          {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
+            style={{"--tile":category.color}} onClick={()=>toggleCategory(category.label)}>
+            <span>{category.name}</span><strong>{format(category.count)}</strong><small>{percent(category.count,categoryScope.total)}</small>
+          </button>)}
+        </div>
+      </section>
+      <section className="beta04-panel market-ranking" aria-labelledby="market-ranking-title">
+        <h2 id="market-ranking-title">Participação por assunto</h2>
+        <div className="beta04-bars">
+          {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
+            onClick={()=>toggleCategory(category.label)}>
+            <span>{category.name}</span><div aria-hidden="true"><i style={{width:(category.count/chartMax*100)+"%",background:category.color}}/></div>
+            <strong>{format(category.count)}</strong>
+          </button>)}
+        </div>
+      </section>
+    </div>
     <section className="beta04-panel" id="market-days">
       <h2>Evolução diária</h2>
       <div className="afp-table"><table><thead><tr><th scope="col">Dia de observação</th><th scope="col">Registros</th></tr></thead><tbody>{rows(edition.daily.map(r=>({...r,name:r.date.split("-").reverse().join("/")})),"day","date","name")}</tbody></table></div>
