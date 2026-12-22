@@ -2,11 +2,12 @@ import {useEffect,useState} from "react";
 import {Link,useLocation,useSearchParams} from "react-router-dom";
 import edition from "./market-weekly-summary.json";
 import cube from "./market-weekly-cube.json";
+import geographyAudit from "./market-geography-audit.json";
 import origins from "./market-weekly-origins.json";
 import PublisherMap from "./PublisherMap";
 import historyData from "./afp-display.json";
 import {readEdition,seriesFor} from "./afpMetrics";
-import {validateCube,validateRegions,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
+import {validateCube,validateRegions,validateGeographyAudit,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
 import {topics} from "./topics";
 import PeriodFilter from "./PeriodFilter";
 import AfpReferences from "./AfpReferences";
@@ -104,7 +105,7 @@ export default function MarketDashboard(){
       <Link className="history-shortcut" to="/observatorio/?dados=mercado&historico=afp">Consultar histórico da AFP</Link>
     </aside>
     <div className="beta04-content">
-      {geo?<PublisherMap evidence={geo.evidence} counts={selected.regions} period={edition.period} region={filters.region}
+      {geo?<PublisherMap evidence={geo.evidence} audit={validateGeographyAudit(geographyAudit,geo,cube)?geographyAudit:null} counts={selected.regions} period={edition.period} region={filters.region}
         onSelect={code=>change("region",code)}/>:<p role="alert">Origem geográfica indisponível para esta edição.</p>}
       {selected.total===0&&<p className="beta04-muted" role="status">Nenhum registro observado para essa combinação.</p>}
       <section id="market-categories" className="beta04-panel" aria-labelledby="market-map-title">
