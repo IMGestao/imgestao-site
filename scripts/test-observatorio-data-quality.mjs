@@ -62,3 +62,20 @@ test("drill-down supports only observed independent groups, not invented interse
   assert.equal(weeklySelection(weekly,"status:no_candidate").count,13733);
   assert.equal(weeklySelection(weekly,"agency:ap&category:politics"),null);
 });
+
+import {validateCube,projectCube,emptyWeekFilters} from "../src/features/observatorio/marketWeeklyMetrics.js";
+const cube=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-cube.json",import.meta.url)));
+test("verified cube reconciles all four dimensions and rejects corrupt cells",()=>{
+  assert.equal(validateCube(cube,weekly,topics),true);
+  assert.equal(cube.cells.length,812);
+  for(const change of [d=>d.cells[0][4]++,d=>d.cells.push(d.cells[0]),d=>d.cells[0][1]=["unknown"],d=>d.cells[0][3]="unknown",d=>d.reference_publication_approved=true]){
+    const copy=structuredClone(cube);change(copy);
+    assert.equal(validateCube(copy,weekly,topics),false);
+  }
+});
+test("verified combined filters reproduce the stored intersections",()=>{
+  const filter={...emptyWeekFilters,agency:"ap",category:"politics"};
+  assert.equal(projectCube(cube,weekly,filter).total,1562);
+  assert.equal(projectCube(cube,weekly,{...filter,day:"2026-11-04",status:"no_candidate"}).total,499);
+  assert.equal(projectCube(cube,weekly,{...filter,day:"2026-11-04",status:"review"}).total,0);
+});

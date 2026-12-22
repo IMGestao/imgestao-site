@@ -35,3 +35,43 @@ export function weeklySelections(edition){
 export function weeklySelection(edition,key){
   return weeklySelections(edition).find(r=>r.key===key)||null;
 }
+
+export const emptyWeekFilters={agency:"all",category:"all",day:"all",status:"all"};
+export function projectCube(cube,edition,filters=emptyWeekFilters){
+  const agency=Object.fromEntries(edition.agencies.map(r=>[r.id,0]));
+  const category=Object.fromEntries(edition.categories.map(r=>[r.label,0]));
+  const day=Object.fromEntries(edition.daily.map(r=>[r.date,0]));
+  const status=Object.fromEntries(Object.keys(relevanceLabels).map(k=>[k,0]));
+  let total=0;
+  for(const [d,members,c,s,n] of cube.cells){
+    const date=edition.daily[d-1].date;
+    if((filters.agency!=="all"&&!members.includes(filters.agency))||
+       (filters.category!=="all"&&filters.category!==c)||
+       (filters.day!=="all"&&filters.day!==date)||
+       (filters.status!=="all"&&filters.status!==s))continue;
+    total+=n;for(const a of members)agency[a]+=n;
+    category[c]+=n;day[date]+=n;status[s]+=n;
+  }
+  return {total,agency,category,day,status};
+}
+export function validateCube(cube,edition,topics){
+  if(!validateWeekly(edition,topics)||cube?.schema!==1||cube.total!==edition.total||
+     cube.reference_publication_approved!==false||!Array.isArray(cube.period)||cube.period[0]!==edition.periodStart||
+     cube.period[1]!==edition.periodEnd||!Array.isArray(cube.cells)||!cube.cells.length||
+     JSON.stringify(cube.dimensions)!==JSON.stringify(["day","agency_memberships","category","status","count"]))return false;
+  const agency=new Set(edition.agencies.map(r=>r.id)),category=new Set(edition.categories.map(r=>r.label));
+  const seen=new Set();
+  for(const cell of cube.cells){
+    if(!Array.isArray(cell)||cell.length!==5)return false;
+    const [d,members,c,s,n]=cell;
+    if(!Number.isInteger(d)||d<1||d>7||!Array.isArray(members)||!members.length||new Set(members).size!==members.length||
+       !members.every(a=>agency.has(a))||!category.has(c)||!Object.hasOwn(relevanceLabels,s)||!safeCount(n)||n===0)return false;
+    const key=JSON.stringify([d,[...members].sort(),c,s]);
+    if(seen.has(key))return false;
+    seen.add(key);
+  }
+  const p=projectCube(cube,edition);
+  return p.total===edition.total&&edition.agencies.every(r=>p.agency[r.id]===r.count)&&
+    edition.categories.every(r=>p.category[r.label]===r.count)&&edition.daily.every(r=>p.day[r.date]===r.count)&&
+    Object.entries(edition.relevance).every(([k,n])=>p.status[k]===n);
+}

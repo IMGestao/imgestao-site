@@ -37,14 +37,21 @@ try{
     assert.equal(values.length,count);
     assert.equal(values.reduce((sum,value)=>sum+Number(value.replaceAll(".","")),0),14203);
   }
-  await page.locator("#market-cut").selectOption("agency:ap");
+  await page.locator("#market-agency").selectOption("ap");
   await waitText("#market-selected-total","3.840");
   await waitText("#market-kpi-0","14.203");
   await page.locator("#market-categories").getByRole("button",{name:"Política",exact:true}).click();
-  await waitText("#market-selected-total","4.479");
-  assert.equal(await page.locator("#market-cut").inputValue(),"category:politics");
+  await waitText("#market-selected-total","1.562");
+  assert.equal(await page.locator("#market-category").inputValue(),"politics");
   await page.locator("#market-days").getByRole("button",{name:"04/11/2026",exact:true}).click();
-  await waitText("#market-selected-total","2.646");
+  await waitText("#market-selected-total","499");
+  await page.locator("#market-status").selectOption("no_candidate");
+  await waitText("#market-selected-total","499");
+  await page.locator("#market-status").selectOption("review");
+  await waitText("#market-selected-total","0");
+  assert.ok(await page.getByText("Nenhum registro observado para essa combinação.",{exact:true}).isVisible());
+  await page.getByRole("button",{name:"Limpar recorte semanal",exact:true}).click();
+  await waitText("#market-selected-total","14.203");
   const residual=page.locator("#market-other-news");
   assert.match(await residual.locator("summary").innerText(),/14\.185/);
   await residual.locator("summary").click();

@@ -29,3 +29,7 @@ assert.equal(annual.flatMap(r=>r.counts).reduce((a,b)=>a+b,0),499);
 import {validateWeekly} from "../src/features/observatorio/marketWeeklyMetrics.js";
 const weekly=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-summary.json",import.meta.url)));
 assert.equal(validateWeekly(weekly,topics),true,"Edição semanal multiagência inconsistente");
+
+import {validateCube} from "../src/features/observatorio/marketWeeklyMetrics.js";
+const cube=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-cube.json",import.meta.url)));
+assert.equal(validateCube(cube,weekly,topics),true,"Cruzamentos semanais inconsistentes");

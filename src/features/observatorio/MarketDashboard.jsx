@@ -1,9 +1,10 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
 import edition from "./market-weekly-summary.json";
+import cube from "./market-weekly-cube.json";
 import historyData from "./afp-display.json";
 import {readEdition,seriesFor} from "./afpMetrics";
-import {validateWeekly,weeklySelections,weeklySelection,relevanceLabels} from "./marketWeeklyMetrics";
+import {validateCube,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
 import {topics,axes} from "./topics";
 import PeriodFilter from "./PeriodFilter";
 import AfpReferences from "./AfpReferences";
@@ -42,12 +43,13 @@ function HistoricalCoverage(){
 }
 
 export default function MarketDashboard(){
-  const [key,setKey]=useState("all");
-  if(!validateWeekly(edition,topics))return <section className="beta04-panel" role="alert">Edição de mercado indisponível: falha de reconciliação dos indicadores.</section>;
-  const choices=weeklySelections(edition),selected=weeklySelection(edition,key);
+  const [filters,setFilters]=useState({...emptyWeekFilters});
+  if(!validateCube(cube,edition,topics))return <section className="beta04-panel" role="alert">Edição de mercado indisponível: falha de reconciliação dos indicadores.</section>;
+  const selected=projectCube(cube,edition,filters);
+  const change=(dimension,key)=>setFilters(old=>({...old,[dimension]:key}));
   const rows=(values,dimension,idKey,nameKey)=>values.map(r=>{
-    const value=dimension+":"+r[idKey];
-    return <tr key={value}><th scope="row"><button type="button" className="market-drill-button" aria-pressed={key===value} onClick={()=>setKey(key===value?"all":value)}>{r[nameKey]}</button></th><td>{format(r.count)}</td></tr>;
+    const value=r[idKey],count=selected[dimension][value];
+    return <tr key={value}><th scope="row"><button type="button" className="market-drill-button" aria-pressed={filters[dimension]===value} onClick={()=>change(dimension,filters[dimension]===value?"all":value)}>{r[nameKey]}</button></th><td>{format(count)}</td></tr>;
   });
   return <div className="market-dashboard afp">
     <div className="afp-heading"><h2>Notícias monitoradas</h2><p>{edition.period} · GDELT</p></div>
@@ -59,15 +61,19 @@ export default function MarketDashboard(){
     <section className="beta04-panel" id="market-explore">
       <h2>Explorar o universo monitorado</h2>
       <div className="afp-reference-filters">
-        <label>Recorte disponível<select id="market-cut" value={key} onChange={e=>setKey(e.target.value)}><option value="all">Toda a edição semanal</option>{["Agência","Assunto IPTC","Dia observado","Aderência à IM"].map(d=><optgroup key={d} label={d}>{choices.filter(r=>r.dimension===d).map(r=><option key={r.key} value={r.key}>{r.label}</option>)}</optgroup>)}</select></label>
-        <button className="afp-more" type="button" onClick={()=>setKey("all")}>Limpar recorte semanal</button>
+        <label>Agência<select id="market-agency" value={filters.agency} onChange={e=>change("agency",e.target.value)}><option value="all">Todas</option>{edition.agencies.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+        <label>Assunto IPTC<select id="market-category" value={filters.category} onChange={e=>change("category",e.target.value)}><option value="all">Todos</option>{[...edition.categories].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")).map(r=><option key={r.label} value={r.label}>{r.name}</option>)}</select></label>
+        <label>Dia observado<select id="market-day" value={filters.day} onChange={e=>change("day",e.target.value)}><option value="all">Toda a semana</option>{edition.daily.map(r=><option key={r.date} value={r.date}>{r.date.split("-").reverse().join("/")}</option>)}</select></label>
+        <label>Aderência à IM<select id="market-status" value={filters.status} onChange={e=>change("status",e.target.value)}><option value="all">Todas as situações</option>{Object.entries(relevanceLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+        <button className="afp-more" type="button" onClick={()=>setFilters({...emptyWeekFilters})}>Limpar recorte semanal</button>
       </div>
       <div className="market-selection" aria-live="polite">
-        <p>{selected?selected.dimension+" · "+selected.label:"Toda a edição semanal"}</p>
-        <strong id="market-selected-total">{format(selected?.count??edition.total)}</strong>
-        <span> · {percent(selected?.count??edition.total,edition.total)} do universo semanal</span>
+        <p>Notícias no recorte selecionado</p>
+        <strong id="market-selected-total">{format(selected.total)}</strong>
+        <span> · {percent(selected.total,edition.total)} do universo semanal</span>
       </div>
-      <p className="beta04-muted">Selecione um único grupo por vez. As tabelas exibem distribuições completas, independentes; cruzamentos entre agência, assunto, dia e aderência ainda não estão disponíveis. A lista individual semanal aguarda aprovação para exibição.</p>
+      {selected.total===0&&<p className="beta04-muted">Nenhum registro observado para essa combinação.</p>}
+      <p className="beta04-muted">Os filtros podem ser combinados. As tabelas refletem o recorte selecionado, e o indicador do universo semanal permanece inalterado. Uma publicação atribuída a mais de uma agência conta uma única vez no universo. A lista individual semanal aguarda aprovação para exibição.</p>
     </section>
     <section className="beta04-panel" id="market-agencies">
       <h2>Notícias por agência</h2>
@@ -84,14 +90,14 @@ export default function MarketDashboard(){
     </section>
     <section className="beta04-panel" id="market-references">
       <h2>Relevância para a IM</h2>
-      <p className="beta04-muted">Candidaturas estratégicas preliminares. {format(edition.relevance.strategic_candidate)} notícias com {format(Object.values(edition.candidates).reduce((a,b)=>a+b,0))} incidências nos 19 temas.</p>
+      <p className="beta04-muted">Edição semanal completa, independentemente dos filtros acima. Candidaturas estratégicas preliminares. {format(edition.relevance.strategic_candidate)} notícias com {format(Object.values(edition.candidates).reduce((a,b)=>a+b,0))} incidências nos 19 temas.</p>
       <div className="afp-axes">{axes.map((axis,i)=><Link key={axis} to={"/observatorio/temas/?origem=mercado&eixo="+["estrategia-e-execucao","governanca-e-gestao","transformacao-organizacional-e-digital"][i]} className="afp-more">{axis} · {format(topics.filter(t=>t.axis===i).reduce((sum,t)=>sum+edition.candidates[t.id],0))} incidências</Link>)}</div>
       <p><Link to="/observatorio/temas/?origem=mercado">Abrir os 19 temas estratégicos</Link></p>
     </section>
     <section className="beta04-panel" id="market-other-news">
       <details>
         <summary><strong>Outras notícias</strong> · {format(edition.references.residualCount)} registros fora do grupo candidato</summary>
-        <p className="beta04-muted">Grupo complementar, não é um quarto eixo nem um vigésimo tema. Sem candidato não significa irrelevância comprovada; revisão permanece em aberto.</p>
+        <p className="beta04-muted">Grupo complementar na edição semanal inteira, não é um quarto eixo nem um vigésimo tema. A tabela abaixo segue o recorte selecionado. Sem candidato não significa irrelevância comprovada; revisão permanece em aberto.</p>
         <div className="afp-table"><table><thead><tr><th scope="col">Situação</th><th scope="col">Registros</th></tr></thead><tbody>{rows(Object.entries(relevanceLabels).map(([id,name])=>({id,name,count:edition.relevance[id]})),"status","id","name")}</tbody></table></div>
         <p className="beta04-muted">A projeção individual de {format(edition.references.residualCount)} referências foi reconciliada e permanece privada. Os links serão liberados após validação para exibição.</p>
       </details>
@@ -103,6 +109,6 @@ export default function MarketDashboard(){
       <p className="beta04-muted">Estadão · Blog Fundação Vanzolini · Governança e gestão · Gestão de Processos</p>
       <p className="beta04-muted">Seleção manual, fora dos indicadores.</p>
     </section>
-    <details className="beta04-panel"><summary>Fonte e critérios de contagem</summary><p>GDELT · cobertura observada nas fontes monitoradas, não produção editorial integral. Cada URL observada em um veículo pode representar uma publicação distinta. O consolidado semanal é a soma reconciliada das sete partições diárias; não infere união com o histórico anual.</p><p><a href={edition.source} target="_blank" rel="noopener noreferrer">Execução de consolidação semanal</a> · <a href={edition.references.source} target="_blank" rel="noopener noreferrer">Reconciliação dos grupos residuais</a></p></details>
+    <details className="beta04-panel"><summary>Fonte e critérios de contagem</summary><p>GDELT · cobertura observada nas fontes monitoradas, não produção editorial integral. Cada URL observada em um veículo pode representar uma publicação distinta. O consolidado semanal reconcilia URLs distintas nas sete partições diárias; não infere união com o histórico anual.</p><p><a href={edition.source} target="_blank" rel="noopener noreferrer">Execução de consolidação semanal</a> · <a href={edition.references.source} target="_blank" rel="noopener noreferrer">Reconciliação dos grupos residuais</a> · <a href={cube.source} target="_blank" rel="noopener noreferrer">Cruzamentos verificados</a></p></details>
   </div>;
 }
