@@ -63,6 +63,7 @@ jobs:
           R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
           R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
           R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+          AFP_READ_EXISTING_ONLY: 'yes'
         run: python3 -B -m hub.market.afp_archive
       - name: Verify authenticated job and estimate GAL query only
         run: |

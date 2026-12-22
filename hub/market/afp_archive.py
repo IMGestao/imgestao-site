@@ -44,8 +44,10 @@ def retrieve():
     params.extend(bq.ScalarQueryParameter(k,"STRING",v) for k,v in patterns.items())
     try:
         job=c.get_job(JOB,location="US")
+        print("ARCHIVE_REUSE_EXISTING_JOB",flush=True)
         if job.query not in (historic,sql): raise ValueError("job mismatch")
     except NotFound:
+        if __import__("os").environ.get("AFP_READ_EXISTING_ONLY")=="yes": raise
         def estimate(q):
             return c.query(q,location="US",job_config=bq.QueryJobConfig(dry_run=True,use_query_cache=False,query_parameters=params)).total_bytes_processed
         chosen=historic
@@ -95,8 +97,9 @@ def partition(rows,baseline,refs):
             observed_at=str(r["first_day"]),strategic_topics=topics,classification_version=baseline["method"]),ensure_ascii=False))
     print("ARCHIVE_INPUT",len(seen),len(linked),sum(c["indexed_rows"] for c in totals.values()),flush=True)
     for r in baseline["monthly"]:
-        k=(r["scope"],r["month"])
+        k=(r["scope"],r["month"][:7])
         if len(hosts[k])!=r["observed_hosts"] or any(totals[k][n]!=r[n] for n in ("indexed_rows","distinct_urls",*p.METRICS)):
+            print("ARCHIVE_DIFF",k,[n for n in ("indexed_rows","distinct_urls",*p.METRICS) if totals[k][n]!=r[n]])
             raise ValueError("baseline")
     if len(seen)!=102649 or len(linked)!=499 or linked!=refs: raise ValueError("references")
     return batches
