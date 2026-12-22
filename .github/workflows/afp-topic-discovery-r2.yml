@@ -32,7 +32,7 @@ jobs:
           path: ${{ runner.temp }}/market-topic-discovery.json
           retention-days: 7
   recover-references:
-    if: github.repository_id == '1179230267' && github.event_name == 'push'
+    if: github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'AFP_HISTORY_DISPLAY_V1')
     runs-on: ubuntu-latest
     timeout-minutes: 28
     steps:
@@ -139,3 +139,54 @@ jobs:
           path: ${{ runner.temp }}/afp-editoria-cobertura.json
           retention-days: 14
           if-no-files-found: error
+
+  project-history:
+    if: github.repository_id == '1179230267' && github.event_name == 'push' && github.ref == 'refs/heads/feature/observatorio-qualidade-dados' && contains(github.event.head_commit.message, 'AFP_HISTORY_DISPLAY_V1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Confirm projection mode and test reference validation
+        run: |
+          test "$(tail -n 1 .github/afp-references-recovery.txt)" = AFP_HISTORY_DISPLAY_V1
+          python3 -B -m unittest hub.market.test_afp_references_r2 -v
+          python3 -m venv "$RUNNER_TEMP/history"
+          "$RUNNER_TEMP/history/bin/python" -m pip install boto3==1.40.0
+      - name: Read verified Silver and project only display fields
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/history/bin/python" -B -m hub.market.afp_history_display'
+      - name: Check browser URL policy and exact public field set
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {isSafeReferenceUrl} from './src/features/observatorio/afpReferences.js';
+          const root='public/observatorio/market/history-v1/';
+          let n=0,invalid=0;
+          for(const file of fs.readdirSync(root)){
+            if(!/^(2025-12|2026-(0[1-9]|1[01]))\.json$/.test(file))throw Error('unknown month');
+            for (const row of JSON.parse(fs.readFileSync(root+file))){
+              const [day,c,title,url]=row;
+              n++;
+              if(row.length!==4||!day.startsWith(file.slice(0,7))||![0,1].includes(c)||!title||!isSafeReferenceUrl(url))invalid++;
+            }
+          }
+          console.log('DISPLAY_FIELDS',n,invalid);
+          if(n!==102150||invalid)process.exit(1);
+          JS
+      - name: Publish verified projection only to the existing preview branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- public/observatorio/market/history-v1/*.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish monthly public news references for the Observatory preview'
+          gh auth setup-git
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
