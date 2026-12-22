@@ -23,8 +23,10 @@
 
 .market-drill-button{padding:5px 4px;color:#c3e3fb;background:transparent;border:1px solid transparent;border-radius:4px;text-align:left;font:inherit;cursor:pointer;overflow-wrap:anywhere;max-width:100%}
 .market-drill-button:hover,.market-drill-button:focus-visible,.market-drill-button[aria-pressed=true]{border-color:#78d9c3;background:#24485b;color:#fff}
-#market-explore{margin-bottom:14px}
-#market-explore .afp-reference-filters{margin-bottom:0}
+.market-filter-fields > div{min-width:0}
+@media(min-width:701px) and (max-width:1050px){
+  .market-filter-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+}
 #market-history .beta04-kpis{margin-top:1rem}
 
 .history-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px;margin:16px 0}

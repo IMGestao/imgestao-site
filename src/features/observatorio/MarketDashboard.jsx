@@ -66,66 +66,82 @@ export default function MarketDashboard(){
     const value=r[idKey],count=selected[dimension][value];
     return <tr key={value}><th scope="row"><button type="button" className="market-drill-button" aria-pressed={filters[dimension]===value} onClick={()=>change(dimension,filters[dimension]===value?"all":value)}>{r[nameKey]}</button></th><td>{format(count)}</td></tr>;
   });
-  return <div className="market-dashboard afp">
-    <section className="beta04-panel" id="market-explore">
-      <h2>Explorar o universo monitorado</h2>
-      <div className="afp-reference-filters">
-        <label>Agência<select id="market-agency" value={filters.agency} onChange={e=>change("agency",e.target.value)}><option value="all">Todas</option>{edition.agencies.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-        <label>Assunto IPTC<select id="market-category" value={filters.category} onChange={e=>change("category",e.target.value)}><option value="all">Todos</option>{[...edition.categories].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")).map(r=><option key={r.label} value={r.label}>{r.name}</option>)}</select></label>
-        <label>Dia observado<select id="market-day" value={filters.day} onChange={e=>change("day",e.target.value)}><option value="all">Toda a semana</option>{edition.daily.map(r=><option key={r.date} value={r.date}>{r.date.split("-").reverse().join("/")}</option>)}</select></label>
-        <label>Aderência à IM<select id="market-status" value={filters.status} onChange={e=>change("status",e.target.value)}><option value="all">Todas as situações</option>{Object.entries(relevanceLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-        <button className="afp-more" type="button" onClick={()=>setFilters({...emptyWeekFilters})}>Limpar recorte semanal</button>
-      </div>
-      {selected.total===0&&<p className="beta04-muted" role="status">Nenhum registro observado para essa combinação.</p>}
-    </section>
-    <div className="beta04-visuals" id="market-categories">
-      <section className="beta04-panel" aria-labelledby="market-map-title">
-        <h2 id="market-map-title">Mapa de assuntos de mercado</h2>
-        <p className="beta04-muted">Distribuição pelo assunto principal na classificação preliminar IPTC. Os percentuais usam as {format(categoryScope.total)} notícias que atendem aos filtros de agência, dia e aderência à IM.</p>
-        <div className="beta04-map market-topic-map">
-          {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
-            style={{"--tile":category.color}} onClick={()=>toggleCategory(category.label)}>
-            <span>{category.name}</span><strong>{format(category.count)}</strong><small>{percent(category.count,categoryScope.total)}</small>
-          </button>)}
+  return <div className="market-dashboard afp beta04-layout">
+    <aside className="beta04-filters" id="market-explore" aria-labelledby="market-filters-title">
+      <details open>
+        <summary id="market-filters-title">Filtros de exploração</summary>
+        <div className="market-filter-fields">
+          <div>
+            <label htmlFor="market-agency">Agência</label>
+            <select id="market-agency" value={filters.agency} onChange={e=>change("agency",e.target.value)}><option value="all">Todas</option>{edition.agencies.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
+          </div>
+          <div>
+            <label htmlFor="market-category">Assunto IPTC</label>
+            <select id="market-category" value={filters.category} onChange={e=>change("category",e.target.value)}><option value="all">Todos</option>{[...edition.categories].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")).map(r=><option key={r.label} value={r.label}>{r.name}</option>)}</select>
+          </div>
+          <div>
+            <label htmlFor="market-day">Dia observado</label>
+            <select id="market-day" value={filters.day} onChange={e=>change("day",e.target.value)}><option value="all">Toda a semana</option>{edition.daily.map(r=><option key={r.date} value={r.date}>{r.date.split("-").reverse().join("/")}</option>)}</select>
+          </div>
+          <div>
+            <label htmlFor="market-status">Aderência à IM</label>
+            <select id="market-status" value={filters.status} onChange={e=>change("status",e.target.value)}><option value="all">Todas as situações</option>{Object.entries(relevanceLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
+          </div>
         </div>
-      </section>
-      <section className="beta04-panel market-ranking" aria-labelledby="market-ranking-title">
-        <h2 id="market-ranking-title">Participação por assunto</h2>
-        <div className="beta04-bars">
-          {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
-            onClick={()=>toggleCategory(category.label)}>
-            <span>{category.name}</span><div aria-hidden="true"><i style={{width:(category.count/chartMax*100)+"%",background:category.color}}/></div>
-            <strong>{format(category.count)}</strong>
-          </button>)}
-        </div>
-      </section>
-    </div>
-    <section className="beta04-panel" id="market-days">
-      <h2>Evolução diária</h2>
-      <div className="afp-table"><table><thead><tr><th scope="col">Dia de observação</th><th scope="col">Registros</th></tr></thead><tbody>{rows(edition.daily.map(r=>({...r,name:r.date.split("-").reverse().join("/")})),"day","date","name")}</tbody></table></div>
-    </section>
-    <section className="beta04-panel" id="market-references">
-      <h2>Relevância para a IM</h2>
-      <p className="beta04-muted">Edição semanal completa, independentemente dos filtros acima. Candidaturas estratégicas preliminares. {format(edition.relevance.strategic_candidate)} notícias com {format(Object.values(edition.candidates).reduce((a,b)=>a+b,0))} incidências nos 19 temas.</p>
-      <div className="afp-axes">{axes.map((axis,i)=><Link key={axis} to={"/observatorio/temas/?origem=mercado&eixo="+["estrategia-e-execucao","governanca-e-gestao","transformacao-organizacional-e-digital"][i]} className="afp-more">{axis} · {format(topics.filter(t=>t.axis===i).reduce((sum,t)=>sum+edition.candidates[t.id],0))} incidências</Link>)}</div>
-      <p><Link to="/observatorio/temas/?origem=mercado">Abrir os 19 temas estratégicos</Link></p>
-    </section>
-    <section className="beta04-panel" id="market-other-news">
-      <details>
-        <summary><strong>Outras notícias</strong> · {format(edition.references.residualCount)} registros fora do grupo candidato</summary>
-        <p className="beta04-muted">Grupo complementar na edição semanal inteira, não é um quarto eixo nem um vigésimo tema. A tabela abaixo segue o recorte selecionado. Sem candidato não significa irrelevância comprovada; revisão permanece em aberto.</p>
-        <div className="afp-table"><table><thead><tr><th scope="col">Situação</th><th scope="col">Registros</th></tr></thead><tbody>{rows(Object.entries(relevanceLabels).map(([id,name])=>({id,name,count:edition.relevance[id]})),"status","id","name")}</tbody></table></div>
-        <p className="beta04-muted">A projeção individual de {format(edition.references.residualCount)} referências foi reconciliada e permanece privada. Os links serão liberados após validação para exibição.</p>
+        <button className="beta04-reset" type="button" onClick={()=>setFilters({...emptyWeekFilters})}>Limpar filtros</button>
       </details>
-    </section>
-    <a className="history-shortcut" href="/observatorio/?dados=mercado&historico=outras#history-other-news">Explorar as 102.150 outras notícias do histórico anual</a>
-    <HistoricalCoverage/>
-    <section className="beta04-panel" id="market-editorial-references" aria-labelledby="market-editorial-heading">
-      <h2 id="market-editorial-heading">Referências editoriais</h2>
-      <p><a href="https://www.estadao.com.br/educacao/blog-fundacao-vanzolini/workflows-o-que-sao-e-como-estruturar-fluxos-de-trabalho/" target="_blank" rel="noopener noreferrer">Workflows: o que são e como estruturar fluxos de trabalho</a></p>
-      <p className="beta04-muted">Estadão · Blog Fundação Vanzolini · Governança e gestão · Gestão de Processos</p>
-      <p className="beta04-muted">Seleção manual, fora dos indicadores.</p>
-    </section>
-    <details className="beta04-panel"><summary>Fonte e critérios de contagem</summary><p>GDELT · cobertura observada nas fontes monitoradas, não produção editorial integral. Cada URL observada em um veículo pode representar uma publicação distinta. O consolidado semanal reconcilia URLs distintas nas sete partições diárias; não infere união com o histórico anual.</p><p><a href={edition.source} target="_blank" rel="noopener noreferrer">Execução de consolidação semanal</a> · <a href={edition.references.source} target="_blank" rel="noopener noreferrer">Reconciliação dos grupos residuais</a> · <a href={cube.source} target="_blank" rel="noopener noreferrer">Cruzamentos verificados</a></p></details>
+    </aside>
+    <div className="beta04-content">
+      {selected.total===0&&<p className="beta04-muted" role="status">Nenhum registro observado para essa combinação.</p>}
+      <div className="beta04-visuals" id="market-categories">
+        <section className="beta04-panel" aria-labelledby="market-map-title">
+          <h2 id="market-map-title">Mapa de assuntos de mercado</h2>
+          <p className="beta04-muted">Distribuição pelo assunto principal na classificação preliminar IPTC. Os percentuais usam as {format(categoryScope.total)} notícias que atendem aos filtros de agência, dia e aderência à IM.</p>
+          <div className="beta04-map market-topic-map">
+            {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
+              style={{"--tile":category.color}} onClick={()=>toggleCategory(category.label)}>
+              <span>{category.name}</span><strong>{format(category.count)}</strong><small>{percent(category.count,categoryScope.total)}</small>
+            </button>)}
+          </div>
+        </section>
+        <section className="beta04-panel market-ranking" aria-labelledby="market-ranking-title">
+          <h2 id="market-ranking-title">Participação por assunto</h2>
+          <div className="beta04-bars">
+            {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
+              onClick={()=>toggleCategory(category.label)}>
+              <span>{category.name}</span><div aria-hidden="true"><i style={{width:(category.count/chartMax*100)+"%",background:category.color}}/></div>
+              <strong>{format(category.count)}</strong>
+            </button>)}
+          </div>
+        </section>
+      </div>
+      <section className="beta04-panel" id="market-days">
+        <h2>Evolução diária</h2>
+        <div className="afp-table"><table><thead><tr><th scope="col">Dia de observação</th><th scope="col">Registros</th></tr></thead><tbody>{rows(edition.daily.map(r=>({...r,name:r.date.split("-").reverse().join("/")})),"day","date","name")}</tbody></table></div>
+      </section>
+      <section className="beta04-panel" id="market-references">
+        <h2>Relevância para a IM</h2>
+        <p className="beta04-muted">Edição semanal completa, independentemente dos filtros acima. Candidaturas estratégicas preliminares. {format(edition.relevance.strategic_candidate)} notícias com {format(Object.values(edition.candidates).reduce((a,b)=>a+b,0))} incidências nos 19 temas.</p>
+        <div className="afp-axes">{axes.map((axis,i)=><Link key={axis} to={"/observatorio/temas/?origem=mercado&eixo="+["estrategia-e-execucao","governanca-e-gestao","transformacao-organizacional-e-digital"][i]} className="afp-more">{axis} · {format(topics.filter(t=>t.axis===i).reduce((sum,t)=>sum+edition.candidates[t.id],0))} incidências</Link>)}</div>
+        <p><Link to="/observatorio/temas/?origem=mercado">Abrir os 19 temas estratégicos</Link></p>
+      </section>
+      <section className="beta04-panel" id="market-other-news">
+        <details>
+          <summary><strong>Outras notícias</strong> · {format(edition.references.residualCount)} registros fora do grupo candidato</summary>
+          <p className="beta04-muted">Grupo complementar na edição semanal inteira, não é um quarto eixo nem um vigésimo tema. A tabela abaixo segue o recorte selecionado. Sem candidato não significa irrelevância comprovada; revisão permanece em aberto.</p>
+          <div className="afp-table"><table><thead><tr><th scope="col">Situação</th><th scope="col">Registros</th></tr></thead><tbody>{rows(Object.entries(relevanceLabels).map(([id,name])=>({id,name,count:edition.relevance[id]})),"status","id","name")}</tbody></table></div>
+          <p className="beta04-muted">A projeção individual de {format(edition.references.residualCount)} referências foi reconciliada e permanece privada. Os links serão liberados após validação para exibição.</p>
+        </details>
+      </section>
+      <a className="history-shortcut" href="/observatorio/?dados=mercado&historico=outras#history-other-news">Explorar as 102.150 outras notícias do histórico anual</a>
+      <HistoricalCoverage/>
+      <section className="beta04-panel" id="market-editorial-references" aria-labelledby="market-editorial-heading">
+        <h2 id="market-editorial-heading">Referências editoriais</h2>
+        <p><a href="https://www.estadao.com.br/educacao/blog-fundacao-vanzolini/workflows-o-que-sao-e-como-estruturar-fluxos-de-trabalho/" target="_blank" rel="noopener noreferrer">Workflows: o que são e como estruturar fluxos de trabalho</a></p>
+        <p className="beta04-muted">Estadão · Blog Fundação Vanzolini · Governança e gestão · Gestão de Processos</p>
+        <p className="beta04-muted">Seleção manual, fora dos indicadores.</p>
+      </section>
+      <details className="beta04-panel"><summary>Fonte e critérios de contagem</summary><p>GDELT · cobertura observada nas fontes monitoradas, não produção editorial integral. Cada URL observada em um veículo pode representar uma publicação distinta. O consolidado semanal reconcilia URLs distintas nas sete partições diárias; não infere união com o histórico anual.</p><p><a href={edition.source} target="_blank" rel="noopener noreferrer">Execução de consolidação semanal</a> · <a href={edition.references.source} target="_blank" rel="noopener noreferrer">Reconciliação dos grupos residuais</a> · <a href={cube.source} target="_blank" rel="noopener noreferrer">Cruzamentos verificados</a></p></details>
+    </div>
   </div>;
 }

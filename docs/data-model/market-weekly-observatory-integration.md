@@ -28,3 +28,9 @@ A execução [50981061252](https://github.com/IMGestao/imgestao-site/actions/run
 Na PR #75, a partir de `48640f89`, os quatro filtros e a opção de limpar o recorte passam a anteceder diretamente o mapa e as barras. Saem o cabeçalho semanal, os três cartões de resumo, o total destacado da seleção, o parágrafo de instruções e a tabela por agência. O seletor continua oferecendo as seis agências. A mensagem de combinação vazia só aparece quando não há resultados.
 
 O teste de navegador verifica a ordem dos blocos, a soma das sete linhas diárias após cada combinação de filtros e a correspondência dos 17 assuntos entre mapa e barras. O histórico anual e a visão acadêmica mantêm seus próprios indicadores.
+
+## Filtros de exploração na visão de mercado
+
+A partir da revisão `8d466efa` da PR #75, o painel de mercado adota a mesma grade e os mesmos controles de abertura e limpeza da visão acadêmica. O painel inicia aberto. Acima de 1.050 px, fica à esquerda dos gráficos. Em telas menores, aparece acima do mapa, com dois campos por linha em tablets e um por linha até 700 px. Recolher o painel preserva os quatro filtros. A ação “Limpar filtros” restaura a semana completa sem alterar a seleção histórica.
+
+O teste de navegador verifica a posição em relação aos gráficos em 390, 820 e 1.440 px, o fechamento por clique e a reabertura por teclado com agência e assunto selecionados.

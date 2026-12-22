@@ -31,10 +31,22 @@ try{
   const editorialLink=page.locator("#market-editorial-references").getByRole("link",{name:"Workflows: o que são e como estruturar fluxos de trabalho",exact:true});
   assert.ok(await editorialLink.isVisible());
   assert.equal(await editorialLink.getAttribute("href"),"https://www.estadao.com.br/educacao/blog-fundacao-vanzolini/workflows-o-que-sao-e-como-estruturar-fluxos-de-trabalho/");
-  assert.equal(await page.locator(".market-dashboard > .afp-heading, .market-dashboard > .beta04-kpis, .market-selection, #market-agencies").count(),0);
-  assert.equal(await page.locator(".market-dashboard > #market-explore:first-child + #market-categories").count(),1);
-  assert.equal(await page.locator("#market-explore p").count(),0);
-  assert.equal(await page.locator("#market-explore select").count(),4);
+  assert.equal(await page.locator(".market-dashboard .afp-heading, .market-dashboard > .beta04-kpis, .market-dashboard > .beta04-content > .beta04-kpis, .market-selection, #market-agencies").count(),0);
+  const filters=page.getByRole("complementary",{name:"Filtros de exploração",exact:true});
+  const toggleFilters=filters.locator("summary");
+  assert.equal(await toggleFilters.innerText(),"Filtros de exploração");
+  assert.equal(await page.getByText("Explorar o universo monitorado",{exact:true}).count(),0);
+  assert.deepEqual(await filters.locator("label").allTextContents(),["Agência","Assunto IPTC","Dia observado","Aderência à IM"]);
+  assert.equal(await filters.getByRole("combobox").count(),4);
+  const panelBox=await filters.boundingBox();
+  const chartsBox=await page.locator("#market-categories").boundingBox();
+  if(width>1050){
+    assert.ok(panelBox.x+panelBox.width<=chartsBox.x);
+    assert.ok(Math.abs(panelBox.y-chartsBox.y)<2);
+  }else{
+    assert.ok(panelBox.y+panelBox.height<=chartsBox.y);
+  }
+  const resetFilters=filters.getByRole("button",{name:"Limpar filtros",exact:true});
   assert.equal(await page.locator("#market-agency option").count(),7);
   const checkDailyTotal=async expected=>{
     const values=await page.locator("#market-days tbody td").allTextContents();
@@ -53,6 +65,13 @@ try{
   assert.match(await map.locator("p").innerText(),/3\.840 notícias/);
   await map.getByRole("button",{name:/^Política /}).click();
   await checkDailyTotal(1562);
+  await toggleFilters.click();
+  assert.equal(await filters.getByRole("combobox").count(),0);
+  assert.ok(await map.isVisible()&&await ranking.isVisible());
+  await checkDailyTotal(1562);
+  await toggleFilters.press("Enter");
+  assert.equal(await filters.getByRole("combobox").count(),4);
+  assert.equal(await page.locator("#market-agency").inputValue(),"ap");
   assert.equal(await page.locator("#market-category").inputValue(),"politics");
   const politicsBar=ranking.getByRole("button",{name:/^Política /});
   assert.equal(await politicsBar.getAttribute("aria-pressed"),"true");
@@ -67,7 +86,7 @@ try{
   await page.locator("#market-status").selectOption("review");
   await checkDailyTotal(0);
   assert.ok(await page.getByText("Nenhum registro observado para essa combinação.",{exact:true}).isVisible());
-  await page.getByRole("button",{name:"Limpar recorte semanal",exact:true}).click();
+  await resetFilters.click();
   await checkDailyTotal(14203);
   const residual=page.locator("#market-other-news");
   assert.match(await residual.locator("summary").innerText(),/14\.185/);
@@ -76,7 +95,7 @@ try{
   assert.deepEqual(statusValues,["18","13.733","452","0"]);
   await residual.getByRole("button",{name:"Sem candidato estratégico",exact:true}).click();
   await checkDailyTotal(13733);
-  await page.getByRole("button",{name:"Limpar recorte semanal",exact:true}).click();
+  await resetFilters.click();
   await checkDailyTotal(14203);
   const history=page.locator("#market-history");
   await history.locator("summary").first().click();
