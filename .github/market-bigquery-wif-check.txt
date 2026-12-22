@@ -1,2 +1,2 @@
-# Existing weekly Gold and private qualification only. No queries, crawling or inference.
-MARKET_WEEK_REGIONS_20261101_V1
+# Regional metadata only. No candidate hosts transmitted. Reuse R2.
+MARKET_WEEK_REGIONS_20261101_V2

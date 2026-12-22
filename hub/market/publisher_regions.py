@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from hub.market import agency_week_cube as cube
 from hub.market.market_qualification import host_key
+from hub.market.public_publisher_index import destination
 from hub.market.r2_market_cutover import assert_ready, build_store, create_verified, sha
 
 CATALOG_SHA="3cb37395c7248b1294be8635a28ebf7af183afb1bdda745132b9b8e02367fc17"
@@ -69,6 +70,12 @@ def project(store):
     directory=directory_index(cube.g.unpacked(raw)["candidates"])
     config=json.loads(Path(__file__).with_name("publisher_regions.json").read_text(encoding="utf8"))
     verified={**config["verified"],**{host:item[0] for host,item in config["additional"].items()}}
+    external=json.loads(destination().read_text())
+    for host,countries in external.items():
+        zones={REGION.get(iso,"XX") for iso in countries}
+        if host in directory:
+            zones.add(directory[host])
+        directory[host]=next(iter(zones)) if len(zones)==1 else "XX"
     raw=store.read(cube.KEY)
     if sha(raw)!=CUBE_SHA:
         raise ValueError("parent")
@@ -88,7 +95,7 @@ def project(store):
         raise ValueError("coverage")
     result=dict(schema=1,cubeSha256=CUBE_SHA,codes=CODES,rows=matrix,evidence=dict(evidence))
     packed=cube.g.packed(result)
-    create_verified(store,cube.g.PREFIX+"publisher-regions-v1.json.gz",packed)
+    create_verified(store,cube.g.PREFIX+"publisher-regions-v2.json.gz",packed)
     print("REGION_TOTALS",json.dumps(dict(zip(CODES,map(sum,zip(*matrix)))),sort_keys=True),sha(packed))
     print("REGION_META",json.dumps({k:v for k,v in result.items() if k!="rows"}))
     for i in range(0,len(matrix),80):
