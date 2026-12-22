@@ -47,7 +47,6 @@ try{
     assert.ok(panelBox.y+panelBox.height<=chartsBox.y);
   }
   const resetFilters=filters.getByRole("button",{name:"Limpar filtros",exact:true});
-  assert.equal(await page.locator("#market-agency option").count(),7);
   const checkDailyTotal=async expected=>{
     const values=await page.locator("#market-days tbody td").allTextContents();
     assert.equal(values.length,7);
@@ -62,6 +61,10 @@ try{
   assert.deepEqual(await ranking.locator("button strong").allTextContents(),mapCounts);
   const agency=page.locator("#market-agency");
   const dpaLabel="dpa (Deutsche Presse-Agentur)";
+  assert.deepEqual(await agency.locator("option").allTextContents(),[
+    "Todas","Agence France-Presse","Agência Brasil","Associated Press",dpaLabel,"EFE","Reuters",
+  ]);
+  assert.equal(await agency.inputValue(),"all");
   await agency.selectOption({label:dpaLabel});
   assert.equal(await agency.inputValue(),"dpa");
   await checkDailyTotal(3634);

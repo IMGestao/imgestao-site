@@ -36,3 +36,5 @@ A partir da revisão `8d466efa` da PR #75, o painel de mercado adota a mesma gra
 O teste de navegador verifica a posição em relação aos gráficos em 390, 820 e 1.440 px, o fechamento por clique e a reabertura por teclado com agência e assunto selecionados.
 
 No seletor de agência, a opção “dpa (*Deutsche Presse-Agentur*)” mantém a chave `dpa` e as 3.634 notícias da edição semanal. O nome por extenso aparece em itálico nos navegadores com suporte a seletores personalizáveis. O teste seleciona a agência pelo nome completo e confere o mapa e a soma diária.
+
+O filtro mantém “Todas” no início e ordena as agências pelo nome em português do Brasil, sem diferenciar acentos ou maiúsculas. A ordenação usa uma cópia da lista da edição. O teste de navegador verifica a sequência completa e a seleção inicial.

@@ -54,6 +54,7 @@ export default function MarketDashboard(){
   const [filters,setFilters]=useState({...emptyWeekFilters});
   if(!validateCube(cube,edition,topics))return <section className="beta04-panel" role="alert">Edição de mercado indisponível: falha de reconciliação dos indicadores.</section>;
   const selected=projectCube(cube,edition,filters);
+  const agencyOptions=[...edition.agencies].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
   const change=(dimension,key)=>setFilters(old=>({...old,[dimension]:key}));
   const categoryScope=filters.category==="all"?selected:projectCube(cube,edition,{...filters,category:"all"});
   const categoryColors=["#438ecb","#c89a52","#35a889","#8b78bb","#668ea2"];
@@ -76,7 +77,7 @@ export default function MarketDashboard(){
             <select id="market-agency" value={filters.agency} onChange={e=>change("agency",e.target.value)}>
               <button type="button"><selectedcontent /></button>
               <option value="all">Todas</option>
-              {edition.agencies.map(({id,name})=><option key={id} value={id}>
+              {agencyOptions.map(({id,name})=><option key={id} value={id}>
                 {id==="dpa"?<span>dpa (<em>Deutsche Presse-Agentur</em>)</span>:name}
               </option>)}
             </select>
