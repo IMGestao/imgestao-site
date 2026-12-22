@@ -308,6 +308,13 @@ jobs:
           python3 -B -m unittest hub.market.test_agency_query hub.market.test_agency_live_pilot -v
           python3 -B -m hub.market.agency_query --annual-estimate
 
+      - name: Estimate six-agency historical coverage by quarter
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_QUARTER_ESTIMATE_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_agency_query -v
+          python3 -B -m hub.market.agency_query --quarterly-estimate
+
       - name: Inventory GAL and GEMG metadata on 30 URLs per agency
         id: inventory
         if: ${{ github.run_attempt == 1 }}

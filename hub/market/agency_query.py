@@ -118,6 +118,30 @@ def annual_dry_run(client,bq):
             "estimated_bytes":estimate,"cap_bytes":limit,"within_cap":estimate<=limit,
             "live_queries":0}
 
+def quarterly_dry_run(client, bq):
+    """Estimate each independent calendar quarter using the six-agency scope."""
+    sql, patterns = query_spec()
+    dates = [dt.date(year, month, 1) for year in range(2024, 2027)
+             for month in (1, 4, 7, 10)]
+    boundaries = dates + [dt.date(2026, 12, 22)]
+    results = []
+    for start, end in zip(boundaries, boundaries[1:]):
+        params = [bq.ScalarQueryParameter("start", "DATE", start),
+                  bq.ScalarQueryParameter("end", "DATE", end)]
+        params.extend(bq.ScalarQueryParameter(key, "STRING", value)
+                      for key, value in patterns.items())
+        job = client.query(sql, location="US", job_config=bq.QueryJobConfig(
+            dry_run=True, use_query_cache=False, query_parameters=params))
+        estimate = job.total_bytes_processed
+        if type(estimate) is not int or estimate < 0:
+            raise RuntimeError("invalid quarterly estimate")
+        results.append({"quarter": f"{start.year}-Q{(start.month - 1) // 3 + 1}",
+                        "start": str(start), "end_exclusive": str(end),
+                        "estimated_bytes": estimate})
+    return {"agencies": [agency[0] for agency in AGENCIES], "quarters": results,
+            "estimated_bytes": sum(row["estimated_bytes"] for row in results),
+            "live_queries": 0}
+
 def main():
     from google.cloud import bigquery
     try:
@@ -125,6 +149,8 @@ def main():
         client=bigquery.Client(project=daily.PROJECT)
         if sys.argv[1:]==["--annual-estimate"]:
             print("MULTI_AGENCY_ANNUAL_ESTIMATE",json.dumps(annual_dry_run(client,bigquery)),flush=True)
+        elif sys.argv[1:] == ["--quarterly-estimate"]:
+            print("MULTI_AGENCY_QUARTER_ESTIMATE", json.dumps(quarterly_dry_run(client, bigquery)), flush=True)
         elif not sys.argv[1:]:
             print("MULTI_AGENCY_DRY_RUN",json.dumps(dry_run(client,bigquery)),flush=True)
         else:raise ValueError("unknown mode")
