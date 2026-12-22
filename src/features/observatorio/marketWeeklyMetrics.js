@@ -93,3 +93,20 @@ export function validateCube(cube,edition,topics){
     edition.categories.every(r=>p.category[r.label]===r.count)&&edition.daily.every(r=>p.day[r.date]===r.count)&&
     Object.entries(edition.relevance).every(([k,n])=>p.status[k]===n);
 }
+
+
+// The investigation describes the complete weekly edition, independently of UI filters.
+export function validateGeographyAudit(audit,geo,cube){
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  if(audit?.schema!==1||!geo||!cube||audit.cubeSha256!==geo.cubeSha256||
+     audit.cubeSha256!==cube.sourceSha256||audit.edition!==cube.period?.join("/")||
+     audit.total!==cube.total||!count(audit.total))return false;
+  const b=audit.baseline,i=audit.investigation,e=geo.evidence;
+  return !!b&&!!i&&!!e&&[b.verified,b.directory,b.unknown,i.domains,i.news,i.newLocations,
+    i.unknown,i.accessUnavailable].every(count)&&
+    b.verified===e.verified&&b.directory===e.directory&&b.unknown===e.unknown&&
+    b.verified+b.directory+b.unknown===audit.total&&i.news===b.unknown&&
+    i.unknown+i.accessUnavailable+i.newLocations===i.news&&i.domains<=i.news&&
+    typeof audit.source?.reportSha256==="string"&&/^[a-f0-9]{64}$/.test(audit.source.reportSha256)&&
+    Number.isSafeInteger(audit.source.runId)&&audit.source.runId>0;
+}
