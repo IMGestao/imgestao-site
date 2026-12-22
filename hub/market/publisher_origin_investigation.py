@@ -9,7 +9,7 @@ import time
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
 from urllib.robotparser import RobotFileParser
@@ -19,7 +19,7 @@ from hub.market import agency_week_gold as week
 from hub.market.public_publisher_index import destination
 from hub.market.r2_market_cutover import build_store, assert_ready, create_verified, sha
 
-VERSION = "editorial-origin-v2"
+VERSION = "editorial-origin-v3"
 EXPECTED_UNKNOWN = 1742
 MAX_BYTES = 65536
 PATHS = ("/about", "/contact", "/expediente", "/about-us", "/contact-us", "/sobre", "/quem-somos")
@@ -88,10 +88,13 @@ class Metadata(HTMLParser):
         self.lang = None
         self.text = []
         self.skip = 0
+        self.links = []
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag in ("script", "style", "noscript"):
             self.skip += 1
+        if tag == "a" and isinstance(a.get("href"), str) and len(self.links) < 300:
+            self.links.append(a["href"])
         if tag == "html":
             self.lang = (a.get("lang") or "")[:20]
         if tag == "script" and (a.get("type") or "").lower() == "application/ld+json":
@@ -132,8 +135,14 @@ def public_host(host):
     except (OSError, ValueError):
         return False
 
+def approved_path(path):
+    return (path in ("/", "/robots.txt") + PATHS or
+            (len(path) <= 160 and re.fullmatch(r"/[a-zA-Z0-9/_-]+", path) is not None
+             and re.search(r"about|contact|sobre|contato|expediente|impressum|imprint|quem-somos|redacao|redaction|redaccion|nous-joindre|kontakt", path, re.I)
+             and "//" not in path))
+
 def get_page(host, path):
-    if not public_host(host) or path not in ("/robots.txt",) + PATHS:
+    if not public_host(host) or not approved_path(path):
         raise ValueError("unsafe destination")
     req = Request("https://" + host + path, headers={"User-Agent": AGENT, "Accept": "text/html,text/plain"})
     with build_opener(SafeRedirect()).open(req, timeout=8) as res:
@@ -200,6 +209,76 @@ def investigate(host):
     return dict(host=host, country=country, status=status, hints=hints,
                 evidence=evidence, failures=dict(failures))
 
+def investigate_extra(host, prior):
+    """Follow institutional links discovered on the public home page, within robots rules."""
+    if prior.get("country") or prior["status"] != "unknown" or "http_429" in prior.get("failures", {}):
+        return prior
+    evidence = list(prior.get("evidence", []))
+    failures = Counter(prior.get("failures", {}))
+    codes = set()
+    try:
+        robots = RobotFileParser()
+        try:
+            robots.parse(get_page(host, "/robots.txt").splitlines())
+        except HTTPError as exc:
+            if exc.code not in (404, 410):
+                raise
+            robots.parse([])
+        if not robots.can_fetch(AGENT, "https://" + host + "/"):
+            failures["robots_disallowed"] += 1
+            return dict(prior, failures=dict(failures))
+        home = Metadata()
+        home.feed(get_page(host, "/"))
+        paths = []
+        for link in home.links:
+            try:
+                target = urlsplit(urljoin("https://" + host + "/", link))
+                path = target.path
+                if (target.scheme != "https" or target.username or target.password or
+                    target.port not in (None, 443) or target.query or target.fragment or
+                    geo.hostname(target.geturl()) != host or not approved_path(path) or
+                    path in ("/", "/robots.txt") or path in paths):
+                    continue
+                paths.append(path)
+            except ValueError:
+                continue
+            if len(paths) >= 4:
+                break
+        for path in ["/"] + paths:
+            url = "https://" + host + path
+            if not robots.can_fetch(AGENT, url):
+                failures["robots_disallowed"] += 1
+                continue
+            try:
+                page = home if path == "/" else Metadata()
+                if path != "/":
+                    page.feed(get_page(host, path))
+                current = set()
+                for obj in page.objects:
+                    current.update(structured_evidence(obj, host))
+                # An explicit editorial address on an institutional page is a candidate.
+                text = " ".join(page.text).casefold()
+                for match in re.finditer(r"\b(?:editorial office|newsroom|redação|redacao|redacción|rédaction|postal address|endereço editorial|impressum)\b", text):
+                    context = text[match.end():match.end()+220]
+                    for name, code in COUNTRIES.items():
+                        if len(name) > 3 and re.search(r"\b" + re.escape(name) + r"\b", context):
+                            current.add(code)
+                for code in sorted(current):
+                    evidence.append(dict(type="institutional_page_candidate", country=code, url=url))
+                codes.update(current)
+            except HTTPError as exc:
+                failures["http_" + str(exc.code)] += 1
+                if exc.code == 429:
+                    break
+            except Exception as exc:
+                failures[type(exc).__name__] += 1
+    except HTTPError as exc:
+        failures["http_" + str(exc.code)] += 1
+    except Exception as exc:
+        failures[type(exc).__name__] += 1
+    country, status = decide(codes)
+    return dict(prior, country=country, status=status, evidence=evidence, failures=dict(failures))
+
 def baseline(store, external):
     raw = store.read("silver/market/market-qualification-202611-v3.json.gz")
     if sha(raw) != geo.CATALOG_SHA:
@@ -238,6 +317,8 @@ def run(store, external, investigate_fn=investigate):
     ordered = sorted(groups, key=lambda host: (-groups[host], host))
     fingerprint = sha(json.dumps([VERSION, hashes, sorted(groups.items())], sort_keys=True).encode())
     prefix = "silver/market/editorial-origin/" + fingerprint + "/"
+    prior_fingerprint = sha(json.dumps(["editorial-origin-v2", hashes, sorted(groups.items())], sort_keys=True).encode())
+    prior_prefix = "silver/market/editorial-origin/" + prior_fingerprint + "/"
     results = []
     for offset in range(0, len(ordered), CHUNK):
         hosts = ordered[offset:offset + CHUNK]
@@ -249,10 +330,15 @@ def run(store, external, investigate_fn=investigate):
                 raise ValueError("checkpoint mismatch")
             batch = saved["results"]
         else:
-            eligible = [h for h in hosts if h != "(invalid)"]
+            prior_raw = read_optional(store, prior_prefix + f"chunk-{offset:05d}.json")
+            if prior_raw is None:
+                raise ValueError("missing prior checkpoint")
+            prior = json.loads(prior_raw)
+            if prior["fingerprint"] != prior_fingerprint or [r["host"] for r in prior["results"]] != hosts:
+                raise ValueError("prior checkpoint mismatch")
             with futures.ThreadPoolExecutor(max_workers=6) as pool:
-                mapped = dict(zip(eligible, pool.map(investigate_fn, eligible)))
-            batch = [mapped.get(h, dict(host=h, country=None, status="invalid_host", evidence=[])) for h in hosts]
+                batch = list(pool.map(lambda r: investigate_extra(r["host"], r) if r["host"] != "(invalid)" else r,
+                                      prior["results"]))
             raw = json.dumps(dict(fingerprint=fingerprint, results=batch), sort_keys=True, ensure_ascii=False).encode()
             create_verified(store, key, raw)
         results.extend(batch)
