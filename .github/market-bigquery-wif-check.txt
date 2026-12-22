@@ -1,2 +1,2 @@
-# Final publisher directory pass with broadcaster metadata only.
-MARKET_WEEK_REGIONS_20261101_V3
+# Reprocessar origens editoriais da semana existente, sem novas consultas BigQuery.
+MARKET_EDITORIAL_ORIGIN_202611_V1
