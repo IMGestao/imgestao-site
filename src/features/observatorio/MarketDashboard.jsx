@@ -16,7 +16,7 @@ const pct=(v,n)=>n?(v/n).toLocaleString("pt-BR",{style:"percent",minimumFraction
 
 export default function MarketDashboard(){
   const [channel,setChannel]=useState("all"),[axis,setAxis]=useState(-1),[topic,setTopic]=useState(-1);
-  const [start,setStart]=useState(0),[end,setEnd]=useState(11),[volume,setVolume]=useState(false);
+  const [start,setStart]=useState(0),[end,setEnd]=useState(11),[volume,setVolume]=useState(true);
   const rows=seriesFor(edition,start,end,channel);
   const hit=r=>topic>=0?r.counts[topic]:axis>=0?r.axes[axis]:r.matches;
   const sum=fn=>rows.reduce((s,r)=>s+fn(r),0);
@@ -25,7 +25,7 @@ export default function MarketDashboard(){
   const ranking=topics.map((t,i)=>({...t,i,n:sum(r=>r.counts[i])})).filter(t=>axis<0||axis===t.axis).sort((a,b)=>b.n-a.n||a.i-b.i);
   const value=r=>volume?r.urls:hit(r);
   const max=Math.max(1,...rows.map(value));
-  const clear=()=>{setChannel("all");setAxis(-1);setTopic(-1);setStart(0);setEnd(11);setVolume(false)};
+  const clear=()=>{setChannel("all");setAxis(-1);setTopic(-1);setStart(0);setEnd(11);setVolume(true)};
   const chooseAxis=i=>{setAxis(i);setTopic(-1);setVolume(false)};
   const chooseTopic=i=>{setTopic(i);setVolume(false)};
   return <div className="market-dashboard afp">
@@ -48,12 +48,13 @@ export default function MarketDashboard(){
         ].map(([name,n,note],i)=><article key={name}><span>{name}</span><strong id={"market-kpi-"+i}>{n}</strong><small>{note}</small></article>)}</div>
         <section className="beta04-panel" id="market-evolution">
           <div className="afp-head"><h2>Evolução mensal</h2><div className="afp-switch">{["Correspondências","URLs observadas"].map((v,i)=><button type="button" key={v} aria-pressed={volume===!!i} onClick={()=>setVolume(!!i)}>{v}</button>)}</div></div>
-          <p className="beta04-muted">{volume?"Todos os títulos do canal selecionado":label}</p>
+          <p className="beta04-muted">{volume?"URLs observadas no canal selecionado":label}</p>
           <div className="afp-plot">{rows.map(r=><div key={r.month} className="afp-column" title={formatMonth(r.month)+" · "+fmt(value(r))}>
             <strong>{fmt(value(r))}</strong><i style={{height:(value(r)/max*130)+"px",background:volume?"#91c7fa":"#78d9c3"}}/><span>{formatMonth(r.month).slice(0,3)} <small>{r.month.slice(2,4)}</small></span>
           </div>)}</div>
           <details className="afp-table"><summary>Ver valores mensais</summary><table><thead><tr><th>Mês</th><th>URLs</th><th>Com correspondência</th><th>Participação</th></tr></thead><tbody>{rows.map(r=><tr key={r.month}><th scope="row">{formatMonth(r.month)}</th><td>{fmt(r.urls)}</td><td>{fmt(hit(r))}</td><td>{pct(hit(r),r.urls)}</td></tr>)}</tbody></table></details>
         </section>
+        <p className="beta04-muted">Distribuição por assunto (IPTC Media Topics) indisponível nesta edição do piloto AFP.</p>
         <section className="beta04-panel"><h2>Correspondências por eixo</h2>
           <div className="afp-axes">{axes.map((a,i)=><button key={a} type="button" aria-pressed={axis===i} style={{"--accent":colors[i]}} onClick={()=>chooseAxis(axis===i?-1:i)}>{a}<strong>{fmt(sum(r=>r.axes[i]))}</strong></button>)}</div>
         </section>

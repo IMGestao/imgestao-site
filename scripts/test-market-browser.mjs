@@ -30,6 +30,9 @@ try{
   await page.locator(".market-dashboard").waitFor();
   await waitText("#market-kpi-0","102.649");
   await waitText("#market-kpi-1","499");
+  const marketVolume=page.getByRole("button",{name:"URLs observadas",exact:true});
+  assert.equal(await marketVolume.getAttribute("aria-pressed"),"true");
+  assert.ok(await page.getByText("Distribuição por assunto (IPTC Media Topics) indisponível nesta edição do piloto AFP.",{exact:true}).isVisible());
   assert.equal(await page.locator(".afp-column").count(),12);
   assert.equal(await page.locator(".beta04-content .afp-row").count(),19);
   assert.equal(await page.locator("#market-topic-discovery").count(),0);
@@ -55,6 +58,7 @@ try{
   assert.equal(await page.locator(".afp-column").count(),3);
   await waitText("#market-kpi-0","20.935");
   await page.getByRole("button",{name:"Limpar filtros",exact:true}).click();
+  assert.equal(await marketVolume.getAttribute("aria-pressed"),"true");
   await waitText("#market-kpi-1","499");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:process.env.PLAYWRIGHT_ROOT+"/evidencias/market-"+width+".png",fullPage:true});
