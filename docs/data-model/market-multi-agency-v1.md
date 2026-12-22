@@ -26,3 +26,13 @@ Escopo: piloto experimental de 180 publicações (30 por agência: AFP, Reuters,
 - Gold privado R2: manifesto com hash da amostra, versão da taxonomia/modelo, parâmetros, contagens por categoria, agência, idioma e referências autorizadas. Soma das categorias principais mais abstenções igual ao total de publicações únicas. Não persistir HTML ou textos integrais; não versionar descrições privadas.
 - Interface na PR #75: Market Topic Discovery em Inteligência do Conhecimento > Mercado, recorte isolado do piloto, navegação hierárquica IPTC, filtros e URLs individuais. Exibir modelo, período, denominador e condição experimental; não exibir resultados inexistentes. Preservar visão acadêmica e Temas Estratégicos. Homologação somente; sem merge em main.
 - Gates: recuperar amostra, validar checkpoint e taxonomia, executar testes e benchmark, reconciliar Gold e verificar leitura R2, validar build e preview. Sem nova PR. Estado deste registro: especificação aprovada, implementação e execução pendentes.
+
+## Benchmark de modelos abertos na amostra multiagência
+
+O comando `MARKET_OPEN_MODELS_180_V1` reutiliza o workflow `market-bigquery-wif.yml` na branch da PR #70. Para acionar uma nova execução, inclua o comando na mensagem de um commit que altere `.github/market-bigquery-wif-check.txt` e o mantenha como última linha do arquivo. O job recupera o resultado do inventário já existente e verifica o digest da amostra original de 180 notícias antes da inferência.
+
+O mmBERT avalia as categorias jornalísticas e os temas IM como referência comparativa. O GLiClass multilíngue pontua os rótulos em conjunto. O Qwen3 Embedding seleciona três candidatos em cada taxonomia para o Qwen3 Reranker. Os 19 temas IM são avaliados em caráter experimental. A amostra continua exigindo rótulos independentes para medir precisão, recall e F1.
+
+O relatório registra tempo, pico de memória, concordância com o mmBERT e cobertura da seleção dos três candidatos. A rotina grava apenas o agregado em `gold/market/benchmarks/open-models-180-v1/` no R2 privado e verifica a leitura após a gravação. A Gold semanal mantém seu versionamento e o relatório fica fora do painel.
+
+[Primeira execução do GitHub Actions](https://github.com/IMGestao/imgestao-site/actions/runs/50943285124)
