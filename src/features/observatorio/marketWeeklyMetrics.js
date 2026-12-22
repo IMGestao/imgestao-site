@@ -37,22 +37,40 @@ export function weeklySelection(edition,key){
 }
 
 export const emptyWeekFilters={agency:"all",category:"all",day:"all",status:"all"};
-export function projectCube(cube,edition,filters=emptyWeekFilters){
+export const regionCodes=["NA","CA","SA","EU","AF","AS","OC","AN","XX"];
+export function validateRegions(geo,cube){
+  const e=geo?.evidence;
+  return geo?.schema===1&&geo.cubeSha256===cube.sourceSha256&&
+    JSON.stringify(geo.codes)===JSON.stringify(regionCodes)&&
+    Array.isArray(geo.rows)&&geo.rows.length===cube.cells.length&&
+    geo.rows.every((row,i)=>Array.isArray(row)&&row.length===regionCodes.length&&
+      row.every(safeCount)&&row.reduce((sum,n)=>sum+n,0)===cube.cells[i][4])&&
+    [e?.verified,e?.directory,e?.unknown].every(safeCount)&&
+    e.verified+e.directory+e.unknown===cube.total&&
+    geo.rows.reduce((sum,row)=>sum+row.at(-1),0)===e.unknown;
+}
+
+// The geographic panel keeps all alternatives visible. Other views use the selected region.
+export function projectCube(cube,edition,filters=emptyWeekFilters,geo=null){
   const agency=Object.fromEntries(edition.agencies.map(r=>[r.id,0]));
   const category=Object.fromEntries(edition.categories.map(r=>[r.label,0]));
   const day=Object.fromEntries(edition.daily.map(r=>[r.date,0]));
   const status=Object.fromEntries(Object.keys(relevanceLabels).map(k=>[k,0]));
   let total=0;
-  for(const [d,members,c,s,n] of cube.cells){
+  const regionIndex=geo?regionCodes.indexOf(filters.region):-1;
+  const regions=Object.fromEntries(regionCodes.map(code=>[code,0]));
+  for(const [i,[d,members,c,s,count]] of cube.cells.entries()){
     const date=edition.daily[d-1].date;
     if((filters.agency!=="all"&&!members.includes(filters.agency))||
        (filters.category!=="all"&&filters.category!==c)||
        (filters.day!=="all"&&filters.day!==date)||
        (filters.status!=="all"&&filters.status!==s))continue;
+    if(geo)regionCodes.forEach((code,j)=>{regions[code]+=geo.rows[i][j]});
+    const n=regionIndex<0?count:geo.rows[i][regionIndex];
     total+=n;for(const a of members)agency[a]+=n;
     category[c]+=n;day[date]+=n;status[s]+=n;
   }
-  return {total,agency,category,day,status};
+  return geo?{total,agency,category,day,status,regions}:{total,agency,category,day,status};
 }
 export function validateCube(cube,edition,topics){
   if(!validateWeekly(edition,topics)||cube?.schema!==1||cube.total!==edition.total||

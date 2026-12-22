@@ -2,9 +2,11 @@ import {useEffect,useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import edition from "./market-weekly-summary.json";
 import cube from "./market-weekly-cube.json";
+import origins from "./market-weekly-origins.json";
+import PublisherMap from "./PublisherMap";
 import historyData from "./afp-display.json";
 import {readEdition,seriesFor} from "./afpMetrics";
-import {validateCube,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
+import {validateCube,validateRegions,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
 import {topics,axes} from "./topics";
 import PeriodFilter from "./PeriodFilter";
 import AfpReferences from "./AfpReferences";
@@ -12,6 +14,7 @@ import OtherMarketNews from "./OtherMarketNews";
 import {formatMonth} from "./periodFormat";
 import "./beta04.css";
 import "./afp.css";
+import "./publisher-map.css";
 
 const format=count=>count.toLocaleString("pt-BR");
 const percent=(count,total)=>total?(count/total).toLocaleString("pt-BR",{style:"percent",maximumFractionDigits:2}):"Indisponível";
@@ -53,15 +56,15 @@ function HistoricalCoverage(){
 export default function MarketDashboard(){
   const [filters,setFilters]=useState({...emptyWeekFilters});
   if(!validateCube(cube,edition,topics))return <section className="beta04-panel" role="alert">Edição de mercado indisponível: falha de reconciliação dos indicadores.</section>;
-  const selected=projectCube(cube,edition,filters);
+  const geo=validateRegions(origins,cube)?origins:null;
+  const selected=projectCube(cube,edition,filters,geo);
   const agencyOptions=[...edition.agencies].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
   const change=(dimension,key)=>setFilters(old=>({...old,[dimension]:key}));
-  const categoryScope=filters.category==="all"?selected:projectCube(cube,edition,{...filters,category:"all"});
+  const categoryScope=filters.category==="all"?selected:projectCube(cube,edition,{...filters,category:"all"},geo);
   const categoryColors=["#438ecb","#c89a52","#35a889","#8b78bb","#668ea2"];
   const categoryRanking=edition.categories.map((category,index)=>({
     ...category,count:categoryScope.category[category.label],color:categoryColors[index%categoryColors.length],
   })).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"pt-BR"));
-  const chartMax=Math.max(1,...categoryRanking.map(category=>category.count));
   const toggleCategory=label=>change("category",filters.category===label?"all":label);
   const rows=(values,dimension,idKey,nameKey)=>values.map(r=>{
     const value=r[idKey],count=selected[dimension][value];
@@ -99,36 +102,26 @@ export default function MarketDashboard(){
       </details>
     </aside>
     <div className="beta04-content">
+      {geo?<PublisherMap evidence={geo.evidence} counts={selected.regions} period={edition.period} region={filters.region}
+        onSelect={code=>change("region",code)}/>:<p role="alert">Origem geográfica indisponível para esta edição.</p>}
       {selected.total===0&&<p className="beta04-muted" role="status">Nenhum registro observado para essa combinação.</p>}
-      <div className="beta04-visuals" id="market-categories">
-        <section className="beta04-panel" aria-labelledby="market-map-title">
-          <h2 id="market-map-title">Mapa de assuntos de mercado</h2>
-          <p className="beta04-muted">Distribuição pelo assunto principal na classificação preliminar IPTC. Os percentuais usam as {format(categoryScope.total)} notícias que atendem aos filtros de agência, dia e aderência à IM.</p>
-          <div className="beta04-map market-topic-map">
-            {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
-              style={{"--tile":category.color}} onClick={()=>toggleCategory(category.label)}>
-              <span>{category.name}</span><strong>{format(category.count)}</strong><small>{percent(category.count,categoryScope.total)}</small>
-            </button>)}
-          </div>
-        </section>
-        <section className="beta04-panel market-ranking" aria-labelledby="market-ranking-title">
-          <h2 id="market-ranking-title">Participação por assunto</h2>
-          <div className="beta04-bars">
-            {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
-              onClick={()=>toggleCategory(category.label)}>
-              <span>{category.name}</span><div aria-hidden="true"><i style={{width:(category.count/chartMax*100)+"%",background:category.color}}/></div>
-              <strong>{format(category.count)}</strong>
-            </button>)}
-          </div>
-        </section>
-      </div>
+      <section id="market-categories" className="beta04-panel" aria-labelledby="market-map-title">
+        <h2 id="market-map-title">Mapa de assuntos de mercado</h2>
+        <p className="beta04-muted">Distribuição pelo assunto principal na classificação preliminar IPTC. Base de comparação de {format(categoryScope.total)} notícias após os filtros de agência, região, dia e aderência à IM.</p>
+        <div className="beta04-map market-topic-map">
+          {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
+            style={{"--tile":category.color}} onClick={()=>toggleCategory(category.label)}>
+            <span>{category.name}</span><strong>{format(category.count)}</strong><small>{percent(category.count,categoryScope.total)}</small>
+          </button>)}
+        </div>
+      </section>
       <section className="beta04-panel" id="market-days">
         <h2>Evolução diária</h2>
         <div className="afp-table"><table><thead><tr><th scope="col">Dia de observação</th><th scope="col">Registros</th></tr></thead><tbody>{rows(edition.daily.map(r=>({...r,name:r.date.split("-").reverse().join("/")})),"day","date","name")}</tbody></table></div>
       </section>
       <section className="beta04-panel" id="market-references">
         <h2>Relevância para a IM</h2>
-        <p className="beta04-muted">Edição semanal completa, independentemente dos filtros acima. Candidaturas estratégicas preliminares. {format(edition.relevance.strategic_candidate)} notícias com {format(Object.values(edition.candidates).reduce((a,b)=>a+b,0))} incidências nos 19 temas.</p>
+        <p className="beta04-muted">Edição semanal completa, independentemente dos filtros e da região. Candidaturas estratégicas preliminares. {format(edition.relevance.strategic_candidate)} notícias com {format(Object.values(edition.candidates).reduce((a,b)=>a+b,0))} incidências nos 19 temas.</p>
         <div className="afp-axes">{axes.map((axis,i)=><Link key={axis} to={"/observatorio/temas/?origem=mercado&eixo="+["estrategia-e-execucao","governanca-e-gestao","transformacao-organizacional-e-digital"][i]} className="afp-more">{axis} · {format(topics.filter(t=>t.axis===i).reduce((sum,t)=>sum+edition.candidates[t.id],0))} incidências</Link>)}</div>
         <p><Link to="/observatorio/temas/?origem=mercado">Abrir os 19 temas estratégicos</Link></p>
       </section>

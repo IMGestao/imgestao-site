@@ -30,7 +30,7 @@ import {validateWeekly} from "../src/features/observatorio/marketWeeklyMetrics.j
 const weekly=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-summary.json",import.meta.url)));
 assert.equal(validateWeekly(weekly,topics),true,"Edição semanal multiagência inconsistente");
 
-import {validateCube} from "../src/features/observatorio/marketWeeklyMetrics.js";
+import {validateCube,validateRegions,emptyWeekFilters,projectCube,regionCodes} from "../src/features/observatorio/marketWeeklyMetrics.js";
 const cube=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-cube.json",import.meta.url)));
 assert.equal(validateCube(cube,weekly,topics),true,"Cruzamentos semanais inconsistentes");
 
@@ -48,3 +48,27 @@ for(const month of edition.months){
 }
 assert.equal(seen.size,102649);
 console.log("HISTORY_DISPLAY_VERIFIED",seen.size);
+
+const geo=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-origins.json",import.meta.url)));
+assert.equal(validateRegions(geo,cube),true);
+assert.equal(validateRegions({...geo,cubeSha256:"other"},cube),false);
+assert.equal(validateRegions({...geo,rows:geo.rows.slice(1)},cube),false);
+const invalid=structuredClone(geo);
+invalid.rows[0][0]++;
+assert.equal(validateRegions(invalid,cube),false);
+const full=projectCube(cube,weekly,emptyWeekFilters,geo);
+assert.deepEqual(full.regions,{NA:5012,CA:440,SA:1050,EU:4269,AF:108,AS:1581,OC:1,AN:0,XX:1742});
+for(const [dimension,values] of Object.entries({agency:full.agency,category:full.category,day:full.day,status:full.status})){
+  for(const [value,n] of Object.entries(values)){
+    const filters={...emptyWeekFilters,[dimension]:value};
+    const subset=projectCube(cube,weekly,filters,geo);
+    assert.equal(Object.values(subset.regions).reduce((a,b)=>a+b,0),n);
+    for(const region of regionCodes){
+      const selected=projectCube(cube,weekly,{...filters,region},geo);
+      assert.equal(selected.total,subset.regions[region]);
+      assert.equal(Object.values(selected.day).reduce((a,b)=>a+b,0),selected.total);
+      assert.equal(Object.values(selected.category).reduce((a,b)=>a+b,0),selected.total);
+    }
+  }
+}
+console.log("REGIONS_APPROVED",geo.rows.length,full.total,full.regions);
