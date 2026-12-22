@@ -21,3 +21,9 @@
 .afp-reference-panel{min-width:0;margin-top:12px}.afp-reference-list{list-style:none;padding:0;margin:14px 0;display:grid;gap:10px}.afp-reference-list li{display:grid;gap:4px;padding-bottom:10px;border-bottom:1px solid #38546c;min-width:0}.afp-reference-list a{color:#a9d6fc;font-weight:600;overflow-wrap:anywhere}.afp-reference-list small{color:#b9ccdb;overflow-wrap:anywhere}.afp-more{background:transparent;color:inherit;border:1px solid #47637a;border-radius:6px;padding:8px 12px;cursor:pointer}.afp-more:hover,.afp-more:focus-visible{border-color:#78d9c3}
 
 .afp-reference-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end;margin:14px 0}.afp-reference-filters label{display:grid;gap:5px;min-width:0;color:#c8dcea;font-size:13px}.afp-reference-filters input,.afp-reference-filters select{background:#15283b;color:#e7f2fb;border:1px solid #47637a;border-radius:6px;padding:9px;width:100%;min-width:0;font:inherit}.afp-reference-filters input:focus,.afp-reference-filters select:focus{outline:2px solid #78d9c3;outline-offset:2px}.afp-reference-filters button{min-height:38px}
+
+.market-drill-button{padding:5px 4px;color:#c3e3fb;background:transparent;border:1px solid transparent;border-radius:4px;text-align:left;font:inherit;cursor:pointer;overflow-wrap:anywhere;max-width:100%}
+.market-drill-button:hover,.market-drill-button:focus-visible,.market-drill-button[aria-pressed=true]{border-color:#78d9c3;background:#24485b;color:#fff}
+.market-selection{padding:12px;border-radius:6px;background:#1d2e44;overflow-wrap:anywhere}.market-selection p{margin:0 0 4px;color:#bfd1e0}.market-selection strong{font-size:1.65rem;font-variant-numeric:tabular-nums}
+.market-selection span{font-size:.85rem;color:#bfd1e0}
+#market-history .beta04-kpis{margin-top:1rem}

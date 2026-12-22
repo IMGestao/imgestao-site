@@ -30,3 +30,35 @@ test("referencias individuais da edicao reconciliam com a matriz",()=>{
   assert.equal(report.referenceTraceability.recovered,499);
   assert.equal(report.referenceTraceability.withoutTitle,163);
 });
+
+import {topics} from "../src/features/observatorio/topics.js";
+import {validateWeekly,weeklySelection} from "../src/features/observatorio/marketWeeklyMetrics.js";
+const weekly=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-summary.json",import.meta.url)));
+test("weekly agency, IPTC, daily and relevance partitions reconcile independently",()=>{
+  assert.equal(validateWeekly(weekly,topics),true);
+  assert.equal(weekly.total,14203);
+  assert.equal(weekly.references.residualCount,14185);
+  assert.equal(weekly.relevance.strategic_candidate,18);
+  assert.equal(Object.values(weekly.candidates).reduce((a,b)=>a+b,0),19);
+  assert.equal(weekly.references.publishable,false);
+});
+test("reject inconsistent weekly partitions and an unauthorized projection",()=>{
+  for(const mutate of [
+    e=>e.agencies[0].count++,
+    e=>e.categories[1].label=e.categories[0].label,
+    e=>e.daily[1].date=e.daily[0].date,
+    e=>e.relevance.review--,
+    e=>e.references.residualCount++,
+    e=>e.references.publishable=true,
+    e=>e.candidates["TOP-001"]=19
+  ]){
+    const copy=structuredClone(weekly);mutate(copy);assert.equal(validateWeekly(copy,topics),false);
+  }
+});
+test("drill-down supports only observed independent groups, not invented intersections",()=>{
+  assert.equal(weeklySelection(weekly,"agency:ap").count,3840);
+  assert.equal(weeklySelection(weekly,"category:politics").count,4479);
+  assert.equal(weeklySelection(weekly,"day:2026-11-04").count,2646);
+  assert.equal(weeklySelection(weekly,"status:no_candidate").count,13733);
+  assert.equal(weeklySelection(weekly,"agency:ap&category:politics"),null);
+});

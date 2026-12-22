@@ -141,5 +141,50 @@
     "TOP-018": 0,
     "TOP-019": 0
   },
-  "source": "https://github.com/IMGestao/imgestao-site/actions/runs/50837814017"
+  "source": "https://github.com/IMGestao/imgestao-site/actions/runs/50837814017",
+  "periodStart": "2026-11-01",
+  "periodEnd": "2026-11-07",
+  "daily": [
+    {
+      "date": "2026-11-01",
+      "count": 1499
+    },
+    {
+      "date": "2026-11-02",
+      "count": 2063
+    },
+    {
+      "date": "2026-11-03",
+      "count": 2296
+    },
+    {
+      "date": "2026-11-04",
+      "count": 2646
+    },
+    {
+      "date": "2026-11-05",
+      "count": 2420
+    },
+    {
+      "date": "2026-11-06",
+      "count": 1869
+    },
+    {
+      "date": "2026-11-07",
+      "count": 1410
+    }
+  ],
+  "relevance": {
+    "strategic_candidate": 18,
+    "no_candidate": 13733,
+    "review": 452,
+    "insufficient_metadata": 0
+  },
+  "references": {
+    "status": "private_pending_approval",
+    "residualCount": 14185,
+    "unlinked": 0,
+    "publishable": false,
+    "source": "https://github.com/IMGestao/imgestao-site/actions/runs/50916322310"
+  }
 }

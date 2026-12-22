@@ -1209,3 +1209,8 @@
  .obs-institutions .obs-institution-filters,.obs-institutions .obs-institution-metrics { grid-template-columns:1fr; }
  .obs-institutions .obs-institution-filters select { font-size:1rem; }
 }
+
+.obs-dashboard-v4 .strategy-axis-origins{display:grid;gap:.2rem}
+.obs-dashboard-v4 .strategy-axis-origins span{font-size:.76rem}
+.obs-dashboard-v4 #strategy-total{overflow-wrap:anywhere}
+.obs-dashboard-v4 #strategy-other-news{margin-top:.75rem}

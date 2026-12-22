@@ -25,3 +25,7 @@ assert.equal(annual.reduce((s,r)=>s+r.urls,0),102649);
 assert.equal(annual.reduce((s,r)=>s+r.matches,0),499);
 assert.equal(annual.reduce((s,r)=>s+r.counts[12],0),239);
 assert.equal(annual.flatMap(r=>r.counts).reduce((a,b)=>a+b,0),499);
+
+import {validateWeekly} from "../src/features/observatorio/marketWeeklyMetrics.js";
+const weekly=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-summary.json",import.meta.url)));
+assert.equal(validateWeekly(weekly,topics),true,"Edição semanal multiagência inconsistente");
