@@ -1,2 +1,2 @@
-# Segunda passagem com tratamento de robots ausente e redirecionamentos seguros.
-MARKET_EDITORIAL_ORIGIN_202611_V2
+# Investigar páginas institucionais descobertas com checkpoints existentes.
+MARKET_EDITORIAL_ORIGIN_202611_V3
