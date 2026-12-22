@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V2') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -802,7 +802,7 @@ jobs:
 
 
   editorial-origin-investigation:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V2') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -816,7 +816,7 @@ jobs:
           python-version: '3.12'
       - name: Validate command and offline contracts
         run: |
-          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_EDITORIAL_ORIGIN_202611_V2
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_EDITORIAL_ORIGIN_202611_V3
           python -m pip install --disable-pip-version-check pycountry==24.6.1 boto3==1.40.0
           python -B -m unittest hub.market.test_publisher_origin_investigation hub.market.test_publisher_regions -v
       - name: Load public publisher index without private credentials
