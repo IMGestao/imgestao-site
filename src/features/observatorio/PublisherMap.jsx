@@ -14,7 +14,7 @@ const areas={
 };
 const fmt=n=>n.toLocaleString("pt-BR");
 
-export default function PublisherMap({counts,region,onSelect,period,evidence}){
+export default function PublisherMap({counts,region,onSelect,period,evidence,audit}){
   const [hover,setHover]=useState(null);
   const total=Object.values(counts).reduce((sum,n)=>sum+n,0);
   const located=total-counts.XX;
@@ -31,7 +31,7 @@ export default function PublisherMap({counts,region,onSelect,period,evidence}){
       onClick:()=>onSelect(region===code?null:code)
     };
   }
-  return <section className="beta04-panel publisher-map" aria-labelledby="origin-title">
+  return <section id="market-geography" className="beta04-panel publisher-map" aria-labelledby="origin-title">
     <div className="origin-heading">
       <div>
         <h2 id="origin-title">Origem das publicações por continente</h2>
@@ -64,6 +64,12 @@ export default function PublisherMap({counts,region,onSelect,period,evidence}){
       {region?<button type="button" className="beta04-reset" onClick={()=>onSelect(null)}>
         {areas[region][0]} · {fmt(counts[region])} · Limpar região
       </button>:<span>Selecione uma região para filtrar os assuntos e a evolução diária.</span>}
+      {audit&&<details id="market-geography-review"><summary>Revisão da localização editorial</summary>
+        <p>Semana completa, de 1 a 7 de novembro de 2026. A investigação abrangeu {fmt(audit.investigation.news)} notícias de {fmt(audit.investigation.domains)} domínios sem origem identificada.</p>
+        <p>Novas localizações identificadas: {fmt(audit.investigation.newLocations)}. Permaneceram {fmt(audit.investigation.unknown)} notícias sem evidência suficiente e {fmt(audit.investigation.accessUnavailable)} com acesso indisponível.</p>
+        <p>Na edição completa, {fmt(audit.baseline.verified)} notícias têm origem verificada, {fmt(audit.baseline.directory)} têm origem estimada e {fmt(audit.baseline.unknown)} seguem sem localização. Os filtros do mapa não alteram os números desta revisão.</p>
+        <p><a href={"https://github.com/IMGestao/imgestao-site/actions/runs/"+audit.source.runId} target="_blank" rel="noopener noreferrer">Consultar execução da investigação</a></p>
+      </details>}
       <details><summary>Como localizamos as notícias</summary>
         <p>Usamos o domínio da URL de publicação. A região indica a origem editorial do veículo e pode diferir do local do fato ou da sede da agência creditada.</p>
         <p>O catálogo verificado da IM tem prioridade. As demais atribuições são estimativas baseadas em diretórios de veículos. Sem evidência suficiente ou com regiões conflitantes, a notícia fica em “Sem origem identificada”. Zero indica que nenhuma publicação foi atribuída à região neste recorte.</p>
