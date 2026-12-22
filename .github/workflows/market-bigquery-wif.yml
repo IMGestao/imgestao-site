@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -676,3 +676,90 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check boto3==1.40.0
           python -B -m hub.market.agency_week_residual
+
+  open-model-benchmark:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check the requested command and test benchmark contracts
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_OPEN_MODELS_180_V1
+          python -B -m unittest hub.market.test_open_model_benchmark -v
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            ~/.cache/pip
+          key: market-open-models-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('hub/market/open_model_benchmark.py') }}
+      - name: Install pinned CPU environments
+        run: |
+          python -m venv "$RUNNER_TEMP/open-cpu"
+          python -m venv "$RUNNER_TEMP/open-gli"
+          for env_name in open-cpu open-gli; do
+            "$RUNNER_TEMP/$env_name/bin/python" -m pip install --timeout 60 --retries 2 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          done
+          "$RUNNER_TEMP/open-cpu/bin/python" -m pip install transformers==4.57.3 safetensors==0.7.0 boto3==1.40.0 'google-cloud-bigquery>=3.30,<4'
+          "$RUNNER_TEMP/open-gli/bin/python" -m pip install transformers==5.0.0 gliclass==0.1.22 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        id: open-bq-auth
+        with:
+          project_id: im-knowledge-hub
+          workload_identity_provider: projects/374309601076/locations/global/workloadIdentityPools/im-github/providers/github-actions
+          service_account: im-bigquery-reader@im-knowledge-hub.iam.gserviceaccount.com
+          export_environment_variables: false
+      - name: Recover the existing inventory job results
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.open-bq-auth.outputs.credentials_file_path }}
+        run: |
+          trap 'rm -f -- "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          "$RUNNER_TEMP/open-cpu/bin/python" -B -m hub.market.agency_desc_pilot prepare
+      - name: Compare four local model stages on the same news
+        run: |
+          p="$RUNNER_TEMP/open-cpu/bin/python"
+          "$p" -B -m hub.market.open_model_benchmark mmbert
+          "$RUNNER_TEMP/open-gli/bin/python" -B -m hub.market.open_model_benchmark gliclass
+          "$p" -B -m hub.market.open_model_benchmark embedding
+          "$p" -B -m hub.market.open_model_benchmark reranker
+          "$p" -B -m hub.market.open_model_benchmark report
+      - name: Persist only the experimental aggregate in private R2
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          "$RUNNER_TEMP/open-cpu/bin/python" -B - <<'PY'
+          import os
+          from pathlib import Path
+          from hub.market.r2_market_cutover import assert_ready, build_store, create_verified, sha
+
+          store = build_store()
+          assert_ready(store)
+          report = (Path(os.environ["RUNNER_TEMP"]) / "open-model-report.json").read_bytes()
+          key = f'gold/market/benchmarks/open-models-180-v1/run-{os.environ["GITHUB_RUN_ID"]}-{os.environ["GITHUB_RUN_ATTEMPT"]}.json'
+          create_verified(store, key, report)
+          print("OPEN_MODEL_REPORT_R2_VERIFIED", key, sha(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: market-open-models-180-aggregate
+          path: ${{ runner.temp }}/open-model-report.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Clean private inputs and predictions
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/paired-input.json" "$RUNNER_TEMP/im-open-model-benchmark"
