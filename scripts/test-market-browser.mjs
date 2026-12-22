@@ -37,13 +37,13 @@ try{
   assert.equal(await page.getByText("Explorar o universo monitorado",{exact:true}).count(),0);
   assert.deepEqual(await filters.locator("label").allTextContents(),["Agência","Assunto IPTC","Dia observado","Aderência à IM"]);
   assert.equal(await filters.getByRole("combobox").count(),4);
-  const panelBox=await filters.boundingBox();
   const geo=page.getByRole("region",{name:"Origem das publicações por continente"});
   await geo.locator("#market-geography-review summary").click();
   assert.match(await geo.locator("#market-geography-review").innerText(),/76 domínios/);
   assert.match(await geo.locator("#market-geography-review").innerText(),/Novas localizações identificadas: 0/);
   assert.equal(await geo.locator("#market-geography-review a").getAttribute("href"),"https://github.com/IMGestao/imgestao-site/actions/runs/51192480166");
   await geo.locator("#market-geography-review summary").click();
+  const panelBox=await filters.boundingBox();
   const chartsBox=await geo.boundingBox();
   await geo.locator("img").evaluate(img=>img.decode());
   assert.equal(await geo.locator(".origin-pin").count(),8);
