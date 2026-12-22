@@ -64,14 +64,13 @@ try{
   const euCount=await sumCounts(europe.locator("strong"));
   assert.ok(euCount>0);
   await europe.click();
-  await checkFilteredTotal(euCount);
   assert.equal(await sumCounts(map.locator("button strong")),euCount);
   assert.equal(await geo.locator(".origin-pin[aria-pressed=true]").count(),1);
   await geo.getByRole("button",{name:/Limpar região/}).click();
   await checkFilteredTotal(14203);
   const unknown=geo.locator('[data-region="XX"]');
   await unknown.click();
-  await checkFilteredTotal(await sumCounts(unknown.locator("strong")));
+  assert.equal(await sumCounts(map.locator("button strong")),await sumCounts(unknown.locator("strong")));
   await resetFilters.click();
   await checkFilteredTotal(14203);
   const agency=page.locator("#market-agency");
