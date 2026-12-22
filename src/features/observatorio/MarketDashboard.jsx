@@ -1,5 +1,5 @@
-import {useState} from "react";
-import {Link} from "react-router-dom";
+import {useEffect,useState} from "react";
+import {Link,useSearchParams} from "react-router-dom";
 import edition from "./market-weekly-summary.json";
 import cube from "./market-weekly-cube.json";
 import historyData from "./afp-display.json";
@@ -17,12 +17,19 @@ const percent=(count,total)=>total?(count/total).toLocaleString("pt-BR",{style:"
 const history=readEdition(historyData,topics);
 
 function HistoricalCoverage(){
+  const [params]=useSearchParams();
+  const expanded=params.get("historico")==="outras";
+  useEffect(()=>{
+    if(!expanded)return;
+    const frame=requestAnimationFrame(()=>document.getElementById("history-other-news")?.scrollIntoView({block:"start"}));
+    return ()=>cancelAnimationFrame(frame);
+  },[expanded]);
   const [start,setStart]=useState(0),[end,setEnd]=useState(11),[channel,setChannel]=useState("all"),[topic,setTopic]=useState("all");
   const rows=seriesFor(history,start,end,channel),sum=key=>rows.reduce((n,r)=>n+r[key],0);
   const total=sum("urls"),matches=sum("matches");
   const expected=topic==="all"?matches:rows.reduce((n,r)=>n+r.counts[topics.findIndex(t=>t.id===topic)],0);
   return <section className="beta04-panel" id="market-history">
-    <details>
+    <details open={expanded}>
       <summary><strong>Cobertura histórica disponível</strong> · dezembro/2025 a novembro/2026</summary>
       <p className="beta04-muted">Recorte histórico de publicações com crédito ou domínio da Agence France-Presse, uma das agências monitoradas. Os períodos se sobrepõem à edição semanal. A união por URL ainda não foi reconciliada: não somamos estes registros ao total semanal. As demais agências ainda não têm cobertura anual consolidada.</p>
       <div className="afp-reference-filters">
@@ -37,7 +44,7 @@ function HistoricalCoverage(){
       </div>
       <div className="afp-table"><table><thead><tr><th scope="col">Mês observado</th><th scope="col">URLs</th><th scope="col">Correspondências</th></tr></thead><tbody>{rows.map(r=><tr key={r.month}><th scope="row">{formatMonth(r.month)}</th><td>{format(r.urls)}</td><td>{format(r.matches)}</td></tr>)}</tbody></table></div>
       <AfpReferences key={[start,end,channel,topic].join("|")} id="history-references" title="Referências históricas recuperadas" edition={history} expected={expected} filters={{start:history.months[start],end:history.months[end],channel,topic:topic==="all"?null:topic}}/>
-      <OtherMarketNews edition={history} start={start} end={end} channel={channel} id="history-other-news"/>
+      <OtherMarketNews edition={history} start={start} end={end} channel={channel} id="history-other-news" expanded={expanded}/>
     </details>
   </section>;
 }
@@ -102,6 +109,7 @@ export default function MarketDashboard(){
         <p className="beta04-muted">A projeção individual de {format(edition.references.residualCount)} referências foi reconciliada e permanece privada. Os links serão liberados após validação para exibição.</p>
       </details>
     </section>
+    <a className="history-shortcut" href="/observatorio/?dados=mercado&historico=outras#history-other-news">Explorar as 102.150 outras notícias do histórico anual</a>
     <HistoricalCoverage/>
     <section className="beta04-panel" id="market-editorial-references" aria-labelledby="market-editorial-heading">
       <h2 id="market-editorial-heading">Referências editoriais</h2>

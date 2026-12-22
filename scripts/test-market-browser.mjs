@@ -66,7 +66,26 @@ try{
   await waitText("#history-total","102.649");
   await waitText("#history-matches","499");
   assert.equal(await history.locator("#history-references ul li").count(),25);
+  const other=history.locator("#history-other-news");
+  await other.locator("summary").click();
+  const list=other.locator(".afp-reference-list a");
+  await list.first().waitFor({timeout:25000});
+  assert.equal(await list.count(),25);
+  assert.equal(await list.first().getAttribute("target"),"_blank");
+  assert.match(await list.first().getAttribute("href"),/^https?:[/][/]/);
+  const initial=await list.first().getAttribute("href");
+  await other.getByRole("button",{name:"Próxima",exact:true}).click();
+  assert.notEqual(await list.first().getAttribute("href"),initial);
+  await other.getByRole("button",{name:/Dez\/2025/}).click();
+  await other.getByText(/8\.058 de 8\.058/).waitFor({timeout:25000});
+  await other.getByRole("searchbox").fill("zzzzznenhumresultadozzzzz");
+  await other.getByText("Nenhuma referência disponível neste filtro.").waitFor();
+  await other.getByRole("searchbox").fill("");
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await history.locator("#history-channel").selectOption("0");
+  await other.getByText(/7 de 7 referências/).waitFor({timeout:25000});
+  assert.equal(await list.count(),7);
+  await other.locator("summary").click();
   await waitText("#history-total","47");
   await waitText("#history-matches","0");
   await history.getByRole("button",{name:"Limpar filtros históricos",exact:true}).click();
@@ -143,6 +162,9 @@ try{
   await waitWorkspace("Temas estratégicos","#topic-bars");
   await page.goForward();
   await waitWorkspace("Inteligência do conhecimento","#beta-institution");
+  await page.goto(process.env.PREVIEW+"/observatorio/?dados=mercado&historico=outras#history-other-news");
+  await page.locator("#history-other-news .afp-reference-list a").first().waitFor({timeout:25000});
+  assert.ok(await page.locator("#history-other-news summary").isVisible());
   assert.deepEqual(errors,[]);
   console.log("MARKET_DASHBOARD_APPROVED",width);
   }catch(error){

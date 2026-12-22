@@ -33,3 +33,18 @@ assert.equal(validateWeekly(weekly,topics),true,"Edição semanal multiagência 
 import {validateCube} from "../src/features/observatorio/marketWeeklyMetrics.js";
 const cube=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-cube.json",import.meta.url)));
 assert.equal(validateCube(cube,weekly,topics),true,"Cruzamentos semanais inconsistentes");
+
+import {unpackMonth} from "../src/features/observatorio/historyMonth.js";
+const candidates=JSON.parse(readFileSync(new URL("../src/features/observatorio/afp-references.json",import.meta.url)));
+const seen=new Set(candidates.references.map(r=>r.url));
+assert.equal(seen.size,499);
+for(const month of edition.months){
+  const rows=JSON.parse(readFileSync(new URL("../public/observatorio/market/history-v1/"+month+".json",import.meta.url)));
+  const monthData=unpackMonth(rows,month,edition,candidates);
+  for(const r of monthData.references){
+    if(seen.has(r.url))throw Error("URL repetida no histórico");
+    seen.add(r.url);
+  }
+}
+assert.equal(seen.size,102649);
+console.log("HISTORY_DISPLAY_VERIFIED",seen.size);
