@@ -39,6 +39,11 @@ try{
   assert.equal(await filters.getByRole("combobox").count(),4);
   const panelBox=await filters.boundingBox();
   const geo=page.getByRole("region",{name:"Origem das publicações por continente"});
+  await geo.locator("#market-geography-review summary").click();
+  assert.match(await geo.locator("#market-geography-review").innerText(),/76 domínios/);
+  assert.match(await geo.locator("#market-geography-review").innerText(),/Novas localizações identificadas: 0/);
+  assert.equal(await geo.locator("#market-geography-review a").getAttribute("href"),"https://github.com/IMGestao/imgestao-site/actions/runs/51192480166");
+  await geo.locator("#market-geography-review summary").click();
   const chartsBox=await geo.boundingBox();
   await geo.locator("img").evaluate(img=>img.decode());
   assert.equal(await geo.locator(".origin-pin").count(),8);
@@ -194,7 +199,8 @@ try{
   assert.equal(await page.locator("#topic-bars button .obs-leaderboard-number").count(),19);
   await page.getByRole("button",{name:"Informações de Mercado",exact:true}).click();
   await waitText("#strategy-total","19");
-  assert.ok(await page.locator("#strategy-market-references a").isVisible());
+  assert.ok(await page.getByRole("link",{name:"Explorar o universo de mercado",exact:true}).isVisible());
+  assert.equal(await page.getByRole("link",{name:"Consultar a revisão da localização dos veículos",exact:true}).getAttribute("href"),"/observatorio/?dados=mercado#market-geography-review");
   await page.getByRole("button",{name:"Inteligência Artificial",exact:true}).click();
   await waitText(".obs-detail-highlight strong","3");
   assert.equal((await page.locator("#topic-bars .obs-leaderboard-number").allTextContents()).reduce((s,x)=>s+Number(x),0),19);
