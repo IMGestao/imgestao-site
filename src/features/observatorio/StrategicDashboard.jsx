@@ -1,5 +1,4 @@
-import afp from "./afp-display.json";
-import {readEdition,seriesFor} from "./afpMetrics";
+import marketEdition from "./market-weekly-summary.json";
 import {useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {publicacoes} from "../insights/data/publicacoes";
@@ -9,15 +8,12 @@ import summary from "./beta04-summary.json";
 import {validateStrategicMonthly,strategicPeriod,amount,total} from "./strategicMetrics";
 import monthly from "./strategic-academic-monthly.json";
 import PeriodFilter from "./PeriodFilter";
-import AfpReferences from "./AfpReferences";
-import OtherMarketNews from "./OtherMarketNews";
 import AcademicEditionCoverage from "./AcademicEditionCoverage";
 import {formatMonth} from "./periodFormat";
 const format=n=>n==null?"Sem dados":n.toLocaleString("pt-BR");
 const percent=(n,d)=>n!=null&&d?((n/d)*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%":"Indisp.";
 const axisSlugs=["estrategia-e-execucao","governanca-e-gestao","transformacao-organizacional-e-digital"];
 const originLabels={all:"Todas as origens",academic:"Conhecimento Acadêmico",market:"Informações de Mercado"};
-const marketEdition=readEdition(afp,topics);
 const monthlyReady=validateStrategicMonthly(monthly,edition,summary,topics);
 
 export default function StrategicDashboard(){
@@ -25,8 +21,7 @@ export default function StrategicDashboard(){
   const axis=axisSlugs.indexOf(params.get("eixo"));
   const [origin,setOrigin]=useState(params.get("origem")==="mercado"?"market":"all"),[order,setOrder]=useState("count"),[chosen,setChosen]=useState("TOP-013");
   const [start,setStart]=useState(0),[end,setEnd]=useState(summary.months.length-1);
-  const marketRows=seriesFor(marketEdition,start,end);
-  const entries=strategicPeriod(edition,summary,topics,monthly,start,end).map((row,i)=>({...row,market:marketRows.reduce((s,m)=>s+m.counts[i],0)}));
+  const entries=strategicPeriod(edition,summary,topics,monthly,start,end).map(row=>({...row,market:marketEdition.candidates[row.topic.id]}));
   const periodLabel=formatMonth(summary.months[start])+" a "+formatMonth(summary.months[end]);
   const filtered=entries.filter(r=>axis<0||r.topic.axis===axis);
   const rows=[...filtered].sort((a,b)=>(order==="count"?(amount(b,origin)??-1)-(amount(a,origin)??-1):0)||a.topic.name.localeCompare(b.topic.name,"pt-BR"));
@@ -36,18 +31,18 @@ export default function StrategicDashboard(){
   const hasData=universe!==null;
   const article=publicacoes.find(a=>a.slug===topic.slug);
   return <section className="obs-strategic" aria-label="Análise dos temas estratégicos">
-    <div className="beta04-kpis obs-strategy-kpis" aria-live="polite"><article><span>Temas estratégicos</span><strong>19</strong><small>3 eixos</small></article><article><span>Incidências no recorte</span><strong id="strategy-total">{format(total(filtered,origin))}</strong><small>{origin==="all"?"Acadêmicas e de mercado":origin==="academic"?"Classificação candidata":"Piloto AFP"}</small></article><article><span>Incidências acadêmicas</span><strong id="strategy-academic-total">{origin==="market"?"—":format(total(filtered,"academic"))}</strong><small>{periodLabel}</small></article><article><span>Incidências de mercado</span><strong id="strategy-market-total">{origin==="academic"?"—":format(total(filtered,"market"))}</strong><small>Piloto AFP</small></article></div>
+    <div className="beta04-kpis obs-strategy-kpis" aria-live="polite"><article><span>Temas estratégicos</span><strong>19</strong><small>3 eixos</small></article><article><span>Incidências no recorte</span><strong id="strategy-total">{format(total(filtered,origin))}</strong><small>{origin==="all"?"Acadêmicas e de mercado":origin==="academic"?"Classificação candidata":"Edição semanal"}</small></article><article><span>Incidências acadêmicas</span><strong id="strategy-academic-total">{origin==="market"?"—":format(total(filtered,"academic"))}</strong><small>{periodLabel}</small></article><article><span>Incidências de mercado</span><strong id="strategy-market-total">{origin==="academic"?"—":format(total(filtered,"market"))}</strong><small>{marketEdition.period}</small></article></div>
     <nav className="obs-axis-nav" aria-label="Explorar por eixo estratégico">
       {["Todos os eixos",...axes].map((name,position)=>{
         const i=position-1;
         return <Link key={name} to={"/observatorio/temas/?"+new URLSearchParams({...(i<0?{}:{eixo:axisSlugs[i]}),...(origin==="market"?{origem:"mercado"}:{})})} aria-current={axis===i?"page":undefined} style={{"--axis-color":i<0?"#d2b078":["#91c7fa","#78d9c3","#cab4f7"][i]}}><small>{i<0?"19 temas":"Eixo 0"+position+" · "+topics.filter(t=>t.axis===i).length+" temas"}</small><strong>{name}</strong><span>{hasData?format(total(entries.filter(r=>i<0||r.topic.axis===i),origin))+" incidências":"Sem dados"}</span></Link>;
       })}
     </nav>
-    <section className="obs-inline-filters" aria-label="Filtros dos temas estratégicos"><div className="obs-inline-filter"><span>Origem</span><div className="obs-chip-group" role="group" aria-label="Origem das informações">{Object.entries(originLabels).map(([value,name])=><button type="button" key={value} aria-pressed={origin===value} onClick={()=>{setOrigin(value);if(!monthlyReady&&value!=="market"){setStart(0);setEnd(summary.months.length-1)}}}>{name}</button>)}</div></div>{(origin==="market"||monthlyReady&&origin==="academic")?<div className="obs-strategy-period"><PeriodFilter compact months={summary.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/></div>:<span className="beta04-muted">{periodLabel}</span>}</section>
+    <section className="obs-inline-filters" aria-label="Filtros dos temas estratégicos"><div className="obs-inline-filter"><span>Origem</span><div className="obs-chip-group" role="group" aria-label="Origem das informações">{Object.entries(originLabels).map(([value,name])=><button type="button" key={value} aria-pressed={origin===value} onClick={()=>{setOrigin(value);if(!monthlyReady&&value!=="market"){setStart(0);setEnd(summary.months.length-1)}}}>{name}</button>)}</div></div>{(monthlyReady&&origin==="academic")?<div className="obs-strategy-period"><PeriodFilter compact months={summary.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/></div>:<span className="beta04-muted">{origin==="market"?marketEdition.period:periodLabel}</span>}</section>
     {origin!=="market"&&<><p className="beta04-muted">Classificação acadêmica ampliada — validação semântica pendente</p><AcademicEditionCoverage strategic/></>}
-    {origin!=="academic"&&<OtherMarketNews edition={marketEdition} start={start} end={end} id="strategy-other-news"/>}
+    {origin!=="academic"&&<p className="beta04-muted">Mercado: {marketEdition.period}. As referências individuais aguardam validação para exibição.</p>}
     <div className="obs-layout">
-      <section className="obs-leaderboard" aria-labelledby="obs-chart-title"><div className="obs-board-heading"><h2 id="obs-chart-title">Referências por tema</h2><p>Selecione um tema para explorar suas incidências.</p><div className="obs-subline">{rows.length} de 19 temas · {origin==="market"?"Piloto AFP":"Classificação candidata"}</div></div>
+      <section className="obs-leaderboard" aria-labelledby="obs-chart-title"><div className="obs-board-heading"><h2 id="obs-chart-title">Referências por tema</h2><p>Selecione um tema para explorar suas incidências.</p><div className="obs-subline">{rows.length} de 19 temas · {origin==="market"?"Edição semanal":"Classificação candidata"}</div></div>
         <div className="obs-legend-toolbar"><div className="obs-chart-legend">{columns.map(column=><span key={column}><i className={"obs-legend-dot "+column} aria-hidden="true"/>{originLabels[column]}</span>)}</div><label>Ordenar por: <select aria-label="Ordenar por" value={order} onChange={event=>setOrder(event.target.value)}><option value="count">Incidências</option><option value="name">Nome do tema</option></select></label></div>
         <div className="obs-leaderboard-table"><div className="obs-leaderboard-head" aria-hidden="true"><span>Tema</span><span>Incidências</span><span>% do total</span><span>Variação em %</span></div><div id="topic-bars" className="obs-leaderboard-rows">{rows.map(row=>{
           const count=amount(row,origin);
@@ -57,7 +52,7 @@ export default function StrategicDashboard(){
       </section>
       <aside className="obs-detail" id="tema-detalhes" aria-labelledby="theme" aria-live="polite"><div className="obs-detail-kicker">TEMA SELECIONADO</div><div className="obs-detail-axis">{axes[topic.axis]}</div><h2 id="theme">{topic.name}</h2><p className="obs-detail-definition">{topic.definition}</p><div className="obs-detail-highlight"><small>INCIDÊNCIAS CANDIDATAS</small><strong>{format(selectedCount)}</strong><div><span>Participação no total</span><b>{percent(selectedCount,universe)}</b></div></div><div className="obs-detail-origins">{columns.map(column=><div key={column}><span><i className={"obs-legend-dot "+column} aria-hidden="true"/>{originLabels[column]}</span><b>{format(selected[column])}</b></div>)}</div>{article&&<div className="obs-reading"><small>LEITURA RELACIONADA</small><Link to={"/insights/"+article.slug}>{article.titulo}</Link></div>}</aside>
     </div>
-    {origin!=="academic"&&<AfpReferences key={[start,end,topic.id].join("|")} id="strategy-market-references" title="Referências jornalísticas do tema" edition={marketEdition} expected={selected.market} filters={{start:summary.months[start],end:summary.months[end],topic:topic.id}}/>}
-    {(origin==="market"||monthlyReady&&origin==="academic")&&<section className="beta04-panel obs-strategy-series"><h2>Evolução mensal das incidências candidatas</h2><p className="beta04-muted">{topic.name} · {periodLabel}</p><table><thead><tr><th scope="col">Mês</th><th scope="col">Incidências do tema</th><th scope="col">{origin==="market"?"URLs observadas":"Publicações únicas na edição"}</th></tr></thead><tbody>{(origin==="market"?marketRows.map(m=>({month:m.month,works:m.urls,topics:{[topic.id]:m.counts[topics.indexOf(topic)]}})):monthly.rows.slice(start,end+1)).map(row=><tr key={row.month}><th scope="row">{formatMonth(row.month)}</th><td>{format(row.topics[topic.id])}</td><td>{format(row.works)}</td></tr>)}</tbody></table></section>}
+    {origin!=="academic"&&<section className="beta04-panel" id="strategy-market-references"><Link to="/observatorio/?dados=mercado">Explorar a edição semanal de mercado</Link></section>}
+    {(monthlyReady&&origin==="academic")&&<section className="beta04-panel obs-strategy-series"><h2>Evolução mensal das incidências candidatas</h2><p className="beta04-muted">{topic.name} · {periodLabel}</p><table><thead><tr><th scope="col">Mês</th><th scope="col">Incidências do tema</th><th scope="col">Publicações únicas na edição</th></tr></thead><tbody>{monthly.rows.slice(start,end+1).map(row=><tr key={row.month}><th scope="row">{formatMonth(row.month)}</th><td>{format(row.topics[topic.id])}</td><td>{format(row.works)}</td></tr>)}</tbody></table></section>}
   </section>;
 }
