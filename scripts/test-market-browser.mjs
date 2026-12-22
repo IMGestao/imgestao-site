@@ -28,6 +28,9 @@ try{
   assert.equal(await page.locator("header.rd-header").count(),1);
   assert.equal(await page.locator(".obs-workspace-title").innerText(),"Inteligência do conhecimento");
   await page.locator(".market-dashboard").waitFor();
+  const editorialLink=page.locator("#market-editorial-references").getByRole("link",{name:"Workflows: o que são e como estruturar fluxos de trabalho",exact:true});
+  assert.ok(await editorialLink.isVisible());
+  assert.equal(await editorialLink.getAttribute("href"),"https://www.estadao.com.br/educacao/blog-fundacao-vanzolini/workflows-o-que-sao-e-como-estruturar-fluxos-de-trabalho/");
   await waitText("#market-kpi-0","102.649");
   await waitText("#market-kpi-1","499");
   const marketVolume=page.getByRole("button",{name:"URLs observadas",exact:true});

@@ -64,6 +64,12 @@ export default function MarketDashboard(){
           {ranking.map(t=><button type="button" className="afp-row" key={t.id} aria-pressed={topic===t.i} onClick={()=>chooseTopic(topic===t.i?-1:t.i)}><span>{t.name}</span><span><i style={{background:colors[t.axis],width:t.n/Math.max(1,ranking[0].n)*100+"%"}}/></span><strong>{fmt(t.n)}</strong></button>)}
         </section>
         <AfpReferences key={[start,end,channel,axis,topic].join("|")} id="market-references" title="Notícias e referências individuais" edition={edition} expected={matches} filters={{start:months[start],end:months[end],channel,axis:axis<0?null:axis,topic:topic<0?null:topics[topic].id}}/>
+        <section className="beta04-panel" id="market-editorial-references" aria-labelledby="market-editorial-heading">
+          <h2 id="market-editorial-heading">Referências editoriais</h2>
+          <p><a href="https://www.estadao.com.br/educacao/blog-fundacao-vanzolini/workflows-o-que-sao-e-como-estruturar-fluxos-de-trabalho/" target="_blank" rel="noopener noreferrer">Workflows: o que são e como estruturar fluxos de trabalho</a></p>
+          <p className="beta04-muted">Estadão · Blog Fundação Vanzolini · Governança e gestão · Gestão de Processos</p>
+          <p className="beta04-muted">Seleção manual, fora dos indicadores e filtros do piloto AFP.</p>
+        </section>
         <details className="beta04-panel"><summary>Fonte e critérios de contagem</summary>
           <p>Fonte: <a href="https://blog.gdeltproject.org/announcing-the-gdelt-article-list-rss-feed/">GDELT Article List</a>. Cada URL distinta por domínio conta uma vez, no primeiro mês observado no período anual. A data pode ser de publicação ou detecção. Uma mesma notícia em sites diferentes conta separadamente.</p>
           <p>O recorte inclui afp.com e seus subdomínios, além de páginas de outros sites cujo campo de autoria indica exclusivamente AFP, Agence France-Presse ou Agence France Presse. A cobertura é parcial. Zero indica ausência de registros no recorte.</p>
