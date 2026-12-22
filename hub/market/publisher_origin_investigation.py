@@ -11,6 +11,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError
 from urllib.robotparser import RobotFileParser
 
 from hub.market import publisher_regions as geo
@@ -18,10 +19,10 @@ from hub.market import agency_week_gold as week
 from hub.market.public_publisher_index import destination
 from hub.market.r2_market_cutover import build_store, assert_ready, create_verified, sha
 
-VERSION = "editorial-origin-v1"
+VERSION = "editorial-origin-v2"
 EXPECTED_UNKNOWN = 1742
 MAX_BYTES = 65536
-PATHS = ("/about", "/contact", "/expediente")
+PATHS = ("/about", "/contact", "/expediente", "/about-us", "/contact-us", "/sobre", "/quem-somos")
 AGENT = "IMEditorialOrigin/1.0"
 CHUNK = 25
 COUNTRIES = {"united states": "US", "united states of america": "US",
@@ -111,12 +112,19 @@ class Metadata(HTMLParser):
                 pass
             self.in_ld = False
 
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
+class SafeRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old, new = urlsplit(req.full_url), urlsplit(newurl)
+        if (new.scheme != "https" or new.username or new.password or new.port not in (None, 443)
+            or geo.hostname(req.full_url) != geo.hostname(newurl)
+            or new.path.rstrip("/") != old.path.rstrip("/") or new.query or new.fragment
+            or not public_host(new.hostname or "")):
+            raise ValueError("redirect outside approved destination")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 def public_host(host):
-    if geo.hostname("https://" + host) != host or host != host.lower():
+    if (not re.fullmatch(r"[a-z0-9.-]+", host) or
+        geo.hostname("https://" + host) != host.removeprefix("www.") or host != host.lower()):
         return False
     try:
         ips = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
@@ -128,7 +136,7 @@ def get_page(host, path):
     if not public_host(host) or path not in ("/robots.txt",) + PATHS:
         raise ValueError("unsafe destination")
     req = Request("https://" + host + path, headers={"User-Agent": AGENT, "Accept": "text/html,text/plain"})
-    with build_opener(NoRedirect()).open(req, timeout=8) as res:
+    with build_opener(SafeRedirect()).open(req, timeout=8) as res:
         data = res.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise ValueError("response too large")
@@ -153,7 +161,13 @@ def investigate(host):
     evidence, failures, codes = [], Counter(), set()
     try:
         robots = RobotFileParser()
-        robots.parse(get_page(host, "/robots.txt").splitlines())
+        try:
+            robots.parse(get_page(host, "/robots.txt").splitlines())
+        except HTTPError as exc:
+            if exc.code not in (404, 410):
+                raise
+            # An absent robots file has no published exclusion rules.
+            robots.parse([])
     except Exception as exc:
         return dict(host=host, country=None, status="access_unavailable", hints=hints,
                     evidence=[], failures={type(exc).__name__: 1})
@@ -181,7 +195,7 @@ def investigate(host):
                 evidence.append(dict(type="institutional_page_candidate", country=code, url=url))
             codes.update(current)
         except Exception as exc:
-            failures[type(exc).__name__] += 1
+            failures[("http_" + str(exc.code)) if isinstance(exc, HTTPError) else type(exc).__name__] += 1
     country, status = decide(codes)
     return dict(host=host, country=country, status=status, hints=hints,
                 evidence=evidence, failures=dict(failures))
@@ -243,10 +257,12 @@ def run(store, external, investigate_fn=investigate):
             create_verified(store, key, raw)
         results.extend(batch)
         print("ORIGIN_CHECKPOINT", len(results), "of", len(ordered), flush=True)
-    by_status, by_region = Counter(), Counter()
+    by_status, by_region, failure_hosts = Counter(), Counter(), Counter()
     for row in results:
         n = groups[row["host"]]
         by_status[row["status"]] += n
+        for reason in row.get("failures", {}):
+            failure_hosts[reason] += 1
         region = geo.REGION.get(row.get("country"), "XX")
         by_region[region] += n
     if sum(by_status.values()) != EXPECTED_UNKNOWN or sum(by_region.values()) != EXPECTED_UNKNOWN:
@@ -254,6 +270,7 @@ def run(store, external, investigate_fn=investigate):
     report = dict(version=VERSION, fingerprint=fingerprint, observed=14203,
                   baseline=dict(counts), unknown_news=EXPECTED_UNKNOWN, unknown_hosts=len(ordered),
                   news_by_status=dict(by_status), news_by_proposed_region=dict(by_region),
+                  domains_by_failure_reason=dict(failure_hosts),
                   publishable=False, bigquery_queries=0, source_hashes=hashes,
                   limitations=["Institutional candidates require review", "Suffix and language are hints only",
                                "Inaccessible sites remain unknown", "Baseline public index may change"])
