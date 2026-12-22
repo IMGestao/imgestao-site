@@ -72,3 +72,12 @@ for(const [dimension,values] of Object.entries({agency:full.agency,category:full
   }
 }
 console.log("REGIONS_APPROVED",geo.rows.length,full.total,full.regions);
+
+
+import {validateGeographyAudit} from "../src/features/observatorio/marketWeeklyMetrics.js";
+const audit=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-geography-audit.json",import.meta.url)));
+assert.equal(validateGeographyAudit(audit,geo,cube),true,"Revisão geográfica incompatível");
+assert.equal(validateGeographyAudit({...audit,cubeSha256:"other"},geo,cube),false);
+assert.equal(validateGeographyAudit({...audit,investigation:{...audit.investigation,unknown:0}},geo,cube),false);
+assert.equal(validateGeographyAudit({...audit,baseline:{...audit.baseline,verified:0}},geo,cube),false);
+console.log("GEOGRAPHY_AUDIT_APPROVED",audit.investigation);
