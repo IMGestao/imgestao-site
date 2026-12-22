@@ -60,7 +60,13 @@ try{
   assert.equal(mapCounts.length,17);
   assert.equal(mapCounts.reduce((sum,value)=>sum+Number(value.replaceAll(".","")),0),14203);
   assert.deepEqual(await ranking.locator("button strong").allTextContents(),mapCounts);
-  await page.locator("#market-agency").selectOption("ap");
+  const agency=page.locator("#market-agency");
+  const dpaLabel="dpa (Deutsche Presse-Agentur)";
+  await agency.selectOption({label:dpaLabel});
+  assert.equal(await agency.inputValue(),"dpa");
+  await checkDailyTotal(3634);
+  assert.match(await map.locator("p").innerText(),/3\.634 notícias/);
+  await agency.selectOption("ap");
   await checkDailyTotal(3840);
   assert.match(await map.locator("p").innerText(),/3\.840 notícias/);
   await map.getByRole("button",{name:/^Política /}).click();

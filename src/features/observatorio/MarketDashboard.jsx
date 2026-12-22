@@ -73,7 +73,13 @@ export default function MarketDashboard(){
         <div className="market-filter-fields">
           <div>
             <label htmlFor="market-agency">Agência</label>
-            <select id="market-agency" value={filters.agency} onChange={e=>change("agency",e.target.value)}><option value="all">Todas</option>{edition.agencies.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
+            <select id="market-agency" value={filters.agency} onChange={e=>change("agency",e.target.value)}>
+              <button type="button"><selectedcontent /></button>
+              <option value="all">Todas</option>
+              {edition.agencies.map(({id,name})=><option key={id} value={id}>
+                {id==="dpa"?<span>dpa (<em>Deutsche Presse-Agentur</em>)</span>:name}
+              </option>)}
+            </select>
           </div>
           <div>
             <label htmlFor="market-category">Assunto IPTC</label>

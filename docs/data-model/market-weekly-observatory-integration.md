@@ -34,3 +34,5 @@ O teste de navegador verifica a ordem dos blocos, a soma das sete linhas diária
 A partir da revisão `8d466efa` da PR #75, o painel de mercado adota a mesma grade e os mesmos controles de abertura e limpeza da visão acadêmica. O painel inicia aberto. Acima de 1.050 px, fica à esquerda dos gráficos. Em telas menores, aparece acima do mapa, com dois campos por linha em tablets e um por linha até 700 px. Recolher o painel preserva os quatro filtros. A ação “Limpar filtros” restaura a semana completa sem alterar a seleção histórica.
 
 O teste de navegador verifica a posição em relação aos gráficos em 390, 820 e 1.440 px, o fechamento por clique e a reabertura por teclado com agência e assunto selecionados.
+
+No seletor de agência, a opção “dpa (*Deutsche Presse-Agentur*)” mantém a chave `dpa` e as 3.634 notícias da edição semanal. O nome por extenso aparece em itálico nos navegadores com suporte a seletores personalizáveis. O teste seleciona a agência pelo nome completo e confere o mapa e a soma diária.
