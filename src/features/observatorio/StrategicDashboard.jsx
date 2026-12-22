@@ -89,6 +89,7 @@ export default function StrategicDashboard(){
     {origin!=="academic"&&<section className="beta04-panel" id="strategy-market-references">
       <h2>Referências de mercado</h2><p className="beta04-muted">Lista semanal pendente de validação para exibição. A exploração reúne também o histórico já disponível.</p>
       <Link to="/observatorio/?dados=mercado">Explorar o universo de mercado</Link>
+      <p className="beta04-muted"><Link to="/observatorio/?dados=mercado#market-geography-review">Consultar a revisão da localização dos veículos</Link>. A revisão geográfica preserva as incidências temáticas.</p>
       {marketReady&&<p id="strategy-other-news">Outras notícias: {format(marketEdition.references.residualCount)} registros fora do grupo candidato, no universo semanal. Não se somam aos eixos.</p>}
     </section>}
     {(monthlyReady&&origin==="academic")&&<section className="beta04-panel obs-strategy-series"><h2>Evolução mensal das incidências candidatas</h2><p className="beta04-muted">{topic.name} · {periodLabel}</p><table><thead><tr><th scope="col">Mês</th><th scope="col">Incidências do tema</th><th scope="col">Publicações únicas na edição</th></tr></thead><tbody>{monthly.rows.slice(start,end+1).map(row=><tr key={row.month}><th scope="row">{formatMonth(row.month)}</th><td>{format(row.topics[topic.id])}</td><td>{format(row.works)}</td></tr>)}</tbody></table></section>}
