@@ -68,7 +68,7 @@ export default function CalendarNewsDialog({code,name,color,data,selectedMonth,a
                 <ul className="region-news-list">{visible.map((row,index)=><li key={current*50+index}>
                   <article className="region-news-item">
                     {row[0]?<a className="region-news-link" href={row[0]} target="_blank" rel="noopener noreferrer">{row[1]||"Abrir notícia · "+host(row[0])}</a>:<span>Referência sem link disponível</span>}
-                    <p>{host(row[0])} · {row[6].split("-").reverse().join("/")}</p>
+                    <p>{host(row[0])} · {row[7]==="publication"?"Publicada em ":"Observada em "}{row[6].split("-").reverse().join("/")}</p>
                     <p>{data.agencies.filter((_,i)=>row[2]&(1<<i)).map(a=>a.name).join(" · ")}</p>
                     <p>{methodLabels[row[4]]}{row[3].length?" · "+row[3].map(c=>countryNames.of(c)).join(", "):""}</p>
                     {row[5].length>0&&<p>Outros países citados · {row[5].map(c=>countryNames.of(c)).join(", ")}</p>}

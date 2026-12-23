@@ -21,12 +21,12 @@ if(existsSync(manifest)){
       const rows=JSON.parse(gunzipSync(raw));
       assert.equal(rows.length,part.count);
       for(const row of rows){
-        assert.equal(row.length,7);
+        assert.ok(row.length===7||row.length===8);
         assert.ok(row[6].startsWith(data.months[+month]+"-"));
         assert.ok(row[6]>=data.periodStart&&row[6]<=data.periodEnd);
         assert.ok(row[0]===null||isPublicLink(row[0]));
         assert.ok(row[1]===null||(typeof row[1]==="string"&&row[1].length<=300));
-        assert.ok(Number.isInteger(row[2])&&row[2]>0&&row[2]<=63);
+        assert.ok(Number.isInteger(row[2])&&row[2]>0&&row[2]<=2**data.agencies.length-1);
         assert.ok(Array.isArray(row[3])&&Array.isArray(row[5]));
         assert.ok(row[3].every(country=>!row[5].includes(country)));
         if(row[0]){assert.ok(!urls.has(row[0]),"Duplicate URL across annual groups");urls.add(row[0])}else withheld++;
@@ -41,5 +41,21 @@ if(existsSync(manifest)){
   assert.equal(observed.size,data.cells.length);
   for(const [month,mask,region,n] of data.cells)assert.equal(observed.get([month,mask,region].join(":")),n);
   assert.equal(Object.values(calendarCounts(data)).reduce((a,b)=>a+b,0),data.total);
+  if(data.pilot){
+    assert.equal(data.baselineTotal,921100);
+    assert.equal(data.pilotTotal,227);
+    assert.equal(data.total,921327);
+    assert.equal(data.agencies.length,20);
+    const pilots=data.agencies.filter(agency=>agency.coverage==="pilot");
+    assert.equal(pilots.length,14);
+    assert.equal(pilots.filter(agency=>agency.enabled).length,11);
+    assert.equal(pilots.reduce((sum,agency)=>sum+agency.validatedCount,0),227);
+    for(const agency of pilots){
+      const count=Object.values(calendarCounts(data,"all",agency.id)).reduce((sum,n)=>sum+n,0);
+      assert.equal(count,agency.validatedCount);
+      assert.equal(agency.enabled,count>0);
+    }
+    console.log("CANDIDATE_INTEGRATION_VALIDATED",data.pilotTotal,"AGENCIES",data.agencies.length);
+  }
   console.log("CALENDAR_VIEW_VALIDATED",total,"PUBLIC_LINKS",urls.size,"WITHHELD",withheld);
 }

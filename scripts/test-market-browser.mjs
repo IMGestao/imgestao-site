@@ -335,15 +335,16 @@ try{
   const annualResponse=await page.request.get(process.env.PREVIEW+"/observatorio/market/calendar-2026/manifest.json");
   if(annualResponse.ok()&&annualResponse.headers()["content-type"]?.includes("application/json")){
     const annualData=await annualResponse.json();
-    if(annualData.schema===1&&annualData.total===921100){
+    if(annualData.schema===1&&[921100,921327].includes(annualData.total)){
+      const formattedTotal=annualData.total.toLocaleString("pt-BR");
       await page.goto(process.env.PREVIEW+"/observatorio/?dados=mercado&edicao=2026");
-      await waitText("#calendar-universe","921.100");
-      await waitText("#calendar-selected-total","921.100");
+      await waitText("#calendar-universe",formattedTotal);
+      await waitText("#calendar-selected-total",formattedTotal);
       const annual=page.locator("#calendar-market");
       const regionButtons=annual.locator("[data-region]");
       assert.equal(await regionButtons.count(),9);
       const sumAnnual=async()=> (await regionButtons.locator("strong").allTextContents()).reduce((sum,n)=>sum+Number(n.replaceAll(".","")),0);
-      assert.equal(await sumAnnual(),921100);
+      assert.equal(await sumAnnual(),annualData.total);
       assert.equal(await annual.locator(".origin-mode").count(),0);
       await annual.locator("#calendar-month").selectOption("0");
       const january=annualData.cells.filter(c=>c[0]===0).reduce((sum,c)=>sum+c[3],0);
@@ -354,7 +355,7 @@ try{
       await waitText("#calendar-selected-total",januaryAfp.toLocaleString("pt-BR"));
       assert.equal(await sumAnnual(),januaryAfp);
       await annual.getByRole("button",{name:"Limpar filtros",exact:true}).click();
-      await waitText("#calendar-selected-total","921.100");
+      await waitText("#calendar-selected-total",formattedTotal);
       const code="EU";
       await annual.locator('[data-region="'+code+'"]').click();
       const dialog=page.getByRole("dialog");
@@ -374,6 +375,36 @@ try{
       await dialog.getByRole("button",{name:"Fechar notícias da região",exact:true}).click();
       await page.keyboard.press("Tab");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+
+      if(annualData.pilot){
+        assert.equal(annualData.total,921327);
+        const select=annual.locator("#calendar-agency");
+        assert.equal(await select.locator("option").count(),21);
+        for(const agency of annualData.agencies){
+          assert.equal(await select.locator('option[value="'+agency.id+'"]').isDisabled(),agency.enabled===false);
+        }
+        const yonhap=annualData.agencies.find(a=>a.id==="yonhap");
+        const index=annualData.agencies.findIndex(a=>a.id==="yonhap");
+        await select.selectOption("yonhap");
+        await waitText("#calendar-selected-total",yonhap.validatedCount.toLocaleString("pt-BR"));
+        assert.match(await annual.locator("#calendar-pilot-note").innerText(),/227 URLs de 11 novas agências/);
+        const cell=annualData.cells.find(c=>(c[1]&(1<<index))&&c[2]!=="XX"&&c[3]>0);
+        assert.ok(cell);
+        await annual.locator("#calendar-month").selectOption(String(cell[0]));
+        const count=annualData.cells.filter(c=>c[0]===cell[0]&&(c[1]&(1<<index))&&c[2]===cell[2]).reduce((sum,c)=>sum+c[3],0);
+        await annual.locator('[data-region="'+cell[2]+'"]').click();
+        const pilotDialog=page.getByRole("dialog");
+        await pilotDialog.getByText(/notícias encontradas/).waitFor({timeout:90000});
+        assert.equal(await pilotDialog.getByRole("alert").count(),0);
+        assert.equal(await pilotDialog.locator(".region-news-link").count(),Math.min(50,count));
+        assert.match(await pilotDialog.locator(".region-news-item").first().innerText(),/Yonhap/);
+        assert.match(await pilotDialog.locator(".region-news-item").first().innerText(),/Publicada em|Observada em/);
+        await pilotDialog.getByRole("button",{name:"Fechar notícias da região",exact:true}).click();
+        await annual.getByRole("button",{name:"Limpar filtros",exact:true}).click();
+        await waitText("#calendar-selected-total",formattedTotal);
+        console.log("CANDIDATE_PILOT_BROWSER_APPROVED",width);
+      }
+
       await page.screenshot({path:process.env.PLAYWRIGHT_ROOT+"/evidencias/calendar-"+width+".png",fullPage:true});
       console.log("CALENDAR_BROWSER_APPROVED",width);
     }
