@@ -41,3 +41,6 @@ MARKET_PUBLIC_METADATA_V1
 
 # Reconcile the verified annual calendar with the existing geographic rules.
 MARKET_CALENDAR_VIEW_BUILD_V1
+
+# Publish the verified annual geographic artifact into the existing preview branch.
+MARKET_CALENDAR_VIEW_PUBLISH_V1
