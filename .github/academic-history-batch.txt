@@ -1,0 +1,1 @@
+2026-12-23 — Resume authorized historical academic backfill from verified private R2 checkpoints; existing history-batch mode, 1000 calls maximum, 760-credit reserve and 8 GB bucket-local cap. No change to cutoff or publication.
