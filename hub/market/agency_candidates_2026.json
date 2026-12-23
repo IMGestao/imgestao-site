@@ -1,0 +1,266 @@
+[
+  [
+    "xinhua",
+    "Xinhua",
+    "CN",
+    [
+      "news.cn",
+      "xinhuanet.com"
+    ],
+    [
+      "xinhua",
+      "xinhua news agency",
+      "agencia xinhua"
+    ],
+    [
+      "https://www.xinhuanet.com/english/rss/worldrss.xml",
+      "https://www.xinhuanet.com/english/rss/businessrss.xml"
+    ],
+    [
+      "https://english.news.cn/xinhuanews/"
+    ],
+    "/20\\d{6}/[a-z0-9]+/c\\.html$"
+  ],
+  [
+    "kyodo",
+    "Kyodo News",
+    "JP",
+    [
+      "kyodonews.net",
+      "kyodonews.jp"
+    ],
+    [
+      "kyodo news",
+      "kyodo news agency"
+    ],
+    [],
+    [
+      "https://english.kyodonews.net/"
+    ],
+    "/news/20\\d\\d/"
+  ],
+  [
+    "pti",
+    "Press Trust of India",
+    "IN",
+    [
+      "ptinews.com"
+    ],
+    [
+      "press trust of india",
+      "press trust of india ltd"
+    ],
+    [],
+    [
+      "https://www.ptinews.com/"
+    ],
+    "/story/"
+  ],
+  [
+    "yonhap",
+    "Yonhap News Agency",
+    "KR",
+    [
+      "yna.co.kr"
+    ],
+    [
+      "yonhap",
+      "yonhap news",
+      "yonhap news agency"
+    ],
+    [
+      "https://en.yna.co.kr/RSS/news.xml",
+      "https://en.yna.co.kr/RSS/economy-finance.xml"
+    ],
+    [
+      "https://en.yna.co.kr/"
+    ],
+    "/view/[A-Z]+\\d+"
+  ],
+  [
+    "bernama",
+    "Bernama",
+    "MY",
+    [
+      "bernama.com"
+    ],
+    [
+      "bernama",
+      "malaysian national news agency"
+    ],
+    [],
+    [
+      "https://rss.bernama.com/",
+      "https://www.bernama.com/en/archive.php"
+    ],
+    "/news\\.php$"
+  ],
+  [
+    "antara",
+    "ANTARA",
+    "ID",
+    [
+      "antaranews.com"
+    ],
+    [
+      "antara news",
+      "antara news agency",
+      "lkbn antara"
+    ],
+    [
+      "https://en.antaranews.com/rss/latest-news.xml",
+      "https://en.antaranews.com/rss/business-investment.xml"
+    ],
+    [
+      "https://en.antaranews.com/world/11"
+    ],
+    "/news/\\d+/"
+  ],
+  [
+    "apa",
+    "African Press Agency",
+    "SN",
+    [
+      "apanews.net"
+    ],
+    [
+      "african press agency",
+      "apanews"
+    ],
+    [],
+    [
+      "https://apanews.net/category/news/page/228/",
+      "https://apanews.net/"
+    ],
+    "^/(?:[a-z0-9]+-){2,}[a-z0-9-]+/?$"
+  ],
+  [
+    "nan",
+    "News Agency of Nigeria",
+    "NG",
+    [
+      "nannews.ng"
+    ],
+    [
+      "news agency of nigeria"
+    ],
+    [],
+    [
+      "https://nannews.ng/news/page/844/",
+      "https://nannews.ng/news/page/843/",
+      "https://nannews.ng/"
+    ],
+    "^/(?:[a-z0-9]+-){2,}[a-z0-9-]+/?$"
+  ],
+  [
+    "gna",
+    "Ghana News Agency",
+    "GH",
+    [
+      "gna.org.gh"
+    ],
+    [
+      "ghana news agency"
+    ],
+    [],
+    [
+      "https://gna.org.gh/social/page/297/",
+      "https://gna.org.gh/top-story/page/55/",
+      "https://gna.org.gh/"
+    ],
+    "^/(?:[a-z-]+/)?(?:[a-z0-9]+-){2,}[a-z0-9-]+/?$"
+  ],
+  [
+    "map",
+    "Maghreb Arab Press",
+    "MA",
+    [
+      "map.ma",
+      "mapnews.ma"
+    ],
+    [
+      "maghreb arab press",
+      "maghreb arab press agency",
+      "maghreb arabe presse"
+    ],
+    [],
+    [
+      "https://www.mapnews.ma/en"
+    ],
+    "/(?:en/)?(?:actualites|news)/.+"
+  ],
+  [
+    "aap",
+    "Australian Associated Press",
+    "AU",
+    [
+      "aap.com.au"
+    ],
+    [
+      "australian associated press"
+    ],
+    [],
+    [
+      "https://aapnews.aap.com.au/topics/disaster/2",
+      "https://aapnews.aap.com.au/"
+    ],
+    "/news/[^/]+/?$"
+  ],
+  [
+    "pina",
+    "PINA / PACNEWS",
+    "FJ",
+    [
+      "pina.com.fj"
+    ],
+    [
+      "pacnews",
+      "pacific islands news association"
+    ],
+    [],
+    [
+      "https://pina.com.fj/2026/01/page/4/",
+      "https://pina.com.fj/2026/01/",
+      "https://pina.com.fj/"
+    ],
+    "/20\\d\\d/\\d\\d/\\d\\d/[^/]+/?$"
+  ],
+  [
+    "cmc",
+    "Caribbean Media Corporation",
+    "BB",
+    [
+      "cananews.com",
+      "cmccaribbean.com"
+    ],
+    [
+      "caribbean media corporation",
+      "caribbean news agency"
+    ],
+    [],
+    [
+      "https://www.cananews.com/"
+    ],
+    "^/(?:[a-z0-9]+-){2,}[a-z0-9-]+/?$"
+  ],
+  [
+    "prensa_latina",
+    "Prensa Latina",
+    "CU",
+    [
+      "plenglish.com",
+      "prensa-latina.cu"
+    ],
+    [
+      "prensa latina",
+      "agencia prensa latina"
+    ],
+    [],
+    [
+      "https://www.plenglish.com/news/2026/01/01/",
+      "https://www.plenglish.com/news/2026/01/05/",
+      "https://www.plenglish.com/"
+    ],
+    "/news/20\\d\\d/\\d\\d/\\d\\d/[^/]+/?$"
+  ]
+]

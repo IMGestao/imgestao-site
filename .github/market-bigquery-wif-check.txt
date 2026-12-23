@@ -29,3 +29,6 @@ MARKET_PUBLIC_METADATA_V1
 
 # Validate live cursor advancement and complete empty GKG checkpoints.
 MARKET_PUBLIC_METADATA_V1
+
+# Candidate agency metadata pilot; no BigQuery or source activation.
+MARKET_AGENCY_CANDIDATES_V1

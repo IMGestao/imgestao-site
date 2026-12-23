@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -1022,7 +1022,7 @@ jobs:
           git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
 
   public-metadata:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && (contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') || contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -1036,13 +1036,18 @@ jobs:
           python-version: '3.12'
       - name: Validate public metadata parsers and persistence
         run: |
-          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_PUBLIC_METADATA_V1
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in MARKET_PUBLIC_METADATA_V1|MARKET_AGENCY_CANDIDATES_V1) ;; *) exit 1 ;; esac
           python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1
-          python -B -m unittest hub.market.test_public_metadata hub.market.test_news_contract hub.market.test_news_ingest -v
+          python -B -m unittest hub.market.test_public_metadata hub.market.test_news_contract hub.market.test_news_ingest hub.market.test_agency_candidate_pilot -v
       - name: Collect bounded public metadata and verify private R2 persistence
         env:
           R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
           R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
           R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
           R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
-        run: python -B -m hub.market.public_metadata
+        run: |
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in
+            MARKET_PUBLIC_METADATA_V1) python -B -m hub.market.public_metadata ;;
+            MARKET_AGENCY_CANDIDATES_V1) python -B -m hub.market.agency_candidate_pilot ;;
+            *) exit 1 ;;
+          esac
