@@ -18,7 +18,7 @@ function hue(r,g,b){
   const h=max===r?(g-b)/d:max===g?2+(b-r)/d:4+(r-g)/d;
   return [((h*60)+360)%360,d/max];
 }
-export default function IsolatedContinent({code,name}){
+export default function IsolatedContinent({code,name,subject}){
   const canvas=useRef(null);
   useEffect(()=>{
     if(!masks[code])return;
@@ -58,6 +58,6 @@ export default function IsolatedContinent({code,name}){
     image.src="/observatorio/market/mundo.jpg";
     return ()=>{cancelled=true};
   },[code]);
-  if(code==="XX")return <div className="region-no-map"><span aria-hidden="true">?</span><p>Origem editorial não identificada</p></div>;
+  if(code==="XX")return <div className="region-no-map"><span aria-hidden="true">?</span><p>{subject?"Localização não determinada":"Origem editorial não identificada"}</p></div>;
   return <canvas ref={canvas} role="img" aria-label={"Mapa isolado de "+name} width="300" height="220"/>;
 }

@@ -125,3 +125,56 @@ assert.equal(isPublicLink("https://a.com/article"),true);
 for(const url of ["javascript:alert(1)","https://u:p@a.com/a","http://127.0.0.1/a","https://host.local/a"])
   assert.equal(isPublicLink(url),false);
 console.log("REGION_NEWS_RECONCILED",totalRows,globalLinks.size,titleCount,withheld);
+
+import {validateSubjectRegions} from "../src/features/observatorio/marketWeeklyMetrics.js";
+const subjectGeo=JSON.parse(readFileSync(new URL("../src/features/observatorio/market-weekly-subject-origins.json",import.meta.url)));
+assert.equal(validateSubjectRegions(subjectGeo,cube),true);
+assert.equal(validateSubjectRegions({...subjectGeo,cubeSha256:"other"},cube),false);
+assert.equal(createHash("sha256").update(JSON.stringify(subjectGeo.rows)).digest("hex"),subjectGeo.regionsSha256);
+const subjectRoot=new URL("../public/observatorio/market/weekly-202611-subject/",import.meta.url);
+const subjectManifest=JSON.parse(readFileSync(new URL("manifest.json",subjectRoot)));
+assert.equal(subjectManifest.total,weekly.total);
+assert.equal(subjectManifest.basis,"subject");
+assert.equal(subjectManifest.regionsSha256,subjectGeo.regionsSha256);
+const subjectFull=projectCube(cube,weekly,emptyWeekFilters,subjectGeo);
+const subjectLinks=new Set(),methodCounts={reviewed:0,structured:0,context:0,ambiguous:0,insufficient:0};
+let subjectCount=0,subjectWithheld=0;
+const exampleUrl="https://www.ewn.co.za/2026/11/06/dolly-partons-manager-drops-lawsuit-against-nephew-us-media";
+let exampleRegion=null;
+for(const code of regionCodes){
+  const bytes=readFileSync(new URL(code+".json",subjectRoot));
+  const data=JSON.parse(bytes),meta=subjectManifest.regions[code];
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),meta.sha256);
+  const records=unpackRegion(data,code,cube,subjectGeo);
+  assert.equal(records.length,subjectFull.regions[code]);
+  assert.equal(records.length,meta.count);
+  assert.equal(records.filter(r=>r[1]).length,meta.links);
+  subjectCount+=records.length;
+  for(const row of records){
+    methodCounts[row[4]]++;
+    if(row[1]){
+      assert.ok(!subjectLinks.has(row[1]));
+      subjectLinks.add(row[1]);
+      if(row[1]===exampleUrl){
+        exampleRegion=code;assert.deepEqual(row[3],["US"]);assert.equal(row[4],"reviewed");
+      }
+    }else subjectWithheld++;
+  }
+  for(const [dimension,values] of Object.entries({agency:full.agency,category:full.category,day:full.day,status:full.status})){
+    for(const value of Object.keys(values)){
+      const filters={...emptyWeekFilters,[dimension]:value,region:code};
+      assert.equal(selectRegionNews(records,cube,weekly,filters).length,projectCube(cube,weekly,filters,subjectGeo).total);
+    }
+  }
+  const joint={...emptyWeekFilters,agency:"afp",category:"arts, culture, entertainment and media",day:"2026-11-06",region:code};
+  assert.equal(selectRegionNews(records,cube,weekly,joint).length,projectCube(cube,weekly,joint,subjectGeo).total);
+}
+assert.equal(subjectCount,14203);
+assert.equal(subjectWithheld,37);
+assert.equal(subjectLinks.size,globalLinks.size);
+assert.ok([...subjectLinks].every(url=>globalLinks.has(url)));
+assert.deepEqual(methodCounts,subjectGeo.evidence);
+assert.equal(exampleRegion,"NA");
+const priorAfrica=JSON.parse(readFileSync(new URL("AF.json",regionRoot)));
+assert.ok(priorAfrica.records.some(row=>row[1]===exampleUrl));
+console.log("SUBJECT_GEOGRAPHY_APPROVED",subjectFull.regions,methodCounts,"DOLLY_AF_TO_NA");

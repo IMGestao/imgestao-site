@@ -4,10 +4,11 @@ import edition from "./market-weekly-summary.json";
 import cube from "./market-weekly-cube.json";
 import geographyAudit from "./market-geography-audit.json";
 import origins from "./market-weekly-origins.json";
+import subjectOrigins from "./market-weekly-subject-origins.json";
 import PublisherMap from "./PublisherMap";
 import historyData from "./afp-display.json";
 import {readEdition,seriesFor} from "./afpMetrics";
-import {validateCube,validateRegions,validateGeographyAudit,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
+import {validateCube,validateRegions,validateSubjectRegions,validateGeographyAudit,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
 import {topics} from "./topics";
 import PeriodFilter from "./PeriodFilter";
 import AfpReferences from "./AfpReferences";
@@ -56,13 +57,15 @@ function HistoricalCoverage(){
 
 export default function MarketDashboard(){
   const [filters,setFilters]=useState({...emptyWeekFilters});
+  const [geographyMode,setGeographyMode]=useState("subject");
   const [params]=useSearchParams();
   const {hash}=useLocation();
   if(params.has("historico")||["#market-history","#history-references","#history-other-news"].includes(hash)){
     return <div className="afp"><HistoricalCoverage/></div>;
   }
   if(!validateCube(cube,edition,topics))return <section className="beta04-panel" role="alert">Edição de mercado indisponível: falha de reconciliação dos indicadores.</section>;
-  const geo=validateRegions(origins,cube)?origins:null;
+  const editorial=validateRegions(origins,cube)?origins:null;
+  const geo=geographyMode==="subject"?(validateSubjectRegions(subjectOrigins,cube)?subjectOrigins:null):editorial;
   const selected=projectCube(cube,edition,filters,geo);
   const agencyOptions=[...edition.agencies].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
   const change=(dimension,key)=>setFilters(old=>({...old,[dimension]:key}));
@@ -105,7 +108,7 @@ export default function MarketDashboard(){
       <Link className="history-shortcut" to="/observatorio/?dados=mercado&historico=afp">Consultar histórico da AFP</Link>
     </aside>
     <div className="beta04-content">
-      {geo?<PublisherMap evidence={geo.evidence} audit={validateGeographyAudit(geographyAudit,geo,cube)?geographyAudit:null} counts={selected.regions} period={edition.period} region={filters.region}
+      {geo?<PublisherMap key={geographyMode} mode={geographyMode} onMode={mode=>{setGeographyMode(mode);setFilters(old=>({...old,region:null}))}} evidence={geo.evidence} audit={validateGeographyAudit(geographyAudit,editorial,cube)?geographyAudit:null} counts={selected.regions} period={edition.period} region={filters.region}
         filters={filters} cube={cube} edition={edition} geo={geo} onSelect={code=>change("region",code)}/>:<p role="alert">Origem geográfica indisponível para esta edição.</p>}
       {selected.total===0&&<p className="beta04-muted" role="status">Nenhum registro observado para essa combinação.</p>}
       <section id="market-categories" className="beta04-panel" aria-labelledby="market-map-title">

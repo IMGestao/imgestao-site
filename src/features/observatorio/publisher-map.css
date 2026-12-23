@@ -121,3 +121,9 @@
   .region-method{display:none}
   .region-dialog-header p{display:none}
 }
+
+.origin-mode{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 2px}
+.origin-mode button{border:1px solid #526d84;background:#172e43;color:#d9e9f8;border-radius:7px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+.origin-mode button[aria-pressed=true]{background:#284d65;border-color:#98c3da;color:#fff;font-weight:600}
+.origin-mode button:focus-visible{outline:2px solid #bceaff;outline-offset:2px}
+.region-news-location{font-size:11px;color:#a7d5c8;margin:5px 0 0;line-height:1.4}

@@ -7,6 +7,8 @@ const pageSize=60;
 const normalize=value=>(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
 const dateLabel=value=>value.split("-").reverse().join("/");
 const host=url=>url?new URL(url).hostname.replace(/^www\./,""):"";
+const regionNames=new Intl.DisplayNames(["pt-BR"],{type:"region"});
+const methods={reviewed:"Local confirmado na matéria",structured:"Local identificado em metadados",context:"Local estimado pelo contexto",ambiguous:"Mais de uma região citada",insufficient:"Local sem evidência suficiente"};
 
 export default function RegionNewsDialog({code,name,color,expected,filters,cube,edition,geo,onDismiss}){
   const ref=useRef(null),scroll=useRef(null);
@@ -22,7 +24,7 @@ export default function RegionNewsDialog({code,name,color,expected,filters,cube,
   },[]);
   useEffect(()=>{
     const controller=new AbortController();
-    fetch("/observatorio/market/weekly-202611/"+code+".json",{signal:controller.signal})
+    fetch("/observatorio/market/weekly-202611"+(geo.basis==="subject"?"-subject":"")+"/"+code+".json",{signal:controller.signal})
       .then(response=>{
         if(!response.ok)throw Error("Dados da região indisponíveis.");
         return response.json();
@@ -65,13 +67,13 @@ export default function RegionNewsDialog({code,name,color,expected,filters,cube,
         <div>
           <span className="region-eyebrow">Publicações monitoradas · {edition.period}</span>
           <h2 id="region-dialog-title">{name}</h2>
-          <p>Origem editorial do veículo</p>
+          <p>{geo.basis==="subject"?"Foco geográfico da notícia":"Origem editorial do veículo"}</p>
         </div>
         <button className="region-close" type="button" onClick={onDismiss} aria-label="Fechar notícias da região" autoFocus>×</button>
       </header>
       <div className="region-dialog-body">
         <aside className="region-focus">
-          <div className="region-isolated"><IsolatedContinent code={code} name={name}/></div>
+          <div className="region-isolated"><IsolatedContinent code={code} name={name} subject={geo.basis==="subject"}/></div>
           <div className="region-quantity"><strong>{fmt(expected)}</strong><span>{expected===1?"notícia no recorte":"notícias no recorte"}</span></div>
           {valid&&<p className="region-coverage">{fmt(linked)} com link disponível{linked!==expected?" · "+fmt(expected-linked)+" sem link seguro":""}</p>}
           <p className="region-method">Assuntos IPTC · classificação preliminar</p>
@@ -97,6 +99,7 @@ export default function RegionNewsDialog({code,name,color,expected,filters,cube,
                   {row.url?<a href={row.url} target="_blank" rel="noopener noreferrer" className="region-news-link">{row.title||"Abrir notícia · "+host(row.url)} <span aria-hidden="true">↗</span></a>:
                     <span className="region-news-unavailable">Notícia contabilizada · link não disponível</span>}
                   <div className="region-news-meta"><time dateTime={row.date}>{dateLabel(row.date)}</time>{row.url&&<span>{host(row.url)}</span>}<span>{row.agencies.map(a=>agencies[a]).join(" · ")}</span></div>
+                  {row.method&&<p className="region-news-location">{row.countries.length?row.countries.map(country=>regionNames.of(country)).join(" · ")+" · ":""}{methods[row.method]}</p>}
                   {!row.title&&row.url&&<small className="region-url" title={row.url}>Título não recuperado · {row.url}</small>}
                 </article>
               </li>)}</ul>}
