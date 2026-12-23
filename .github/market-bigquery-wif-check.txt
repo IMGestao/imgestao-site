@@ -17,3 +17,6 @@ MARKET_CALENDAR_2026_V1
 
 # Reclassify ambiguous regional references by primary subject or explicit event location.
 MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+
+# Bounded RSS, sitemap and public GKG metadata ingestion.
+MARKET_PUBLIC_METADATA_V1
