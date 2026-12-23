@@ -35,3 +35,6 @@ MARKET_AGENCY_CANDIDATES_V1
 
 # Resume remaining calendar months after quota renewal
 MARKET_CALENDAR_2026_V1
+
+# Continue balanced public RSS sitemap and GDELT metadata collection
+MARKET_PUBLIC_METADATA_V1
