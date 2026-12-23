@@ -71,6 +71,7 @@ def main():
     assert_ready(store)
     plans = []
     run_estimate = 0
+    oversized = False
     for start, end in windows(dt.datetime.now(dt.timezone.utc).date()):
         key = PREFIX + f"{start:%Y%m}-{end:%Y%m%d}.json.gz"
         data = read_checkpoint(store, key)
@@ -79,14 +80,17 @@ def main():
             estimate = client.query(SQL, location="US", job_config=bq.QueryJobConfig(
                 query_parameters=query_parameters(start, end), dry_run=True,
                 use_query_cache=False)).total_bytes_processed
-            if type(estimate) is not int or not 0 <= estimate <= MONTH_CAP:
-                raise RuntimeError("monthly estimate exceeds existing bounded allocation")
+            print("CALENDAR_ESTIMATE", str(start), str(end), estimate, flush=True)
+            if type(estimate) is not int or estimate < 0:
+                raise RuntimeError("invalid monthly estimate")
+            oversized = oversized or estimate > MONTH_CAP
             run_estimate += max(estimate, 10 * 1024**2)
         else:
             decode(data, start, end)
         plans.append((start, end, key, data, estimate))
         print("CALENDAR_PLAN", str(start), str(end), estimate, "cached", data is not None, flush=True)
-    if run_estimate > RUN_CAP:
+    print("CALENDAR_TOTAL_ESTIMATE", run_estimate, flush=True)
+    if oversized or run_estimate > RUN_CAP:
         raise RuntimeError("annual estimate exceeds 40 GiB run cap")
     used = audit(client)
     midnight = dt.datetime.now(ZoneInfo("America/Los_Angeles")).replace(

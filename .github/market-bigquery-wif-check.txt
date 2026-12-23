@@ -9,5 +9,5 @@ MARKET_SUBJECT_GEOGRAPHY_20261101_V1
 # Eliminate homonyms and publisher SEO suffixes found in quality sample.
 MARKET_SUBJECT_GEOGRAPHY_20261101_V1
 
-# Collect calendar 2026 through the last completed UTC day.
+# Inspect all calendar estimates against existing byte limits.
 MARKET_CALENDAR_2026_V1
