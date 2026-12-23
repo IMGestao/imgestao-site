@@ -981,27 +981,35 @@ jobs:
           m=json.loads((d/"manifest.json").read_text())
           cube=json.loads((src/"market-weekly-cube.json").read_text())
           assert g["cubeSha256"]==cube["sourceSha256"]==m["cubeSha256"]
-          assert m["total"]==cube["total"]==14203
+          assert m["total"]==cube["total"]==14203 and g["schema"]==m["schema"]==2
+          assert g["refinement"]["previousAmbiguous"]==1240 and g["refinement"]["remaining"]+g["refinement"]["resolved"]==1240
           assert hashlib.sha256(json.dumps(g["rows"],separators=(",",":")).encode()).hexdigest()==m["regionsSha256"]==g["regionsSha256"]
           assert all(sum(row)==cube["cells"][i][4] for i,row in enumerate(g["rows"]))
-          before={};after={};withheld_before=withheld_after=0
+          before={};after={};principal={};withheld_before=withheld_after=0
           for j,code in enumerate(g["codes"]):
               raw=(d/(code+".json")).read_bytes();p=json.loads(raw)
               assert hashlib.sha256(raw).hexdigest()==m["regions"][code]["sha256"]
-              assert p["region"]==code and p["basis"]=="subject"
+              assert p["region"]==code and p["basis"]=="subject" and p["schema"]==2
               assert len(p["records"])==m["regions"][code]["count"]
               counts=Counter(r[0] for r in p["records"])
               assert all(counts[i]==row[j] for i,row in enumerate(g["rows"]))
               for cell,url,title in json.loads((old/(code+".json")).read_text())["records"]:
                   if url:before[url]=(cell,title,code)
                   else:withheld_before+=1
-              for cell,url,title,countries,method in p["records"]:
-                  if url:after[url]=(cell,title,code)
+              for cell,url,title,countries,method,secondary in p["records"]:
+                  if url:
+                      after[url]=(cell,title,code)
+                      principal[url]=(countries,method,secondary)
                   else:withheld_after+=1
           assert len(before)==len(after)==14166 and withheld_before==withheld_after==37
           assert {k:v[:2] for k,v in before.items()}=={k:v[:2] for k,v in after.items()}
           sample="https://www.ewn.co.za/2026/11/06/dolly-partons-manager-drops-lawsuit-against-nephew-us-media"
           assert before[sample][2]=="AF" and after[sample][2]=="NA"
+          india="https://www.thehindubusinessline.com/markets/commodities/indias-top-gas-importer-sets-eyes-on-us-lng-under-long-term-deal-with-qatar/article71660152.ece"
+          australia="https://hot96.com/2026/11/04/australia-to-join-indonesias-wildfire-waterbombing-operations-disaster-agency-says/"
+          assert after[india][2]=="AS" and principal[india][0]==["IN"] and principal[india][1]=="primary_subject" and {"QA","US"}<=set(principal[india][2])
+          assert after[australia][2]=="AS" and principal[australia][0]==["ID"] and principal[australia][1]=="event_location" and "AU" in principal[australia][2]
+          print("PRIMARY_SUBJECT_EXAMPLES_APPROVED",g["refinement"])
           moved=sum(before[k][2]!=after[k][2] for k in before)
           print("GEOGRAPHY_DIMENSIONS_RECONCILED",len(after),moved,"DOLLY_AF_TO_NA_APPROVED")
           (d/"subject-origins.json").replace(src/"market-weekly-subject-origins.json")

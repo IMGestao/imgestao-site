@@ -1,5 +1,5 @@
 import unittest
-from hub.market.subject_geography import classify
+from hub.market.subject_geography import classify, classify_primary
 from hub.market.market_subject_geography import REVIEWED
 
 class SubjectGeographyTests(unittest.TestCase):
@@ -12,6 +12,18 @@ class SubjectGeographyTests(unittest.TestCase):
         self.assertEqual(classify("US media reports on elections in South Africa","Voting begins in Johannesburg"),("AF",["ZA"],"context"))
         self.assertEqual(classify("France and Brazil sign trade accord",""),("XX",[],"ambiguous"))
         self.assertEqual(classify("Brazil and Argentina sign trade accord",""),("SA",["AR","BR"],"context"))
+    def test_primary_country(self):
+        self.assertEqual(classify_primary("India's top gas importer sets eyes on US LNG under long-term deal with Qatar",""),("AS",["IN"],"primary_subject",["QA","US"]))
+        self.assertEqual(classify_primary("Indian gas importer buys LNG from Qatar and US",""),("AS",["IN"],"primary_subject",["QA","US"]))
+        self.assertEqual(classify_primary("Australia to join Indonesia’s wildfire waterbombing operations",""),("AS",["ID"],"event_location",["AU"]))
+        self.assertEqual(classify_primary("European, US, Ukrainian negotiators to meet Wednesday in Brussels",""),("EU",["BE"],"event_location",["UA","US"]))
+        self.assertEqual(classify_primary("France and Brazil sign trade accord",""),("EU",["FR"],"primary_subject",["BR"]))
+        self.assertEqual(classify_primary("Groenlândia ratifica acordo de segurança com EUA e Dinamarca",""),("NA",["GL"],"primary_subject",["DK","US"]))
+        self.assertEqual(classify_primary("Flávio Bolsonaro reaparece en la reunión de la CPAC en Florida tras perder las elecciones en Brasil",""),("NA",["US"],"event_location",["BR"]))
+        self.assertEqual(classify_primary("US media reports on elections in South Africa","Voting begins in Johannesburg"),("AF",["ZA"],"context",[]))
+        self.assertEqual(classify_primary("France and Brazil sign trade accord","",structured=["FR","BR"]),("XX",[],"ambiguous",["BR","FR"]))
+        self.assertEqual(classify_primary("A civil lawsuit with no location",""),("XX",[],"insufficient",[]))
+        self.assertEqual(classify_primary("Brazil and Argentina sign trade accord",""),("SA",["AR","BR"],"context",[]))
     def test_multilingual(self):
         self.assertEqual(classify("Sismo en México",""),("NA",["MX"],"context"))
         self.assertEqual(classify("Regierung in Deutschland kündigt Reform an",""),("EU",["DE"],"context"))

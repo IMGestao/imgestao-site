@@ -126,3 +126,180 @@ def classify(title,description,reviewed=None,structured=None):
     if len(regions)==1:return next(iter(regions)),sorted(codes),"structured" if structured else "context"
     if len(regions)>1:return "XX",[],"ambiguous"
     return "XX",[],"insufficient"
+
+
+# Primary-country refinement of the ambiguous V1 set. Match country names
+# (not city names) and explicit demonyms at the start of a subject clause.
+# Keep the earlier classifier as the stable baseline for this edition.
+DEMONYMS={
+ "IN":"indian|indiana|indiano|indianos|indianas|indien|indienne|indische|indischer|indischen",
+ "US":"american|americans|estadounidense|estadounidenses|norte americano|norte americana|americain|americaine|amerikanische|amerikanischer",
+ "GB":"british|britanico|britanica|britannique|britische|britischer",
+ "CN":"chinese|chines|chinesa|chino|china|chinois|chinoise|chinesische|chinesischer",
+ "JP":"japanese|japones|japonesa|japonais|japonaise|japanische|japanischer",
+ "RU":"russian|russian born|russo|russa|ruso|rusa|russe|russische|russischer",
+ "UA":"ukrainian|ucraniano|ucraniana|ukrainien|ukrainienne|ukrainische|ukrainischer",
+ "IR":"iranian|iraniano|iraniana|irani|iranien|iranienne|iranische|iranischer",
+ "IL":"israeli|israelense|israeli|israelien|israelienne|israelische|israelischer",
+ "QA":"qatari|catari|catariano|catariana|katarische|katarischer",
+ "KR":"south korean|sul coreano|sul coreana|surcoreano|surcoreana|sudcoreen|sudkoreanische|sudkoreanischer",
+ "KP":"north korean|norte coreano|norte coreana|norcoreano|norcoreana|nordcoreen|nordkoreanische|nordkoreanischer",
+ "DE":"german|alemao|alema|aleman|alemana|allemand|allemande|deutsche|deutscher|deutschen",
+ "FR":"french|frances|francesa|francais|francaise|franzosische|franzosischer",
+ "ES":"spanish|espanhol|espanhola|espanol|espanola|espagnol|espagnole|spanische|spanischer",
+ "DK":"danish|dinamarques|dinamarquesa|danes|danesa|danois|danoise|danische|danischer",
+ "AU":"australian|australiano|australiana|australien|australienne|australische|australischer",
+ "ID":"indonesian|indonesio|indonesia|indonesien|indonesienne|indonesische|indonesischer",
+ "BR":"brazilian|brasileiro|brasileira|brasileno|brasilena|bresilien|bresilienne|brasilianische|brasilianischer",
+ "VE":"venezuelan|venezuelano|venezuelana|venezuelien|venezuelienne|venezolanische|venezolanischer",
+ "AR":"argentine|argentinian|argentino|argentina|argentinische|argentinischer",
+ "MX":"mexican|mexicano|mexicana|mexicain|mexicaine|mexikanische|mexikanischer",
+ "CO":"colombian|colombiano|colombiana|colombien|colombienne|kolumbianische|kolumbianischer",
+ "GH":"ghanaian|ganes|ganesa|ghanien|ghanaische|ghanaischer",
+ "ZA":"south african|sul africano|sul africana|sudafricano|sudafricana|sud africain|sudafrikanische",
+ "PK":"pakistani|paquistanes|paquistanesa|pakistanische|pakistanischer",
+ "AF":"afghan|afghans|afegao|afega|afgano|afgana|afghanische|afghanischer",
+ "SA":"saudi|saudita|saudische|saudischer",
+ "PL":"polish|polones|polonesa|polnische|polnischer",
+ "CA":"canadian|canadense|canadien|canadienne|kanadische|kanadischer",
+ "GL":"greenlandic|groenlandes|groenlandesa|gronlandische|gronlandischer"
+}
+# Remove currency markers and named-person homonyms; they are not countries.
+CURRENCY=re.compile(r"(?<!\w)(?:US|U\.S\.|CA|AU|NZ|HK|SG)\s*\$",re.I)
+NAME_HOMONYMS=re.compile(r"\b(?:Paris Jackson|Michael Jordan|Paris Hilton|Jordan Peterson)\b",re.I)
+LEADING_ARTICLE=re.compile(r"^(?:the|a|an|o|os|a|as|um|uma|el|la|los|las|un|una|le|les|der|die|das|ein|eine)\s+")
+SUBJECT_CONTEXT=re.compile(r"^(?:s\s+)?(?:government|president|prime minister|parliament|economy|court|army|navy|police|election|central bank|minister|autoridades|gobierno|governo|regierung|prasident|gouvernement|presidente|tribunal|policia)\b")
+UNSAFE_SUBJECT={"jordan","chad","mali","georgia","congo","guinea","niger","peru","turkey","turquia","china","india","granada","gana","reunion"}
+LOCATION_PREP=re.compile(r"\b(?:in|at|near|off|across|inside|en|em|no|na|dans|au|aux|a|im|bei|di)\s+(?:(?:the|el|la|los|las|o|a|le|les|der|die|das|de)\s+)?$")
+EVENT_WORDS=re.compile(r"\b(?:meet\w*|meeting\w*|talks|summit|conference|negotiat\w*|reunion\w*|reuniao|reunem|reune|reunirse|rencontre\w*|treffen|verhandlung\w*|court|trial|lawsuit|tribunal|juicio|julgamento|gericht|wildfire\w*|fires?|incendio\w*|feu\w*|earthquake\w*|sismo\w*|terremoto\w*|erdbeben|flood\w*|enchente\w*|inundacion\w*|inondation\w*|banjir|hurricane\w*|cyclone\w*|accident\w*|acidente\w*|absturz|crash\w*|protest\w*|manifestation\w*|demo|election\w*|eleccion\w*|eleicao|wahl\w*|voting|votes?|votacao|match\w*|victory|game\w*|tournament\w*|championship\w*|grand prix|masters|partido|torneo|turnier|versus|firefight\w*|attack\w*|ataque\w*|strike\w*|shooting\w*|festival\w*|cpac)\b")
+POSSESSIVE_EVENT=re.compile(r"^\s+s\s+(?:(?:deadly|major|severe|ongoing|recent|devastating|massive|large)\s+){0,3}(?:wildfire\w*|fires?|flood\w*|earthquake\w*|hurricane\w*|cyclone\w*|outbreak\w*|disaster\w*|incendio\w*)\b")
+# Strict speaker lead-in. A country in an introductory clause is not a subject.
+SPEAKER_CLAUSE=re.compile(r"^(?:[A-ZÁÉÍÓÚÄÖÜ][\w’'.-]*\s+){1,5}(?:says?|said|dice|dijo|afirma|afirmou|disse|diz|erklart|sagte|sagt|declare|affirme)\s*[:;,]?\s*",re.UNICODE)
+
+def subject_text(text):
+    raw=BRAND_TAIL.sub("",(text or "").split(" | ",1)[0])
+    return NAME_HOMONYMS.sub(" ",ATTRIBUTION.sub(" ",CURRENCY.sub(" ",raw))).strip()
+
+@lru_cache(maxsize=1)
+def country_subject_matcher():
+    lookup=defaultdict(set)
+    translations=[gettext.translation("iso3166-1",localedir=pycountry.LOCALES_DIR,languages=[lang],fallback=True) for lang in LANGS]
+    all_names={}
+    for c in pycountry.countries:
+        if c.alpha_2 not in REGION:continue
+        for attr in ("name","official_name","common_name"):
+            val=getattr(c,attr,None)
+            if val:
+                for tr in translations:
+                    term=normalize(tr.gettext(val))
+                    if len(term)>3 and term not in BLOCKED:lookup[term].add(c.alpha_2)
+    # Common country variants omitted by ISO, not city names.
+    all_names={"US":"United States|United States of America|Estados Unidos|Etats Unis|Vereinigte Staaten|Amerika Serikat",
+               "GB":"United Kingdom|Britain|Great Britain|Reino Unido|Royaume Uni|England",
+               "GL":"Greenland|Groenlandia|Gronland",
+               "RU":"Russia|Russia|Russland|Russie",
+               "KR":"South Korea|Coreia do Sul|Corea del Sur|Sudkorea",
+               "KP":"North Korea|Coreia do Norte|Corea del Norte|Nordkorea",
+               "DE":"Germany|Deutschland|Alemanha|Alemania|Jerman",
+               "CN":"China|Chine","IN":"India|Indien|Inde",
+               "ZA":"South Africa|Africa do Sul|Sudafrica|Afrique du Sud",
+               "IR":"Iran|Iranien","QA":"Qatar|Catar|Katar",
+               "BR":"Brazil|Brasil|Bresil","TR":"Turkey|Turkiye|Turquia"}
+    for iso,names in all_names.items():
+        for name in names.split("|"):lookup[normalize(name)].add(iso)
+    for iso,names in DEMONYMS.items():
+        for name in names.split("|"):lookup[normalize(name)].add(iso)
+    lookup={k:next(iter(v)) for k,v in lookup.items() if len(v)==1 and k not in BLOCKED}
+    pattern=re.compile(r"(?<!\w)(?:"+"|".join(re.escape(k) for k in sorted(lookup,key=lambda x:(-len(x),x)))+r")(?!\w)")
+    return lookup,pattern
+
+def demonym_countries(text):
+    norm=normalize(subject_text(text))
+    terms={normalize(n):iso for iso,names in DEMONYMS.items() for n in names.split("|")}
+    return {iso for term,iso in terms.items() if term not in BLOCKED and re.search(r"(?<!\w)"+re.escape(term)+r"(?!\w)",norm)}
+
+def country_subject(text,allow_speaker=True):
+    clean=subject_text(text)
+    norm=LEADING_ARTICLE.sub("",normalize(clean))
+    # US or UK must occur as an uppercase acronym, never the pronoun "us".
+    raw=re.sub(r"^(?:the|a|an|o|a|el|la|le|les)\s+","",clean,flags=re.I)
+    acronym=ACRONYM.match(raw)
+    if acronym:
+        return "GB" if acronym.group().replace(".","")=="UK" else "US"
+    lookup,pattern=country_subject_matcher()
+    match=pattern.match(norm)
+    if match:
+        term=match.group()
+        remainder=norm[match.end():].strip()
+        # A bare label and ambiguous person/food names do not establish a subject.
+        if remainder and (term not in UNSAFE_SUBJECT or SUBJECT_CONTEXT.match(remainder)
+                           or term in {"india","china","turkey","turquia"} and re.match(r"^(?:s\s+\w+|announces|launches|approves|passes|holds|signs|says|warns|orders|backs|weighs|denies|accuses)\b",remainder)):
+            # Country followed solely by a prepositional marker has no actor/action.
+            if not re.fullmatch(r"(?:in|at|to|with|from|en|de|em|com|and|e|y)",remainder):
+                return lookup[term]
+    if allow_speaker:
+        clause=SPEAKER_CLAUSE.match(clean)
+        if clause:return country_subject(clean[clause.end():],False)
+    return None
+
+def title_event_countries(title):
+    norm=normalize(subject_text(title))
+    # A time/background clause following the headline event is secondary.
+    foreground=re.split(r"\b(?:after|following|tras|despues de|apos|depois de|nach|apres|suite a)\b",norm,maxsplit=1)[0].strip()
+    lookup,pattern=matcher()
+    found=set()
+    for match in pattern.finditer(norm):
+        key=match.group()
+        before=norm[max(0,match.start()-125):match.start()]
+        after=norm[match.end():]
+        # The location must be tied to an event, not a trade partner, source or currency.
+        if (LOCATION_PREP.search(before) and EVENT_WORDS.search(before)) or POSSESSIVE_EVENT.match(after):
+            found.add(lookup[key])
+    if foreground!=norm and found:
+        lead=set()
+        for match in pattern.finditer(foreground):
+            before=foreground[max(0,match.start()-125):match.start()]
+            if (LOCATION_PREP.search(before) and EVENT_WORDS.search(before)) or POSSESSIVE_EVENT.match(foreground[match.end():]):
+                lead.add(lookup[match.group()])
+        if lead:return lead
+    return found
+
+def classify_primary(title,description,reviewed=None,structured=None,baseline=None):
+    """Return (region, principal_countries, method, secondary_mentions).
+    Resolve only cases ambiguous under the baseline, preserving the existing
+    accepted partitions. Country of first explicit subject is the tie-breaker
+    when no unique documented event location is identifiable. Other mentions
+    never create a second count.
+    """
+    prior=baseline if baseline is not None else classify(title,description,reviewed,structured)
+    if prior[2]!="ambiguous":
+        return (*prior,[])
+    clean_title=subject_text(title)
+    clean_description=subject_text(description)
+    mentions=signals(clean_title)|signals(clean_description)|demonym_countries(clean_title)
+    actor=country_subject(clean_title)
+    # Summary subject is usable only when a country can be corroborated by
+    # the title's places/actors; otherwise the metadata may describe another story.
+    if not actor:
+        summary_actor=country_subject(clean_description)
+        if summary_actor and summary_actor in (signals(clean_title)|demonym_countries(clean_title)):
+            actor=summary_actor
+    event=title_event_countries(clean_title)
+    mentions.update(event)
+    if actor:mentions.add(actor)
+    mentions={c for c in mentions if c in REGION}
+    if structured: # Genuine article-level conflicting structured locations need review.
+        return "XX",[],"ambiguous",sorted(mentions|set(structured))
+    if len(event)==1:
+        primary=next(iter(event))
+        return REGION[primary],[primary],"event_location",sorted(mentions-{primary})
+    if len(event)>1 and len({REGION[c] for c in event})>1:
+        return "XX",[],"ambiguous",sorted(mentions)
+    if actor and actor in REGION:
+        return REGION[actor],[actor],"primary_subject",sorted(mentions-{actor})
+    if len(mentions)==1:
+        primary=next(iter(mentions))
+        return REGION[primary],[primary],"context_refined",[]
+    if len(mentions)>1 and len({REGION[c] for c in mentions})==1:
+        return REGION[next(iter(mentions))],sorted(mentions),"context_refined",[]
+    return "XX",[],"ambiguous",sorted(mentions)
