@@ -6,3 +6,5 @@ MARKET_REGION_DRILLDOWN_20261101_V1
 MARKET_SUBJECT_GEOGRAPHY_20261101_V1
 # Restrict ambiguous named persons before retry.
 MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+# Eliminate homonyms and publisher SEO suffixes found in quality sample.
+MARKET_SUBJECT_GEOGRAPHY_20261101_V1

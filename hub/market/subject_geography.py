@@ -12,18 +12,18 @@ from functools import lru_cache
 import pycountry
 from hub.market.publisher_regions import REGION
 
-LANGS=("en","es","pt","fr","de","it","nl")
+LANGS=("en","es","pt","fr","de","it","nl","id")
 # Distinguish two Georgias, Congo, Guinea and other names shared with people,
 # products, institutions or places. Require explicit context for ambiguous names.
 AMBIGUOUS={"jordan","chad","turkey","turkei","turquia","dutch","china","india","mali","togo","niger","congo","guinea","oman","benin","peru","chile","singapore","panama","luxembourg","luxemburgo","cuba","haiti","malta","cyprus","chipre","jersey","guam","dominica","virgin islands"}
-BLOCKED={"georgia","america","american","africa","europe","asia","oceania","antarctica","union","world","holy see","vatican","korea","corea","coreia","corée","congo","kongo","guinea","virgin islands","united kingdom of great britain and northern ireland","netherlands antilles"}
+BLOCKED={"georgia","america","american","africa","europe","asia","oceania","antarctica","union","world","holy see","vatican","korea","corea","coreia","corée","congo","kongo","guinea","virgin islands","united kingdom of great britain and northern ireland","netherlands antilles","gana","reunion","granada"}
 ALIASES={
- "US":"United States|United States of America|Estados Unidos|États-Unis|Etats Unis|Stati Uniti|Vereinigte Staaten|U S A|U S|United States of America USA|New York|New York City|Los Angeles|San Francisco|Washington DC|Washington D C|Nashville|Tennessee|California|Texas|Florida|Chicago|Boston|Seattle|Philadelphia|Las Vegas|Colorado|Michigan|Ohio|New Mexico|Atlanta|Minneapolis|Wisconsin|North Carolina|South Carolina|Pennsylvania",
- "GB":"United Kingdom|Great Britain|Britain|Reino Unido|Royaume-Uni|Vereinigtes Königreich|England|Scotland|Wales|Northern Ireland|Inglaterra|Escócia|Escocia|Angleterre|Londres|London|Edinburgh",
+ "US":"United States|United States of America|Amerika Serikat|Estados Unidos|États-Unis|Etats Unis|Stati Uniti|Vereinigte Staaten|U S A|U S|United States of America USA|New York|New York City|Los Angeles|San Francisco|Washington DC|Washington D C|Nashville|Tennessee|California|Texas|Florida|Chicago|Boston|Seattle|Philadelphia|Las Vegas|Colorado|Michigan|Ohio|New Mexico|Atlanta|Minneapolis|Wisconsin|North Carolina|South Carolina|Pennsylvania",
+ "GB":"United Kingdom|Great Britain|Britain|Reino Unido|Royaume-Uni|Vereinigtes Königreich|England|Scotland|Wales|Northern Ireland|Liverpool|Manchester|Inglaterra|Escócia|Escocia|Angleterre|Londres|London|Edinburgh",
  "BR":"Brazil|Brasil|Brésil|Brasilien|São Paulo|Sao Paulo|Rio de Janeiro|Brasília|Brasilia|Belo Horizonte|Porto Alegre|Recife",
- "DE":"Germany|Alemanha|Alemania|Allemagne|Deutschland|Berlin|Berlim|Munich|München|Munique|Frankfurt|Hamburg",
+ "DE":"Germany|Alemanha|Alemania|Allemagne|Deutschland|Jerman|Berlin|Berlim|Munich|München|Munique|Frankfurt|Hamburg",
  "FR":"France|França|Francia|Frankreich|Paris|Marseille|Lyon",
- "ES":"Spain|Espanha|España|Espagne|Spanien|Madrid|Barcelona|Seville|Sevilla",
+ "ES":"Spain|Espanha|España|Espagne|Spanien|Spanyol|Tenerife|Canary Islands|Islas Canarias|Madrid|Barcelona|Seville|Sevilla",
  "PT":"Portugal|Lisbon|Lisboa|Lisbonne|Lissabon",
  "MX":"Mexico|México|Mexique|Mexiko|Mexico City|Ciudad de México|Cidade do México|Mexiko-Stadt|Guadalajara|Monterrey",
  "CA":"Canada|Canadá|Kanada|Ottawa|Toronto|Vancouver|Montreal|Montréal|Quebec|Québec",
@@ -45,13 +45,13 @@ ALIASES={
  "SA":"Saudi Arabia|Arabia Saudita|Arábia Saudita|Arabie saoudite|Saudi-Arabien|Riyadh|Riad|Jeddah",
  "AE":"United Arab Emirates|Emirados Árabes Unidos|Emiratos Árabes Unidos|Dubai|Abu Dhabi",
  "QA":"Qatar|Catar|Katar|Doha","TR":"Türkiye|Turkey|Turquia|Turquía|Turquie|Türkei|Ankara|Istanbul|Istambul","YE":"Yemen|Iêmen|Yémen|Jemen|Sanaa",
- "GE":"Tbilisi|Tiflis|Republic of Georgia","ZA":"South Africa|África do Sul|Sudáfrica|Afrique du Sud|Südafrika|Johannesburg|Cape Town|Ciudad del Cabo|Cidade do Cabo|Pretoria",
+ "GE":"Tbilisi|Tiflis|Republic of Georgia","ZA":"South Africa|Afrika Selatan|África do Sul|Sudáfrica|Afrique du Sud|Südafrika|Johannesburg|Cape Town|Ciudad del Cabo|Cidade do Cabo|Pretoria",
  "EG":"Egypt|Egito|Egipto|Égypte|Ägypten|Cairo|Le Caire|Kairo","NG":"Nigeria|Nigéria|Lagos|Abuja","KE":"Kenya|Quênia|Kenia|Nairobi",
  "ET":"Ethiopia|Etiópia|Etiopía|Äthiopien|Addis Ababa","SD":"Sudan|Sudão|Sudán|Khartoum","SS":"South Sudan|Sudão do Sul|Sudán del Sur|Juba",
  "MA":"Morocco|Marrocos|Marruecos|Maroc|Marokko|Rabat|Casablanca","DZ":"Algeria|Argélia|Argelia|Algérie|Algerien|Algiers|Argel",
  "CD":"Democratic Republic of Congo|Democratic Republic of the Congo|República Democrática do Congo|República Democrática del Congo|DR Congo|Kinshasa",
  "CG":"Republic of the Congo|Republic of Congo|Brazzaville","TZ":"Tanzania|Tanzânia|Dar es Salaam","GH":"Ghana|Gana|Accra",
- "SN":"Senegal|Dakar","SO":"Somalia|Somália|Mogadishu","LY":"Libya|Líbia|Libia|Libye|Libyen|Tripoli","TN":"Tunisia|Tunísia|Túnez|Tunisie",
+ "RE":"Island of Reunion|Réunion Island|Île de La Réunion|Isla de la Reunión","GD":"Grenada|Island of Grenada","SN":"Senegal|Dakar","SO":"Somalia|Somália|Mogadishu","LY":"Libya|Líbia|Libia|Libye|Libyen|Tripoli","TN":"Tunisia|Tunísia|Túnez|Tunisie",
  "AU":"Australia|Austrália|Australie|Australien|Sydney|Melbourne|Canberra|Brisbane|Perth","NZ":"New Zealand|Nova Zelândia|Nueva Zelanda|Neuseeland|Auckland|Wellington",
  "ID":"Indonesia|Indonésia|Indonésie|Indonesien|Jakarta|Jacarta","PH":"Philippines|Filipinas|Philippinen|Manila","MY":"Malaysia|Malásia|Malaisie|Kuala Lumpur",
  "TH":"Thailand|Tailândia|Tailandia|Thaïlande|Bangkok","VN":"Vietnam|Vietnã|Việt Nam|Hanoi|Hanói|Ho Chi Minh City",
@@ -92,8 +92,13 @@ def matcher():
 ATTRIBUTION=re.compile(r"(?i)(?:\baccording to\s+|\bsource[s]?\s*:\s*|\bsegundo\s+|\bd'après\s+)?\b(?:US|U\.S\.|USA|UK|British|French|German|Russian|Chinese|Brazilian|South African|American)\s+(?:media|press|news outlets?|news agency|reports?|journalists?|m[eé]dias?|imprensa|prensa)(?:\s+(?:said|reported|report|reports|say))?\b")
 LOCATIVE=re.compile(r"\b(?:in|at|from|to|across|near|inside|en|dans|au|aux|em|no|na|do|da|de|del|nach|bei|im|aus|nach)\s+(?:the\s+|a\s+|el\s+|la\s+|le\s+|der\s+|die\s+|das\s+)?$")
 ACRONYM=re.compile(r"(?<!\w)(?:U\.S\.A\.?|U\.S\.?|USA|US|U\.K\.?|UK|EE\.UU\.|EUA)(?!\w)")
+# Article titles often include a publisher's SEO suffix after separators. Drop
+# these suffixes before looking for places. Country in the brand is not evidence.
+BRAND_TAIL=re.compile(r"\s+[–—-]\s+(?:NotiCel|EWN|EFE|Reuters|AFP|Associated Press|AP News|dpa|Ag[eê]ncia Brasil|Noticias de Puerto Rico)(?:\s*[–—|:-].*)?$",re.I)
 def signals(text):
-    cleaned=ATTRIBUTION.sub(" ",text or "")
+    headline=(text or "").split(" | ",1)[0]
+    headline=BRAND_TAIL.sub("",headline)
+    cleaned=ATTRIBUTION.sub(" ",headline)
     codes=set()
     for m in ACRONYM.finditer(cleaned):
         codes.add("GB" if m.group().replace(".","")=="UK" else "US")
