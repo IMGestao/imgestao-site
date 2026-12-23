@@ -264,6 +264,26 @@ def collect_source(fetcher, domain):
     return rows, report
 
 
+def select_balanced(rows, limit=200):
+    """Share the bounded batch across collection methods and agency domains."""
+    groups = {}
+    for row in rows:
+        if not allowed_url(row["url"], DOMAINS):
+            continue
+        host = urlsplit(row["url"]).hostname.lower().rstrip(".")
+        agency = next(a for domain, a in DOMAINS.items() if host == domain or host.endswith("." + domain))
+        groups.setdefault((row["collected_via"], agency), []).append(row)
+    selected = []
+    index = 0
+    while len(selected) < limit:
+        current = [values[index] for values in groups.values() if index < len(values)]
+        if not current:
+            break
+        selected.extend(current[:limit - len(selected)])
+        index += 1
+    return selected
+
+
 def main():
     store = build_store()
     assert_ready(store)
@@ -298,13 +318,16 @@ def main():
     except Exception as exc:
         checkpoint = None
         reports.append(dict(source="gdelt_gkg", errors=[type(exc).__name__]))
-    rows = rows[:MAX_RECORDS]
+    input_records = len(rows)
+    rows = select_balanced(rows)
     counts = persist(store, rows, now)
     # Mark the source batch only after all its selected metadata has persisted.
-    if checkpoint and len(rows) < MAX_RECORDS:
+    if checkpoint and input_records == len(rows):
         create_verified(store, checkpoint, json.dumps(dict(processed_at=now)).encode())
     result = dict(schema=1, observed_at=now, counts=counts, sources=reports,
                   requests=fetcher.calls, downloaded_bytes=fetcher.bytes,
+                  discovered_records=input_records, selected_records=len(rows),
+                  selected_unique_urls=len({r["url"].split("#", 1)[0] for r in rows}),
                   classification_status="pending", publishable=False)
     key = PREFIX + "runs/" + os.environ["GITHUB_RUN_ID"] + ".json"
     create_verified(store, key, json.dumps(result, sort_keys=True).encode())

@@ -3,7 +3,7 @@ import io
 import json
 import unittest
 import zipfile
-from hub.market.public_metadata import allowed_url, parse_xml, gkg_records, persist
+from hub.market.public_metadata import allowed_url, parse_xml, gkg_records, persist, select_balanced
 
 class Missing(Exception):
     response = {"ResponseMetadata": {"HTTPStatusCode": 404}}
@@ -62,6 +62,14 @@ class PublicMetadataTests(unittest.TestCase):
         self.assertEqual(record["agencies"], ["ap"])
         self.assertEqual(record["strategic_topics"], [])
         self.assertEqual(persist(store, [dict(row, title="Updated")], "2026-12-23")["created"], 1)
+
+
+    def test_balanced_collection_methods(self):
+        rows = [dict(url="https://efe.com/news/" + str(i), collected_via="sitemap") for i in range(1000)]
+        rows += [dict(url="https://agenciabrasil.ebc.com.br/noticia/" + str(i), collected_via="rss") for i in range(10)]
+        selected = select_balanced(rows, limit=200)
+        self.assertEqual(len(selected), 200)
+        self.assertEqual(sum(r["collected_via"] == "rss" for r in selected), 10)
 
 if __name__ == "__main__":
     unittest.main()

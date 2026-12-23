@@ -20,3 +20,6 @@ MARKET_SUBJECT_GEOGRAPHY_20261101_V1
 
 # Bounded RSS, sitemap and public GKG metadata ingestion.
 MARKET_PUBLIC_METADATA_V1
+
+# Balance RSS and sitemap sources in the bounded public metadata batch.
+MARKET_PUBLIC_METADATA_V1
