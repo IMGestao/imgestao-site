@@ -331,6 +331,54 @@ try{
   await page.goto(process.env.PREVIEW+"/observatorio/?dados=mercado&historico=outras#history-other-news");
   await page.locator("#history-other-news .afp-reference-list a").first().waitFor({timeout:25000});
   assert.ok(await page.locator("#history-other-news summary").isVisible());
+
+  const annualResponse=await page.request.get(process.env.PREVIEW+"/observatorio/market/calendar-2026/manifest.json");
+  if(annualResponse.ok()){
+    const annualData=await annualResponse.json();
+    if(annualData.schema===1&&annualData.total===921100){
+      await page.goto(process.env.PREVIEW+"/observatorio/?dados=mercado&edicao=2026");
+      await waitText("#calendar-universe","921.100");
+      await waitText("#calendar-selected-total","921.100");
+      const annual=page.locator("#calendar-market");
+      const regionButtons=annual.locator("[data-region]");
+      assert.equal(await regionButtons.count(),9);
+      const sumAnnual=async()=> (await regionButtons.locator("strong").allTextContents()).reduce((sum,n)=>sum+Number(n.replaceAll(".","")),0);
+      assert.equal(await sumAnnual(),921100);
+      assert.equal(await annual.locator(".origin-mode").count(),0);
+      await annual.locator("#calendar-month").selectOption("0");
+      const january=annualData.cells.filter(c=>c[0]===0).reduce((sum,c)=>sum+c[3],0);
+      await waitText("#calendar-selected-total",january.toLocaleString("pt-BR"));
+      await annual.locator("#calendar-agency").selectOption("afp");
+      const agencyIndex=annualData.agencies.findIndex(a=>a.id==="afp");
+      const januaryAfp=annualData.cells.filter(c=>c[0]===0&&(c[1]&(1<<agencyIndex))).reduce((sum,c)=>sum+c[3],0);
+      await waitText("#calendar-selected-total",januaryAfp.toLocaleString("pt-BR"));
+      assert.equal(await sumAnnual(),januaryAfp);
+      await annual.getByRole("button",{name:"Limpar filtros",exact:true}).click();
+      await waitText("#calendar-selected-total","921.100");
+      const code="EU";
+      await annual.locator('[data-region="'+code+'"]').click();
+      const dialog=page.getByRole("dialog");
+      await dialog.waitFor();
+      await dialog.getByText(/notícias encontradas/).waitFor({timeout:90000});
+      assert.equal(await dialog.getByRole("alert").count(),0);
+      assert.equal(await dialog.locator(".region-isolated canvas").count(),1);
+      assert.ok(await dialog.locator(".region-news-link").count()>0);
+      assert.ok(await dialog.locator(".region-news-link").count()<=50);
+      assert.equal(await dialog.locator(".region-news-link").first().getAttribute("target"),"_blank");
+      await dialog.getByRole("searchbox").fill("zzzznenhumaCorrespondencia123");
+      await dialog.getByText("Nenhuma notícia corresponde à busca neste mês.").waitFor();
+      await dialog.getByRole("searchbox").fill("");
+      await dialog.getByRole("combobox").selectOption("0");
+      await dialog.getByText(/notícias encontradas/).waitFor({timeout:90000});
+      assert.equal(await dialog.getByRole("alert").count(),0);
+      await dialog.getByRole("button",{name:"Fechar notícias da região",exact:true}).click();
+      await page.keyboard.press("Tab");
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.screenshot({path:process.env.PLAYWRIGHT_ROOT+"/evidencias/calendar-"+width+".png",fullPage:true});
+      console.log("CALENDAR_BROWSER_APPROVED",width);
+    }
+  }
+
   assert.deepEqual(errors,[]);
   console.log("MARKET_DASHBOARD_APPROVED",width);
   }catch(error){

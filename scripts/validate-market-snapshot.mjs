@@ -200,3 +200,5 @@ assert.deepEqual(australiaExample[1].row[3],["ID"]);
 assert.equal(australiaExample[1].row[4],"event_location");
 assert.ok(australiaExample[1].row[5].includes("AU"));
 console.log("PRIMARY_COUNTRY_RECONCILIATION_APPROVED",subjectGeo.refinement);
+
+import "./validate-calendar-market.mjs";

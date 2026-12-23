@@ -6,6 +6,7 @@ import geographyAudit from "./market-geography-audit.json";
 import origins from "./market-weekly-origins.json";
 import subjectOrigins from "./market-weekly-subject-origins.json";
 import PublisherMap from "./PublisherMap";
+import CalendarMarket from "./CalendarMarket";
 import historyData from "./afp-display.json";
 import {readEdition,seriesFor} from "./afpMetrics";
 import {validateCube,validateRegions,validateSubjectRegions,validateGeographyAudit,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
@@ -60,6 +61,7 @@ export default function MarketDashboard(){
   const [geographyMode,setGeographyMode]=useState("subject");
   const [params]=useSearchParams();
   const {hash}=useLocation();
+  if(params.get("edicao")==="2026")return <CalendarMarket/>;
   if(params.has("historico")||["#market-history","#history-references","#history-other-news"].includes(hash)){
     return <div className="afp"><HistoricalCoverage/></div>;
   }
@@ -105,6 +107,7 @@ export default function MarketDashboard(){
         </div>
         <button className="beta04-reset" type="button" onClick={()=>setFilters({...emptyWeekFilters})}>Limpar filtros</button>
       </details>
+      <Link className="history-shortcut" to="/observatorio/?dados=mercado&edicao=2026">Explorar notícias de 2026</Link>
       <Link className="history-shortcut" to="/observatorio/?dados=mercado&historico=afp">Consultar histórico da AFP</Link>
     </aside>
     <div className="beta04-content">

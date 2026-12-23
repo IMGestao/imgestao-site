@@ -15,7 +15,7 @@ const areas={
 };
 const fmt=n=>n.toLocaleString("pt-BR");
 
-export default function PublisherMap({counts,region,onSelect,period,evidence,audit,filters,cube,edition,geo,mode,onMode}){
+export default function PublisherMap({counts,region,onSelect,period,evidence,audit,filters,cube,edition,geo,mode,onMode,renderDialog}){
   const [hover,setHover]=useState(null);
   const [inspect,setInspect]=useState(null);
   const trigger=useRef(null);
@@ -49,10 +49,10 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
         <strong>{fmt(located)}</strong> de {fmt(total)} notícias localizadas
       </div>
     </div>
-    <div className="origin-mode" role="group" aria-label="Critério geográfico">
+    {onMode&&<div className="origin-mode" role="group" aria-label="Critério geográfico">
       <button type="button" aria-pressed={subject} onClick={()=>onMode("subject")}>Local do fato</button>
       <button type="button" aria-pressed={!subject} onClick={()=>onMode("publisher")}>Origem do veículo</button>
-    </div>
+    </div>}
     <div className="origin-grid">
       <div className="origin-world">
         <img src="/observatorio/market/mundo.jpg" width="1672" height="941"
@@ -83,7 +83,7 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
         <p><a href={"https://github.com/IMGestao/imgestao-site/actions/runs/"+audit.source.runId} target="_blank" rel="noopener noreferrer">Consultar execução da investigação</a></p>
       </details>}
       {subject?<details><summary>Como localizamos o foco geográfico</summary>
-        <p>Identificamos países e lugares no título e resumo existentes. Para notícias com várias regiões, damos prioridade ao local explícito do fato e, na ausência dele, ao país do primeiro sujeito explícito da notícia. As demais referências são preservadas na lista. A origem do veículo, a sede da agência, a URL e o idioma não determinam o foco.</p>
+        <p>{geo.headlineOnly?"Identificamos países e lugares nos títulos disponíveis.":"Identificamos países e lugares no título e resumo existentes."} Para notícias com várias regiões, damos prioridade ao local explícito do fato e, na ausência dele, ao país do primeiro sujeito explícito da notícia. As demais referências são preservadas na lista. A origem do veículo, a sede da agência, a URL e o idioma não determinam o foco.</p>
         <p>Na edição completa, {fmt(evidence.context)} notícias têm localização estimada pelo contexto original, {fmt(evidence.reviewed)} revisada(s) por evidência da matéria e {fmt(evidence.structured)} por metadados estruturados. Das {fmt(geo.refinement.previousAmbiguous)} com múltiplas regiões, {fmt(geo.refinement.resolved)} foram resolvidas ({fmt(evidence.event_location)} pelo local do fato, {fmt(evidence.primary_subject)} pelo sujeito e {fmt(evidence.context_refined)} pela revisão do contexto). {fmt(evidence.ambiguous)} ainda têm região principal indeterminada e {fmt(evidence.insufficient)} não oferecem evidência suficiente.</p>
         <p>As atribuições automáticas são preliminares. Cada notícia é contada uma vez, inclusive quando a localização fica indeterminada.</p>
         <p><a href={"https://github.com/IMGestao/imgestao-site/actions/runs/"+geo.source.runId} target="_blank" rel="noopener noreferrer">Consultar reprocessamento da edição</a></p>
@@ -95,7 +95,7 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
         <p>O mapa considera os quatro filtros laterais. Ao selecionar uma região, a lista mostra as notícias do recorte e as demais regiões ficam visíveis para comparação.</p>
       </details>}
     </div>
-    {inspect&&<RegionNewsDialog key={inspect} code={inspect} name={regionName(inspect)} color={areas[inspect][1]} expected={counts[inspect]}
-      filters={filters} cube={cube} edition={edition} geo={geo} onDismiss={close}/>}
+    {inspect&&(renderDialog?renderDialog({code:inspect,name:regionName(inspect),color:areas[inspect][1],onDismiss:close}):<RegionNewsDialog key={inspect} code={inspect} name={regionName(inspect)} color={areas[inspect][1]} expected={counts[inspect]}
+      filters={filters} cube={cube} edition={edition} geo={geo} onDismiss={close}/>)}
   </section>;
 }
