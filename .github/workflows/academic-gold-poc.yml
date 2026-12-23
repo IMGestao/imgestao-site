@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           artifact-ids: '16368198486'
           run-id: '48475833055'
@@ -57,7 +57,7 @@ jobs:
           save('academic-topics-experimental.json',dict(base,status='experimental_not_for_publication',acceptedClassifications=0,classificationStatus=dict(statuses),monthly=[dict(month=m,total=months[m],statuses=dict(permonth[m]),candidateTopics={t:topics[m][t] for t in sorted(allowed)}) for m in sorted(months)]))
           print('GOLD_RECONCILED',json.dumps(dict(works=len(scope),months=len(months),institutions=48,statuses=dict(statuses),topics=len(allowed),accepted=0)),flush=True)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: academic-gold-poc
           path: gold/

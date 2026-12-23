@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
       - run: pip install pyarrow==20.0.0
@@ -103,7 +103,7 @@ jobs:
           save('academic-topics-experimental.json',dict(base,status='experimental_not_for_publication',acceptedClassifications=0,classificationStatus=dict(statuses),monthly=[dict(month=m,total=months[m],statuses=dict(permonth[m]),candidateTopics={t:topics[m][t] for t in sorted(allowed)}) for m in sorted(months)]))
           print('GOLD_RECONCILED',json.dumps(dict(works=len(scope),months=len(months),institutions=48,statuses=dict(statuses),topics=len(allowed),accepted=0)),flush=True)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: academic-gold-dropbox
           path: gold/

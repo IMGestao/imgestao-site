@@ -15,13 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: openalex-annual-calendar
           run-id: 48450537694
@@ -29,7 +29,7 @@ jobs:
           path: artifacts
       - name: Reconciliar classificacao e preparar revisao cega
         run: python -B hub/classification/validate_annual_candidates.py --silver artifacts/openalex-silver.sqlite --manifest artifacts/annual-manifest.json --original artifacts/classification --output validation
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: annual-classification-validation
           path: validation/

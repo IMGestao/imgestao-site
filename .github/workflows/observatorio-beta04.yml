@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
       - run: pip install duckdb==1.3.2 pyarrow==20.0.0
@@ -68,7 +68,7 @@ jobs:
           replace('src/features/insights/pages/InsightsPage.jsx','Explorar temas no Observatório','Explorar o conhecimento acadêmico no Observatório IM')
           replace('src/shared/seo/seoConfig.js','Explore os 19 temas estratégicos da IM em painel analítico demonstrativo com origem, período, participação e tendências.','Explore publicações acadêmicas, áreas do conhecimento, disciplinas, subáreas e assuntos em um painel analítico com séries mensais e referências originais.')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: beta04-verified-public-data
           path: |
@@ -139,7 +139,7 @@ jobs:
             }
           }finally{await browser.close()}
           JS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: beta04-browser-evidence
