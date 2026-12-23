@@ -94,3 +94,15 @@ A nova geração acadêmica e de mercado parte das fontes originais, sem leitura
 ### Nova geração acadêmica — evidência de execução
 
 PR #77: execução 50440272880, commit bef4ded, FGV novembro/2026, 138 obras únicas de 138 observadas, zero rejeições, uma chamada, 206149 bytes persistidos e verificados no R2 acadêmico. Não publicável ainda. Commit 2e331e5 substitui repetição da amostra por consulta de quota sem exposição de credenciais. Expansão para 48 instituições condicionada ao orçamento confirmado, checkpoints, deduplicação global, classificação, reconciliação e homologação. Não reutilizar dados de pilotos antigos.
+
+## Reavaliação operacional — 23/12/2026
+
+Evidência atual (não substitui os resultados e limitações históricos acima):
+
+| Frente | Evidência | Próximo gate |
+|---|---|---|
+| #75 — homologação integrada | Commit `1c62688f91ce5606e640df0f820122b4b3b9e4e9`; 921.327 URLs únicas observadas na edição 2026, incluindo 227 referências tecnicamente aptas de 11 novas agências; 17 de 20 agências com dados. [CI de qualidade](https://github.com/IMGestao/imgestao-site/actions/runs/51457601406) concluído com sucesso e [preview](https://25dd410c.imgestao-site.pages.dev/observatorio/?dados=mercado&edicao=2026) registrado na PR. | IPTC dos novos registros, condições de uso, validação semântica e aceite de produção continuam pendentes. |
+| #70 — aquisição e processamento | Commit `f088be0a9b75b97987b5b14fcad75760bef14d89`; [integração piloto](https://github.com/IMGestao/imgestao-site/actions/runs/51457181717) concluída com sucesso. | Reutilizar dados existentes; não repetir consultas de mercado sem necessidade. |
+| #77 — infraestrutura acadêmica | [Backfill anterior](https://github.com/IMGestao/imgestao-site/actions/runs/50677586025) confirmou 1.000 chamadas, janeiro a maio/2024 encerrados nas 48 instituições (236/240 combinações reconciliadas), junho parcial; 269.735 incidências não deduplicadas. Retomada autorizada pelo arquivo de controle existente no commit `c1d36554ace254440b98dfdf4c84a32777d0e9f6`, [run 51466116836](https://github.com/IMGestao/imgestao-site/actions/runs/51466116836), em execução na hora da consulta. | Verificar resultado, quota e espaço; reconciliar obras únicas, quarentena e cada período antes de integrar. |
+
+Comparação GitHub entre os heads acima de #75 e #77: divergentes, #77 com 36 commits à frente e 72 atrás do head #75; ancestral comum `32705febc357dd47b3064f367e85d092fca83373`. Não efetuar merge indiscriminado. Preservar a edição de mercado da #75 e os contratos acadêmicos da #77; revisar os arquivos divergentes, gatilhos e testes antes da integração seletiva. A nova rodada acadêmica mantém o orçamento de 1.000 chamadas, a reserva de 760 créditos, o cap local de 8 GB, o cutoff fixado em 20/12/2026 e os checkpoints privados. Nenhuma nova PR nem publicação em produção.
