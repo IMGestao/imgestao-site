@@ -1083,3 +1083,58 @@ jobs:
           path: ${{ runner.temp }}/market-calendar-view/*
           retention-days: 7
           if-no-files-found: error
+
+  publish-calendar-view:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_PUBLISH_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate the selected artifact provenance
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_CALENDAR_VIEW_PUBLISH_V1
+          python - <<'PY'
+          import json, os, re, urllib.request
+          from pathlib import Path
+          source=json.loads(Path(".github/market-calendar-view-source.json").read_text())
+          run_id=source["runId"]
+          assert type(run_id) is int and run_id>0
+          assert re.fullmatch("[a-f0-9]{40}", source["sha"])
+          request=urllib.request.Request(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(request,timeout=30) as response:
+              run=json.load(response)
+          assert run["conclusion"]=="success" and run["head_sha"]==source["sha"]
+          with open(os.environ["GITHUB_OUTPUT"],"a") as output:
+              output.write(f"run={run_id}\n")
+          PY
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: market-calendar-geographic-view
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          path: public/observatorio/market/calendar-2026
+      - name: Reconcile every public metadata page and build the existing preview
+        run: |
+          node scripts/validate-calendar-market.mjs
+          npm ci
+          npm run lint
+          npm run build
+      - name: Integrate the verified annual view into the existing preview branch
+        run: |
+          git add -- public/observatorio/market/calendar-2026
+          if git diff --cached --quiet; then echo "Annual view already integrated"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate reconciled 2026 geographic metadata in Observatorio preview"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
