@@ -1,7 +1,6 @@
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import PublisherMap from "./PublisherMap";
-import CalendarNewsDialog from "./CalendarNewsDialog";
 import {calendarRoot,validateCalendar,calendarCounts} from "./calendarMarket";
 import {formatMonth} from "./periodFormat";
 import "./calendar-market.css";
@@ -59,7 +58,7 @@ export default function CalendarMarket(){
       </section>
       <PublisherMap counts={counts} region={region} onSelect={setRegion} period={period}
         evidence={data.evidence} geo={data} mode="subject"
-        DialogComponent={CalendarNewsDialog} dialogProps={{data,selectedMonth:month,agency}}
+        dialogProps={{data,selectedMonth:month,agency}}
       />
     </div>
   </div>;

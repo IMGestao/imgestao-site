@@ -1,5 +1,6 @@
 import {useRef,useState} from "react";
 import RegionNewsDialog from "./RegionNewsDialog";
+import CalendarNewsDialog from "./CalendarNewsDialog";
 import {regionCodes} from "./marketWeeklyMetrics";
 
 const areas={
@@ -15,7 +16,7 @@ const areas={
 };
 const fmt=n=>n.toLocaleString("pt-BR");
 
-export default function PublisherMap({counts,region,onSelect,period,evidence,audit,filters,cube,edition,geo,mode,onMode,DialogComponent=RegionNewsDialog,dialogProps}){
+export default function PublisherMap({counts,region,onSelect,period,evidence,audit,filters,cube,edition,geo,mode,onMode,dialogProps}){
   const [hover,setHover]=useState(null);
   const [inspect,setInspect]=useState(null);
   const trigger=useRef(null);
@@ -95,7 +96,7 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
         <p>O mapa considera os quatro filtros laterais. Ao selecionar uma região, a lista mostra as notícias do recorte e as demais regiões ficam visíveis para comparação.</p>
       </details>}
     </div>
-    {inspect&&<DialogComponent key={inspect} code={inspect} name={regionName(inspect)} color={areas[inspect][1]} expected={counts[inspect]}
-      filters={filters} cube={cube} edition={edition} geo={geo} onDismiss={close} {...dialogProps}/>}
+    {inspect&&(dialogProps?<CalendarNewsDialog key={inspect} code={inspect} name={regionName(inspect)} color={areas[inspect][1]} onDismiss={close} {...dialogProps}/>:<RegionNewsDialog key={inspect} code={inspect} name={regionName(inspect)} color={areas[inspect][1]} expected={counts[inspect]}
+      filters={filters} cube={cube} edition={edition} geo={geo} onDismiss={close}/>)}
   </section>;
 }
