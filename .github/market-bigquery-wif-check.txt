@@ -23,3 +23,6 @@ MARKET_PUBLIC_METADATA_V1
 
 # Balance RSS and sitemap sources in the bounded public metadata batch.
 MARKET_PUBLIC_METADATA_V1
+
+# Resume balanced source batches with immutable content-based cursors.
+MARKET_PUBLIC_METADATA_V1

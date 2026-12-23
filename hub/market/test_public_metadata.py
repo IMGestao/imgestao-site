@@ -11,6 +11,10 @@ class Missing(Exception):
 class Store:
     def __init__(self):
         self.objects = {}
+        self.client = self
+        self.bucket = "test"
+    def list_objects_v2(self, Bucket, Prefix, MaxKeys):
+        return {"Contents": [{"Key": key} for key in self.objects if key.startswith(Prefix)]}
     def read(self, key):
         if key not in self.objects:
             raise Missing()
@@ -70,6 +74,17 @@ class PublicMetadataTests(unittest.TestCase):
         selected = select_balanced(rows, limit=200)
         self.assertEqual(len(selected), 200)
         self.assertEqual(sum(r["collected_via"] == "rss" for r in selected), 10)
+
+
+    def test_resume_source_cursor(self):
+        rows = [dict(url="https://efe.com/news/" + str(i), collected_via="sitemap") for i in range(5)]
+        store = Store()
+        selected, progress = select_balanced(rows, limit=2, store=store)
+        self.assertEqual(len(selected), 2)
+        _, prefix, offset = progress[0]
+        store.put_new(prefix + "00000002.json", b"{}")
+        following, _ = select_balanced(rows, limit=2, store=store)
+        self.assertEqual(following, rows[2:4])
 
 if __name__ == "__main__":
     unittest.main()

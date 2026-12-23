@@ -264,7 +264,7 @@ def collect_source(fetcher, domain):
     return rows, report
 
 
-def select_balanced(rows, limit=200):
+def select_balanced(rows, limit=200, store=None):
     """Share the bounded batch across collection methods and agency domains."""
     groups = {}
     for row in rows:
@@ -273,6 +273,19 @@ def select_balanced(rows, limit=200):
         host = urlsplit(row["url"]).hostname.lower().rstrip(".")
         agency = next(a for domain, a in DOMAINS.items() if host == domain or host.endswith("." + domain))
         groups.setdefault((row["collected_via"], agency), []).append(row)
+    progress = []
+    for group, values in groups.items():
+        digest = sha(json.dumps(values, sort_keys=True).encode())
+        prefix = PREFIX + "cursors/" + digest + "/"
+        offset = 0
+        if store is not None:
+            result = store.client.list_objects_v2(Bucket=store.bucket, Prefix=prefix, MaxKeys=1000)
+            if result.get("IsTruncated"):
+                raise RuntimeError("cursor listing limit")
+            offset = max((int(item["Key"].rsplit("/", 1)[-1].split(".")[0])
+                          for item in result.get("Contents", [])), default=0)
+        groups[group] = values[offset:]
+        progress.append((group, prefix, offset))
     selected = []
     index = 0
     while len(selected) < limit:
@@ -281,7 +294,9 @@ def select_balanced(rows, limit=200):
             break
         selected.extend(current[:limit - len(selected)])
         index += 1
-    return selected
+    if store is None:
+        return selected
+    return selected, progress
 
 
 def main():
@@ -319,8 +334,13 @@ def main():
         checkpoint = None
         reports.append(dict(source="gdelt_gkg", errors=[type(exc).__name__]))
     input_records = len(rows)
-    rows = select_balanced(rows)
+    rows, progress = select_balanced(rows, store=store)
     counts = persist(store, rows, now)
+    for (kind, agency), prefix, offset in progress:
+        added = sum(r["collected_via"] == kind and any(
+            a == agency and allowed_url(r["url"], (domain,)) for domain, a in DOMAINS.items()) for r in rows)
+        if added:
+            create_verified(store, prefix + f"{offset + added:08d}.json", b"{}")
     # Mark the source batch only after all its selected metadata has persisted.
     if checkpoint and input_records == len(rows):
         create_verified(store, checkpoint, json.dumps(dict(processed_at=now)).encode())
@@ -332,7 +352,7 @@ def main():
     key = PREFIX + "runs/" + os.environ["GITHUB_RUN_ID"] + ".json"
     create_verified(store, key, json.dumps(result, sort_keys=True).encode())
     print("PUBLIC_MARKET_RESULT", json.dumps(result), flush=True)
-    if not counts.get("created", 0) and not counts.get("existing", 0):
+    if not input_records and all(report.get("errors") for report in reports):
         raise RuntimeError("no usable article metadata collected")
 
 
