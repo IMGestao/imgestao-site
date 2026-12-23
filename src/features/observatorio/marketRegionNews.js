@@ -3,7 +3,8 @@
 import {regionCodes} from "./marketWeeklyMetrics.js";
 
 export function isPublicLink(value){
-  if(typeof value!=="string"||value.length>4096||/[\s\\\u0000-\u001f\u007f]/.test(value))return false;
+  if(typeof value!=="string"||value.length>4096||/[\s\\]/.test(value)||
+    [...value].some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127))return false;
   try{
     const u=new URL(value);
     return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password&&
