@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -905,4 +905,97 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Integrate reconciled public-news link metadata for preview"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
+
+  subject-geography:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Offline geography contract and regression
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+          python -m pip install --disable-pip-version-check pycountry==24.6.1 boto3==1.40.0
+          python -B -m unittest hub.market.test_subject_geography hub.market.test_market_region_drilldown hub.market.test_agency_week_cube -v
+      - name: Reclassify all weekly headlines and summaries without a new collection
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.market_subject_geography
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-subject-geography
+          path: ${{ runner.temp }}/market-subject-geography/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  integrate-subject-geography-preview:
+    needs: subject-geography
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: market-subject-geography
+          path: public/observatorio/market/weekly-202611-subject
+      - name: Verify both geography dimensions and publish only reconciled metadata
+        run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          from collections import Counter
+          src=Path("src/features/observatorio")
+          root=Path("public/observatorio/market")
+          d=root/"weekly-202611-subject"
+          old=root/"weekly-202611"
+          g=json.loads((d/"subject-origins.json").read_text())
+          m=json.loads((d/"manifest.json").read_text())
+          cube=json.loads((src/"market-weekly-cube.json").read_text())
+          assert g["cubeSha256"]==cube["sourceSha256"]==m["cubeSha256"]
+          assert m["total"]==cube["total"]==14203
+          assert hashlib.sha256(json.dumps(g["rows"],separators=(",",":")).encode()).hexdigest()==m["regionsSha256"]==g["regionsSha256"]
+          assert all(sum(row)==cube["cells"][i][4] for i,row in enumerate(g["rows"]))
+          before={};after={};withheld_before=withheld_after=0
+          for j,code in enumerate(g["codes"]):
+              raw=(d/(code+".json")).read_bytes();p=json.loads(raw)
+              assert hashlib.sha256(raw).hexdigest()==m["regions"][code]["sha256"]
+              assert p["region"]==code and p["basis"]=="subject"
+              assert len(p["records"])==m["regions"][code]["count"]
+              counts=Counter(r[0] for r in p["records"])
+              assert all(counts[i]==row[j] for i,row in enumerate(g["rows"]))
+              for cell,url,title in json.loads((old/(code+".json")).read_text())["records"]:
+                  if url:before[url]=(cell,title,code)
+                  else:withheld_before+=1
+              for cell,url,title,countries,method in p["records"]:
+                  if url:after[url]=(cell,title,code)
+                  else:withheld_after+=1
+          assert len(before)==len(after)==14166 and withheld_before==withheld_after==37
+          assert {k:v[:2] for k,v in before.items()}=={k:v[:2] for k,v in after.items()}
+          sample="https://www.ewn.co.za/2026/11/06/dolly-partons-manager-drops-lawsuit-against-nephew-us-media"
+          assert before[sample][2]=="AF" and after[sample][2]=="NA"
+          moved=sum(before[k][2]!=after[k][2] for k in before)
+          print("GEOGRAPHY_DIMENSIONS_RECONCILED",len(after),moved,"DOLLY_AF_TO_NA_APPROVED")
+          (d/"subject-origins.json").replace(src/"market-weekly-subject-origins.json")
+          PY
+          git add -- src/features/observatorio/market-weekly-subject-origins.json public/observatorio/market/weekly-202611-subject/*.json
+          if git diff --cached --quiet; then echo "Already integrated"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate location of news subject separately from publisher geography"
           git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
