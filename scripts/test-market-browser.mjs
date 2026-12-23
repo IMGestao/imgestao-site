@@ -333,7 +333,7 @@ try{
   assert.ok(await page.locator("#history-other-news summary").isVisible());
 
   const annualResponse=await page.request.get(process.env.PREVIEW+"/observatorio/market/calendar-2026/manifest.json");
-  if(annualResponse.ok()){
+  if(annualResponse.ok()&&annualResponse.headers()["content-type"]?.includes("application/json")){
     const annualData=await annualResponse.json();
     if(annualData.schema===1&&annualData.total===921100){
       await page.goto(process.env.PREVIEW+"/observatorio/?dados=mercado&edicao=2026");
