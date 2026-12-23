@@ -297,6 +297,19 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - name: Expand six-agency calendar 2026 with monthly private checkpoints
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_CALENDAR_2026_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check boto3==1.40.0
+          python3 -B -m unittest hub.market.test_agency_calendar -v
+          python3 -B -m hub.market.agency_calendar
+
       - name: Multi-agency GAL one-day estimate only
         if: ${{ github.run_attempt == 1 }}
         run: |
