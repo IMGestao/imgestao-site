@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_VALIDATION_V1') && !contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_') && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_INTEGRATE_V1') && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_VALIDATION_V1') && !contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_') && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -1222,3 +1222,49 @@ jobs:
           path: ${{ runner.temp }}/candidate-validation/candidate-validation-summary.json
           retention-days: 7
           if-no-files-found: error
+
+  integrate-candidate-agencies:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_CANDIDATE_INTEGRATE_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Validate approved-only projection and agency membership expansion
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_CANDIDATE_INTEGRATE_V1
+          python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+          python -B -m unittest hub.market.test_candidate_preview_integration hub.market.test_subject_geography -v
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+          path: site
+      - name: Extend existing geographic metadata using the verified candidate report
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.candidate_preview_integration --site "$GITHUB_WORKSPACE/site"
+      - name: Validate every metadata page and the updated application
+        working-directory: site
+        run: |
+          node scripts/validate-calendar-market.mjs
+          npm ci
+          npm run lint
+          npm run build
+      - name: Integrate only reconciled geographic metadata into the existing preview branch
+        working-directory: site
+        run: |
+          git add -- public/observatorio/market/calendar-2026
+          if git diff --cached --quiet; then echo "Candidate metadata already integrated"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate 227 validated pilot references from 11 new agencies"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados

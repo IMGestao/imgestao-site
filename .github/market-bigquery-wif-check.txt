@@ -53,3 +53,6 @@ MARKET_CANDIDATE_VALIDATION_V1
 
 # Correct RSS path eligibility and reuse unchanged checks from the same-day verified batch.
 MARKET_CANDIDATE_VALIDATION_V1
+
+# Integrate the explicitly authorized technical-ready pilot references in preview.
+MARKET_CANDIDATE_INTEGRATE_V1
