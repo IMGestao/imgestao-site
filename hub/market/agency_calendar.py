@@ -17,7 +17,7 @@ from hub.market.r2_market_cutover import build_store, assert_ready, create_verif
 MONTH_CAP = 4 * 1024**3
 RUN_CAP = 40 * 1024**3
 PREFIX = "silver/market/multi-agency/calendar-2026-v1/"
-SQL = DAILY_SQL.replace(
+SQL = DAILY_SQL.replace("g.desc", "CAST(NULL AS STRING)").replace(
     "SELECT TRIM(g.url) url,", "SELECT MIN(DATE(g.date)) first_day, TRIM(g.url) url,"
 ).replace(
     "g.date>=TIMESTAMP(@day) AND g.date<TIMESTAMP(DATE_ADD(@day,INTERVAL 1 DAY))",
