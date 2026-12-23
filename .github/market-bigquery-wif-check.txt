@@ -44,3 +44,6 @@ MARKET_CALENDAR_VIEW_BUILD_V1
 
 # Publish the verified annual geographic artifact into the existing preview branch.
 MARKET_CALENDAR_VIEW_PUBLISH_V1
+
+# Integrate after the annual dialog passed the component lint correction.
+MARKET_CALENDAR_VIEW_PUBLISH_V1
