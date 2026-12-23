@@ -127,3 +127,5 @@
 .origin-mode button[aria-pressed=true]{background:#284d65;border-color:#98c3da;color:#fff;font-weight:600}
 .origin-mode button:focus-visible{outline:2px solid #bceaff;outline-offset:2px}
 .region-news-location{font-size:11px;color:#a7d5c8;margin:5px 0 0;line-height:1.4}
+
+.region-news-secondary{color:#aebed0;font-size:11px;font-weight:400}

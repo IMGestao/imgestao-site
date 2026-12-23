@@ -135,12 +135,14 @@ const subjectRoot=new URL("../public/observatorio/market/weekly-202611-subject/"
 const subjectManifest=JSON.parse(readFileSync(new URL("manifest.json",subjectRoot)));
 assert.equal(subjectManifest.total,weekly.total);
 assert.equal(subjectManifest.basis,"subject");
+assert.equal(subjectManifest.schema,2);
 assert.equal(subjectManifest.regionsSha256,subjectGeo.regionsSha256);
 const subjectFull=projectCube(cube,weekly,emptyWeekFilters,subjectGeo);
-const subjectLinks=new Set(),methodCounts={reviewed:0,structured:0,context:0,ambiguous:0,insufficient:0};
+const subjectLinks=new Set(),methodCounts={reviewed:0,structured:0,context:0,event_location:0,primary_subject:0,context_refined:0,ambiguous:0,insufficient:0};
 let subjectCount=0,subjectWithheld=0;
 const exampleUrl="https://www.ewn.co.za/2026/11/06/dolly-partons-manager-drops-lawsuit-against-nephew-us-media";
 let exampleRegion=null;
+const primaryExamples=new Map();
 for(const code of regionCodes){
   const bytes=readFileSync(new URL(code+".json",subjectRoot));
   const data=JSON.parse(bytes),meta=subjectManifest.regions[code];
@@ -155,6 +157,7 @@ for(const code of regionCodes){
     if(row[1]){
       assert.ok(!subjectLinks.has(row[1]));
       subjectLinks.add(row[1]);
+      if(row[1].includes("indias-top-gas-importer-sets-eyes-on-us-lng")||row[1].includes("australia-to-join-indonesias-wildfire-waterbombing"))primaryExamples.set(row[1],{code,row});
       if(row[1]===exampleUrl){
         exampleRegion=code;assert.deepEqual(row[3],["US"]);assert.equal(row[4],"reviewed");
       }
@@ -184,3 +187,16 @@ assert.ok(!repairedAfrica.some(r=>r[2]?.startsWith("Arsenal gana en Liverpool")|
 const repairedEurope=JSON.parse(readFileSync(new URL("EU.json",subjectRoot))).records;
 assert.ok(repairedEurope.some(r=>r[2]?.startsWith("Arsenal gana en Liverpool")));
 console.log("GEOGRAPHY_HOMONYM_REGRESSION_APPROVED");
+
+const indiaExample=[...primaryExamples.entries()].find(([url])=>url==="https://www.thehindubusinessline.com/markets/commodities/indias-top-gas-importer-sets-eyes-on-us-lng-under-long-term-deal-with-qatar/article71660152.ece");
+const australiaExample=[...primaryExamples.entries()].find(([url])=>url==="https://hot96.com/2026/11/04/australia-to-join-indonesias-wildfire-waterbombing-operations-disaster-agency-says/");
+assert.ok(indiaExample&&australiaExample);
+assert.equal(indiaExample[1].code,"AS");
+assert.deepEqual(indiaExample[1].row[3],["IN"]);
+assert.equal(indiaExample[1].row[4],"primary_subject");
+assert.ok(["QA","US"].every(country=>indiaExample[1].row[5].includes(country)));
+assert.equal(australiaExample[1].code,"AS");
+assert.deepEqual(australiaExample[1].row[3],["ID"]);
+assert.equal(australiaExample[1].row[4],"event_location");
+assert.ok(australiaExample[1].row[5].includes("AU"));
+console.log("PRIMARY_COUNTRY_RECONCILIATION_APPROVED",subjectGeo.refinement);

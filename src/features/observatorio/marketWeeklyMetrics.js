@@ -53,14 +53,17 @@ export function validateRegions(geo,cube){
 // Subject geography is a second, independent partition of the same weekly cube.
 export function validateSubjectRegions(geo,cube){
   const e=geo?.evidence;
-  return geo?.schema===1&&geo.basis==="subject"&&geo.method==="country_context_v1"&&
+  return geo?.schema===2&&geo.basis==="subject"&&geo.method==="country_primary_v2"&&
     geo.cubeSha256===cube.sourceSha256&&/^[a-f0-9]{64}$/.test(geo.regionsSha256)&&
     JSON.stringify(geo.codes)===JSON.stringify(regionCodes)&&
     Array.isArray(geo.rows)&&geo.rows.length===cube.cells.length&&
     geo.rows.every((row,i)=>Array.isArray(row)&&row.length===regionCodes.length&&
       row.every(safeCount)&&row.reduce((sum,n)=>sum+n,0)===cube.cells[i][4])&&
-    [e?.reviewed,e?.structured,e?.context,e?.ambiguous,e?.insufficient].every(safeCount)&&
-    e.reviewed+e.structured+e.context+e.ambiguous+e.insufficient===cube.total&&
+    [e?.reviewed,e?.structured,e?.context,e?.event_location,e?.primary_subject,e?.context_refined,e?.ambiguous,e?.insufficient].every(safeCount)&&
+    e.reviewed+e.structured+e.context+e.event_location+e.primary_subject+e.context_refined+e.ambiguous+e.insufficient===cube.total&&
+    geo.refinement?.previousAmbiguous===1240&&geo.refinement.remaining===e.ambiguous&&
+    geo.refinement.resolved===e.event_location+e.primary_subject+e.context_refined&&
+    geo.refinement.resolved+geo.refinement.remaining===geo.refinement.previousAmbiguous&&
     geo.rows.reduce((sum,row)=>sum+row.at(-1),0)===e.ambiguous+e.insufficient&&
     Number.isSafeInteger(geo.source?.runId)&&geo.source.runId>0;
 }

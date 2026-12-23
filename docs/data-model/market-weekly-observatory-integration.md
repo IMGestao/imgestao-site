@@ -71,3 +71,12 @@ A projeção `weekly-202611-subject` usa os mesmos 14.203 registros e células d
 ### Refinamento linguístico
 
 A amostragem da primeira projeção revelou homônimos ("gana" como verbo em espanhol, "reunión" como encontro, "Granada" como clube/cidade) e sufixos de SEO contendo o país do veículo. A revisão da automação exclui esses termos ambíguos, reconhece localidades adicionais como Liverpool e Tenerife, incorpora nomes indonésios e remove sufixos editoriais. O novo resultado foi reconciliado na [execução 51213915376](https://github.com/IMGestao/imgestao-site/actions/runs/51213915376): 6.567 notícias localizadas por contexto ou revisão, 1.240 com regiões divergentes e 6.396 com evidência insuficiente. Todas as 14.203 permanecem no universo. Os resultados contextuais continuam preliminares e não foram individualmente verificados.
+
+
+### País principal em notícias com múltiplas regiões (23/12/2026)
+
+A [execução 51241645901](https://github.com/IMGestao/imgestao-site/actions/runs/51241645901) reprocessou os registros existentes. A versão 2 da projeção de foco geográfico preserva as 12.963 atribuições anteriores fora do conjunto ambíguo e revisa as 1.240 publicações com múltiplas regiões. A precedência é evidência verificada, metadados estruturados validados, local explícito do fato, país do sujeito principal identificado no início da manchete (ou resumo corroborado) e refinamento contextual quando os sinais convergem. A notícia conta uma única vez. Países secundários aparecem como menções, sem contribuir à contagem de outros continentes. O método é heurístico multilíngue e não substitui análise semântica individual; indeterminações permanecem explícitas.
+
+Dos 1.240 registros antes ambíguos, 635 receberam região (584 pelo sujeito principal, 35 pelo local do fato e 16 pelo contexto refinado); 605 continuam indeterminados. Com 6.396 sem evidência suficiente, a edição tem 7.202 localizações e 7.001 sem região atribuída. O universo de 14.203 registros, os 14.166 links autorizados e as 37 referências sem link permanecem reconciliados. A dimensão editorial permanece integralmente separada.
+
+Testes de integração cobrem a importadora da Índia negociando GNL com EUA e Catar (Índia/Ásia, outros dois países como menções) e o apoio australiano ao combate a incêndios na Indonésia (Indonésia/Ásia, Austrália como menção). O caso Dolly Parton permanece nos Estados Unidos por evidência da publicação. Nenhuma nova coleta, consulta ao BigQuery ou alteração dos dados privados foi necessária.

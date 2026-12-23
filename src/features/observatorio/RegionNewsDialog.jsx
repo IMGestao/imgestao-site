@@ -8,7 +8,7 @@ const normalize=value=>(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"
 const dateLabel=value=>value.split("-").reverse().join("/");
 const host=url=>url?new URL(url).hostname.replace(/^www\./,""):"";
 const regionNames=new Intl.DisplayNames(["pt-BR"],{type:"region"});
-const methods={reviewed:"Local confirmado na matéria",structured:"Local identificado em metadados",context:"Local estimado pelo contexto",ambiguous:"Mais de uma região citada",insufficient:"Local sem evidência suficiente"};
+const methods={reviewed:"Local confirmado na matéria",structured:"Local identificado em metadados",context:"Local estimado pelo contexto",event_location:"Local principal do fato estimado",primary_subject:"País principal estimado pelo sujeito",context_refined:"Local estimado após revisão do contexto",ambiguous:"Região principal ainda indeterminada",insufficient:"Local sem evidência suficiente"};
 
 export default function RegionNewsDialog({code,name,color,expected,filters,cube,edition,geo,onDismiss}){
   const ref=useRef(null),scroll=useRef(null);
@@ -49,7 +49,7 @@ export default function RegionNewsDialog({code,name,color,expected,filters,cube,
   const search=normalize(query.trim());
   const matches=useMemo(()=>scoped.filter(row=>(category==="all"||row.category===category)&&
     (!search||normalize([row.title,host(row.url),row.url,labels[row.category],dateLabel(row.date),
-      ...row.agencies.map(a=>agencies[a])].join(" ")).includes(search)))
+      ...row.agencies.map(a=>agencies[a]),...row.countries.map(country=>regionNames.of(country)),...row.secondary.map(country=>regionNames.of(country))].join(" ")).includes(search)))
     .sort((a,b)=>labels[a.category].localeCompare(labels[b.category],"pt-BR")||b.date.localeCompare(a.date)||
       (a.title||a.url||"").localeCompare(b.title||b.url||"","pt-BR")||a.ordinal-b.ordinal),
     [scoped,category,search,labels,agencies]);
@@ -100,6 +100,7 @@ export default function RegionNewsDialog({code,name,color,expected,filters,cube,
                     <span className="region-news-unavailable">Notícia contabilizada · link não disponível</span>}
                   <div className="region-news-meta"><time dateTime={row.date}>{dateLabel(row.date)}</time>{row.url&&<span>{host(row.url)}</span>}<span>{row.agencies.map(a=>agencies[a]).join(" · ")}</span></div>
                   {row.method&&<p className="region-news-location">{row.countries.length?row.countries.map(country=>regionNames.of(country)).join(" · ")+" · ":""}{methods[row.method]}</p>}
+                  {row.secondary.length>0&&<p className="region-news-location region-news-secondary">{row.countries.length?"Outros países citados":"Países citados"} · {row.secondary.map(country=>regionNames.of(country)).join(" · ")}</p>}
                   {!row.title&&row.url&&<small className="region-url" title={row.url}>Título não recuperado · {row.url}</small>}
                 </article>
               </li>)}</ul>}

@@ -17,16 +17,19 @@ export function isPublicLink(value){
 
 export function unpackRegion(data,code,cube,geo){
   const index=regionCodes.indexOf(code),subject=geo.basis==="subject";
-  if(index<0||data?.schema!==1||data.region!==code||data.cubeSha256!==cube.sourceSha256||
+  if(index<0||data?.schema!==(subject?2:1)||data.region!==code||data.cubeSha256!==cube.sourceSha256||
     data.regionsSha256!==(subject?geo.regionsSha256:"533f2eb1e83a6b318728f462e790e0dce6ef228cd3b2e3711ab900d432f5fae9")||
     (subject?data.basis!=="subject":data.basis==="subject")||
     !Array.isArray(data.records))throw Error("Edição geográfica incompatível.");
   const counts=Array(cube.cells.length).fill(0),seen=new Set();
   for(const row of data.records){
-    if(!Array.isArray(row)||row.length!==(subject?5:3))throw Error("Registro inválido.");
-    const [cell,url,title,countries,method]=row;
+    if(!Array.isArray(row)||row.length!==(subject?6:3))throw Error("Registro inválido.");
+    const [cell,url,title,countries,method,secondary]=row;
     if(subject&&(!Array.isArray(countries)||new Set(countries).size!==countries.length||!countries.every(c=>typeof c==="string"&&/^[A-Z]{2}$/.test(c))||
-      (code==="XX"?countries.length!==0||!["ambiguous","insufficient"].includes(method):countries.length===0||!["reviewed","structured","context"].includes(method))))throw Error("Evidência geográfica inválida.");
+      (code==="XX"?countries.length!==0||!["ambiguous","insufficient"].includes(method):countries.length===0||!["reviewed","structured","context","event_location","primary_subject","context_refined"].includes(method))))throw Error("Evidência geográfica inválida.");
+    if(subject&&(!Array.isArray(secondary)||new Set(secondary).size!==secondary.length||
+      !secondary.every(c=>typeof c==="string"&&/^[A-Z]{2}$/.test(c)&&!countries.includes(c))||
+      (["primary_subject","event_location"].includes(method)&&countries.length!==1)))throw Error("País principal ou referências secundárias inválidas.");
     if(!Number.isInteger(cell)||cell<0||cell>=counts.length||
       (url!==null&&(!isPublicLink(url)||seen.has(url)))||
       (title!==null&&(url===null||typeof title!=="string"||!title.trim()||title.length>300)))throw Error("Metadado inválido.");
@@ -38,13 +41,13 @@ export function unpackRegion(data,code,cube,geo){
 }
 
 export function selectRegionNews(records,cube,edition,filters){
-  return records.flatMap(([index,url,title,countries=[],method=null],ordinal)=>{
+  return records.flatMap(([index,url,title,countries=[],method=null,secondary=[]],ordinal)=>{
     const [day,agencies,category,status]=cube.cells[index];
     const date=edition.daily[day-1].date;
     if((filters.agency!=="all"&&!agencies.includes(filters.agency))||
        (filters.category!=="all"&&filters.category!==category)||
        (filters.day!=="all"&&filters.day!==date)||
        (filters.status!=="all"&&filters.status!==status))return [];
-    return [{ordinal,url,title,date,agencies,category,status,countries,method}];
+    return [{ordinal,url,title,date,agencies,category,status,countries,method,secondary}];
   });
 }
