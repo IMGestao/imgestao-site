@@ -11,3 +11,6 @@ MARKET_SUBJECT_GEOGRAPHY_20261101_V1
 
 # Advance calendar months within remaining daily and project allocations.
 MARKET_CALENDAR_2026_V1
+
+# Retry remaining calendar months using verified monthly checkpoints and current quota.
+MARKET_CALENDAR_2026_V1
