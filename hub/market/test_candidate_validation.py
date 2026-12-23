@@ -23,6 +23,12 @@ class CandidateValidationTests(unittest.TestCase):
         self.assertIn("invalid_observation_date", structural_checks(dict(self.row, observed_at=None), self.spec))
         self.assertIn("unsafe_public_link", structural_checks(dict(self.row, url=self.row["url"]+"?token=private"), self.spec))
 
+    def test_listing_path_is_not_an_rss_article_requirement(self):
+        rss = dict(self.row, url="https://english.news.cn/news/trade-policy", method="rss")
+        self.assertEqual(structural_checks(rss, self.spec), [])
+        listing = dict(rss, method="listing")
+        self.assertIn("article_path_requires_review", structural_checks(listing, self.spec))
+
     def test_primary_country_and_unknown_location(self):
         checked = assess(self.row, self.spec, self.http)
         self.assertEqual(checked["status"], "technical_ready")

@@ -36,6 +36,8 @@ MAX_BYTES = 5 * 1024**2
 HEAD_BYTES = 128 * 1024
 BLOCKING_HTTP = {401, 403, 429, 503}
 VERSION = sha(Path(__file__).read_bytes())[:16]
+# Only the listing-path policy changed relative to this immutable validation batch.
+LEGACY_VERSION = "ce63373bb68ba76b"
 
 
 def unpack(raw):
@@ -131,7 +133,7 @@ def structural_checks(row, spec):
         if scope == "direct_domain":
             if agency_scope(host, "", agency_def(spec)) != "direct_domain":
                 issues.append("agency_domain_mismatch")
-            if not re.search(spec[7], urlsplit(url).path):
+            if row.get("method") == "listing" and not re.search(spec[7], urlsplit(url).path):
                 issues.append("article_path_requires_review")
         elif scope != "explicit_credit":
             issues.append("missing_agency_evidence")
@@ -263,16 +265,26 @@ def assess(row, spec, http):
         license_evidence=[claim["value"] for claim in http.get("claims", []) if claim["role"]=="license"][:5])
 
 
-def checkpoint_key(row, spec):
+def checkpoint_key(row, spec, version=VERSION):
     day = dt.datetime.now(dt.timezone.utc).date().isoformat()
     identity_hash = sha(json.dumps([spec[0], row], sort_keys=True).encode())
-    return PREFIX + "checks/" + SOURCE_SHA[:16] + "/" + VERSION + "/" + day + "/" + identity_hash + ".json"
+    return PREFIX + "checks/" + SOURCE_SHA[:16] + "/" + version + "/" + day + "/" + identity_hash + ".json"
 
 
 def validate_agency(store, code):
     report = source_report(store)
     spec = next(spec for spec in CANDIDATES if spec[0] == code)
     samples = next(a["samples"] for a in report["agencies"] if a["agency"] == code)
+    output_key = PREFIX + "runs/" + os.environ["GITHUB_RUN_ID"] + "/" + code + ".json.gz"
+    previous = read_optional(store, output_key)
+    if previous is not None:
+        report = unpack(previous)
+        summary = report["summary"]
+        if (summary["source_sha256"] != SOURCE_SHA or summary["validator_version"] != VERSION
+                or summary["agency"] != code or len(report["records"]) != len(samples)):
+            raise ValueError("completed agency report mismatch")
+        print("CANDIDATE_VALIDATION_AGENCY", json.dumps(summary), flush=True)
+        return
     reader = HeadReader()
     results = []
     seen = set()
@@ -284,6 +296,13 @@ def validate_agency(store, code):
         seen.add(row["url"])
         key = checkpoint_key(row, spec)
         cached = read_optional(store, key)
+        if cached is None:
+            legacy = read_optional(store, checkpoint_key(row, spec, LEGACY_VERSION))
+            if legacy is not None:
+                prior = json.loads(legacy)
+                path_changed = row.get("method") != "listing" and "article_path_requires_review" in prior["issues"]
+                if not path_changed:
+                    cached = legacy
         if cached is not None:
             checked = json.loads(cached)
             if checked["record_id"] != hashlib.sha256(row["url"].encode()).hexdigest() or checked["agency"] != code:
