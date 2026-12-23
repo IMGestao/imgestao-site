@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_') && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -1051,3 +1051,35 @@ jobs:
             MARKET_AGENCY_CANDIDATES_V1) python -B -m hub.market.agency_candidate_pilot ;;
             *) exit 1 ;;
           esac
+
+  calendar-geography:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_BUILD_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Validate annual geographic rules and URL ownership
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_CALENDAR_VIEW_BUILD_V1
+          python -m pip install --disable-pip-version-check pycountry==24.6.1 boto3==1.40.0
+          python -B -m unittest hub.market.test_calendar_geography hub.market.test_subject_geography -v
+      - name: Build reconciled public metadata from private annual checkpoints
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.calendar_geography
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-calendar-geographic-view
+          path: ${{ runner.temp }}/market-calendar-view/*
+          retention-days: 7
+          if-no-files-found: error

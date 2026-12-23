@@ -38,3 +38,6 @@ MARKET_CALENDAR_2026_V1
 
 # Continue balanced public RSS sitemap and GDELT metadata collection
 MARKET_PUBLIC_METADATA_V1
+
+# Reconcile the verified annual calendar with the existing geographic rules.
+MARKET_CALENDAR_VIEW_BUILD_V1
