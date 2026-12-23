@@ -313,6 +313,7 @@ def main():
         except Exception as exc:
             reports.append(dict(domain=domain, errors=[type(exc).__name__]))
     checkpoint = None
+    gkg_rows = []
     try:
         domains = ("data.gdeltproject.org",)
         listing = fetcher.fetch("https://data.gdeltproject.org/gdeltv2/lastupdate.txt", domains)
@@ -326,6 +327,7 @@ def main():
         if read_optional(store, checkpoint) is None:
             collected = gkg_records(fetcher.fetch(url, domains, limit=16 * 1024**2))
             rows += collected
+            gkg_rows = collected
             reports.append(dict(source="gdelt_gkg", records=len(collected), status="parsed"))
         else:
             checkpoint = None
@@ -342,7 +344,7 @@ def main():
         if added:
             create_verified(store, prefix + f"{offset + added:08d}.json", b"{}")
     # Mark the source batch only after all its selected metadata has persisted.
-    if checkpoint and input_records == len(rows):
+    if checkpoint and all(row in rows for row in gkg_rows):
         create_verified(store, checkpoint, json.dumps(dict(processed_at=now)).encode())
     result = dict(schema=1, observed_at=now, counts=counts, sources=reports,
                   requests=fetcher.calls, downloaded_bytes=fetcher.bytes,

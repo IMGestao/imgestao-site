@@ -26,3 +26,6 @@ MARKET_PUBLIC_METADATA_V1
 
 # Resume balanced source batches with immutable content-based cursors.
 MARKET_PUBLIC_METADATA_V1
+
+# Validate live cursor advancement and complete empty GKG checkpoints.
+MARKET_PUBLIC_METADATA_V1
