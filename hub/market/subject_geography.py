@@ -101,7 +101,7 @@ def signals(text):
     lookup,rx=matcher()
     for m in rx.finditer(norm):
         key=m.group()
-        if key in AMBIGUOUS and not (LOCATIVE.search(norm[max(0,m.start()-38):m.start()]) or re.match(r"\s+(?:s\s+)?(?:government|president|prime minister|parliament|economy|court|army|police|election|announces|launches|approves|passes|holds|signs|says|warns|orders|gouvernement|presidente|gobierno|governo|policia|regierung|wahl|gericht)\b",norm[m.end():])): continue
+        if key in AMBIGUOUS and not (LOCATIVE.search(norm[max(0,m.start()-38):m.start()]) or (key in {"china","india","turkey","turquia","chile","singapore","panama","peru","cuba","haiti"} and re.match(r"\s+(?:s\s+)?(?:government|president|prime minister|parliament|economy|court|army|police|election|announces|launches|approves|passes|holds|signs|says|warns|orders|gouvernement|presidente|gobierno|governo|policia|regierung|wahl|gericht)\b",norm[m.end():]))): continue
         codes.add(lookup[key])
     return codes
 

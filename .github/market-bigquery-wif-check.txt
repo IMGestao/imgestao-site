@@ -4,3 +4,5 @@ MARKET_EDITORIAL_ORIGIN_202611_V3
 MARKET_REGION_DRILLDOWN_20261101_V1
 # Reconcile subject geography from existing Silver and Gold.
 MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+# Restrict ambiguous named persons before retry.
+MARKET_SUBJECT_GEOGRAPHY_20261101_V1
