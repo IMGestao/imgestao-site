@@ -99,18 +99,23 @@ def main():
     if len(jobs) > 10000 or any(j.job_type == "query" and j.state != "DONE" for j in jobs):
         raise RuntimeError("incomplete daily audit or concurrent query")
     day_used = sum(j.total_bytes_billed or 0 for j in jobs if j.job_type == "query")
-    if used + run_estimate > PROJECT_CAP or day_used + run_estimate > DAY_CAP:
+    available = min(RUN_CAP, PROJECT_CAP - used, DAY_CAP - day_used)
+    print("CALENDAR_AVAILABLE_BYTES", available, "DAILY_USED", day_used, "MONTH_USED", used, flush=True)
+    if available < 10 * 1024**2:
         raise RuntimeError("existing daily or monthly budget exhausted")
     print("CALENDAR_BUDGET_APPROVED", run_estimate, day_used, used, flush=True)
     urls = set()
     manifest = []
+    pending = []
     billed_run = 0
     for start, end, key, data, estimate in plans:
         if data is None:
             # Hard reservation also protects against differences between estimate and billing.
             cap = min(MONTH_CAP, max(10 * 1024**2, ((estimate + 1024**2 - 1) // 1024**2) * 1024**2))
-            if billed_run + cap > RUN_CAP or day_used + billed_run + cap > DAY_CAP:
-                raise RuntimeError("remaining daily allocation exhausted; checkpoints preserved")
+            if billed_run + cap > available:
+                pending.append(str(start))
+                print("CALENDAR_DEFERRED", str(start), "budget", flush=True)
+                continue
             job_id = f"im_market_calendar_2026_{start:%m}_{end:%Y%m%d}_v1"
             try:
                 job = client.get_job(job_id, location="US")
@@ -158,12 +163,12 @@ def main():
             rejected=report["rejected"])
         manifest.append(entry)
         print("CALENDAR_MONTH_VERIFIED", json.dumps(entry), flush=True)
-    summary = dict(schema=1, year=2026, end_exclusive=str(plans[-1][1]),
+    summary = dict(schema=1, year=2026, end_exclusive=str(plans[-1][1]), pending_months=pending,
         unique_urls=len(urls), monthly_records=sum(m["records"] for m in manifest),
         months=manifest, billed_this_run=billed_run,
         source="GDELT GAL observed coverage", classification_status="pending")
     data = json.dumps(summary, sort_keys=True).encode()
-    key = PREFIX + f"manifest-through-{plans[-1][1]:%Y%m%d}.json"
+    key = PREFIX + f"manifest-run-{__import__('os').environ['GITHUB_RUN_ID']}.json"
     existing = read_checkpoint(store, key)
     if existing is None:
         create_verified(store, key, data)
@@ -171,7 +176,7 @@ def main():
         prior = json.loads(existing)
         if prior["unique_urls"] != len(urls) or prior["months"] != manifest:
             raise RuntimeError("manifest mismatch")
-    print("CALENDAR_COMPLETE", json.dumps(summary), flush=True)
+    print("CALENDAR_PARTIAL" if pending else "CALENDAR_COMPLETE", json.dumps(summary), flush=True)
 
 
 if __name__ == "__main__":
