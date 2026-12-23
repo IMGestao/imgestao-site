@@ -106,7 +106,7 @@ export default function MarketDashboard(){
     </aside>
     <div className="beta04-content">
       {geo?<PublisherMap evidence={geo.evidence} audit={validateGeographyAudit(geographyAudit,geo,cube)?geographyAudit:null} counts={selected.regions} period={edition.period} region={filters.region}
-        onSelect={code=>change("region",code)}/>:<p role="alert">Origem geográfica indisponível para esta edição.</p>}
+        filters={filters} cube={cube} edition={edition} geo={geo} onSelect={code=>change("region",code)}/>:<p role="alert">Origem geográfica indisponível para esta edição.</p>}
       {selected.total===0&&<p className="beta04-muted" role="status">Nenhum registro observado para essa combinação.</p>}
       <section id="market-categories" className="beta04-panel" aria-labelledby="market-map-title">
         <h2 id="market-map-title">Mapa de assuntos de mercado</h2>

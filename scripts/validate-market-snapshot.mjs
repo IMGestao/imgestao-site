@@ -81,3 +81,47 @@ assert.equal(validateGeographyAudit({...audit,cubeSha256:"other"},geo,cube),fals
 assert.equal(validateGeographyAudit({...audit,investigation:{...audit.investigation,unknown:0}},geo,cube),false);
 assert.equal(validateGeographyAudit({...audit,baseline:{...audit.baseline,verified:0}},geo,cube),false);
 console.log("GEOGRAPHY_AUDIT_APPROVED",audit.investigation);
+
+import {isPublicLink,unpackRegion,selectRegionNews} from "../src/features/observatorio/marketRegionNews.js";
+const regionRoot=new URL("../public/observatorio/market/weekly-202611/",import.meta.url);
+const index=JSON.parse(readFileSync(new URL("manifest.json",regionRoot)));
+assert.equal(index.total,weekly.total);
+assert.equal(index.cubeSha256,cube.sourceSha256);
+assert.equal(index.projection,"public_link_metadata_preview");
+assert.deepEqual(index.period,cube.period);
+assert.deepEqual(Object.keys(index.regions).sort(),[...regionCodes].sort());
+const globalLinks=new Set();
+let totalRows=0,titleCount=0,withheld=0;
+for(const code of regionCodes){
+  const bytes=readFileSync(new URL(code+".json",regionRoot));
+  const data=JSON.parse(bytes),meta=index.regions[code];
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),meta.sha256);
+  assert.equal(data.regionsSha256,index.regionsSha256);
+  const records=unpackRegion(data,code,cube,geo);
+  assert.equal(records.length,full.regions[code]);
+  assert.equal(records.length,meta.count);
+  assert.equal(records.filter(r=>r[1]).length,meta.links);
+  assert.equal(records.filter(r=>r[2]).length,meta.titles);
+  totalRows+=records.length;titleCount+=meta.titles;withheld+=meta.count-meta.links;
+  for(const row of records)if(row[1]){
+    if(globalLinks.has(row[1]))throw Error("URL duplicada entre regiões");
+    globalLinks.add(row[1]);
+  }
+  assert.equal(selectRegionNews(records,cube,weekly,emptyWeekFilters).length,meta.count);
+  for(const [dimension,values] of Object.entries({agency:full.agency,category:full.category,day:full.day,status:full.status})){
+    for(const value of Object.keys(values)){
+      const filters={...emptyWeekFilters,[dimension]:value,region:code};
+      assert.equal(selectRegionNews(records,cube,weekly,filters).length,projectCube(cube,weekly,filters,geo).total);
+    }
+  }
+  const joint={...emptyWeekFilters,agency:"ap",category:"politics",day:"2026-11-04",region:code};
+  assert.equal(selectRegionNews(records,cube,weekly,joint).length,projectCube(cube,weekly,joint,geo).total);
+  assert.throws(()=>unpackRegion({...data,records:[...records,[0,"javascript:alert(1)",null]]},code,cube,geo));
+  if(records.length)assert.throws(()=>unpackRegion({...data,records:records.slice(1)},code,cube,geo));
+}
+assert.equal(totalRows,weekly.total);
+assert.equal(globalLinks.size+withheld,totalRows);
+assert.equal(isPublicLink("https://a.com/article"),true);
+for(const url of ["javascript:alert(1)","https://u:p@a.com/a","http://127.0.0.1/a","https://host.local/a"])
+  assert.equal(isPublicLink(url),false);
+console.log("REGION_NEWS_RECONCILED",totalRows,globalLinks.size,titleCount,withheld);

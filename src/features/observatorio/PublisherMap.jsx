@@ -1,4 +1,5 @@
-import {useState} from "react";
+import {useRef,useState} from "react";
+import RegionNewsDialog from "./RegionNewsDialog";
 import {regionCodes} from "./marketWeeklyMetrics";
 
 const areas={
@@ -14,8 +15,11 @@ const areas={
 };
 const fmt=n=>n.toLocaleString("pt-BR");
 
-export default function PublisherMap({counts,region,onSelect,period,evidence,audit}){
+export default function PublisherMap({counts,region,onSelect,period,evidence,audit,filters,cube,edition,geo}){
   const [hover,setHover]=useState(null);
+  const [inspect,setInspect]=useState(null);
+  const trigger=useRef(null);
+  const close=()=>{setInspect(null);requestAnimationFrame(()=>trigger.current?.focus())};
   const total=Object.values(counts).reduce((sum,n)=>sum+n,0);
   const located=total-counts.XX;
   const active=hover||region;
@@ -28,7 +32,8 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
       style:{"--area":color},
       onMouseEnter:()=>setHover(code),onMouseLeave:()=>setHover(null),
       onFocus:()=>setHover(code),onBlur:()=>setHover(null),
-      onClick:()=>onSelect(region===code?null:code)
+      "aria-haspopup":"dialog",
+      onClick:event=>{trigger.current=event.currentTarget;onSelect(code);setInspect(code)}
     };
   }
   return <section id="market-geography" className="beta04-panel publisher-map" aria-labelledby="origin-title">
@@ -54,7 +59,7 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
           </button>;
         })}
       </div>
-      <div className="origin-key" role="group" aria-label="Filtrar por região de publicação">
+      <div className="origin-key" role="group" aria-label="Explorar notícias por região de publicação">
         {regionCodes.map(code=><button key={code} {...control(code)} data-region={code}>
           <span>{areas[code][0]}</span><strong>{fmt(counts[code])}</strong>
         </button>)}
@@ -63,7 +68,7 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
     <div className="origin-foot">
       {region?<button type="button" className="beta04-reset" onClick={()=>onSelect(null)}>
         {areas[region][0]} · {fmt(counts[region])} · Limpar região
-      </button>:<span>Selecione uma região para filtrar os assuntos e a evolução diária.</span>}
+      </button>:<span>Selecione uma região para explorar suas notícias.</span>}
       {audit&&<details id="market-geography-review"><summary>Revisão da localização editorial</summary>
         <p>Semana completa, de 1 a 7 de novembro de 2026. A investigação abrangeu {fmt(audit.investigation.news)} notícias de {fmt(audit.investigation.domains)} domínios sem origem identificada.</p>
         <p>Novas localizações identificadas: {fmt(audit.investigation.newLocations)}. Permaneceram {fmt(audit.investigation.unknown)} notícias sem evidência suficiente e {fmt(audit.investigation.accessUnavailable)} com acesso indisponível.</p>
@@ -75,8 +80,10 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
         <p>O catálogo verificado da IM tem prioridade. As demais atribuições são estimativas baseadas em diretórios de veículos. Sem evidência suficiente ou com regiões conflitantes, a notícia fica em “Sem origem identificada”. Zero indica que nenhuma publicação foi atribuída à região neste recorte.</p>
         <p>Na semana completa, {fmt(evidence.verified)} notícias foram associadas ao catálogo verificado, {fmt(evidence.directory)} aos diretórios e {fmt(evidence.unknown)} ficaram sem origem identificada.</p>
         <p>Fontes de dados agregados por região · Wikidata, Media Cloud, <a href="https://crosswire.online/">Crosswire</a> e <a href="https://huggingface.co/datasets/ahmdjlt/available_world_outlets">Available World Outlets, de ahmdjlt</a>. Os dois últimos estão sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-        <p>O mapa considera os quatro filtros laterais. Ao selecionar uma região, as demais ficam visíveis para comparação. A edição histórica tem filtros próprios.</p>
+        <p>O mapa considera os quatro filtros laterais. Ao selecionar uma região, a lista mostra as notícias do recorte e as demais regiões ficam visíveis para comparação.</p>
       </details>
     </div>
+    {inspect&&<RegionNewsDialog key={inspect} code={inspect} name={areas[inspect][0]} color={areas[inspect][1]} expected={counts[inspect]}
+      filters={filters} cube={cube} edition={edition} geo={geo} onDismiss={close}/>}
   </section>;
 }

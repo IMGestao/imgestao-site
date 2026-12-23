@@ -48,3 +48,76 @@
 @container(max-width:290px){
   .origin-world .origin-pin{display:none}
 }
+
+/* The native modal is in the top layer, outside the dashboard's scrolling area. */
+.region-news-dialog{position:fixed;inset:0;margin:auto;padding:0;border:1px solid #526e85;border-radius:14px;width:min(1090px,calc(100vw - 32px));max-width:none;height:min(750px,calc(100dvh - 32px));max-height:none;background:#172b3e;color:#ecf6ff;box-shadow:0 20px 90px #04101ac9;overflow:hidden;font-family:inherit}
+.region-news-dialog::backdrop{background:#061323c4;backdrop-filter:blur(3px)}
+.region-dialog-shell{height:100%;min-height:0;display:flex;flex-direction:column}
+.region-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:19px 24px 17px;border-bottom:1px solid #38536a;flex-shrink:0}
+.region-dialog-header h2{margin:4px 0 0!important;color:#f2f7fc;font-size:clamp(22px,3vw,30px);line-height:1.2;font-weight:600}
+.region-dialog-header p{margin:3px 0 0;color:#aac0d2;font-size:13px}
+.region-eyebrow{font-size:12px;color:#a9c4d9}
+.region-close{border:1px solid #587086;border-radius:9px;background:#233b52;color:#fff;font-size:26px;line-height:1;width:40px;height:40px;flex:0 0 40px;cursor:pointer}
+.region-close:hover{background:#354e65}
+.region-dialog-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(210px,30%) minmax(0,1fr);gap:0;overflow:hidden}
+.region-focus{min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 18px;background:#142639;border-right:1px solid #3a5269;overflow:auto;text-align:center}
+.region-isolated{width:100%;min-height:100px;display:flex;justify-content:center;align-items:center;background:white;border-radius:9px;padding:10px;overflow:hidden}
+.region-isolated canvas{display:block;max-width:100%;height:auto;width:auto;max-height:330px;object-fit:contain}
+.region-no-map{color:#405466;font-size:13px;padding:15px 6px}
+.region-no-map>span{display:block;font-size:38px;font-weight:600}
+.region-no-map p{margin:0}
+.region-quantity{display:flex;flex-direction:column;align-items:center;gap:2px;border-bottom:1px solid #395469;padding:8px 4px 14px;width:100%}
+.region-quantity strong{color:var(--region-color);font-size:clamp(33px,4.5vw,58px);font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+.region-quantity span{font-size:14px;color:#c4d6e3}
+.region-coverage,.region-method{font-size:12px;color:#b9ccdb;margin:0;line-height:1.45}
+.region-news-pane{display:flex;flex-direction:column;min-width:0;min-height:0;gap:10px;padding:20px 23px 16px}
+.region-news-pane h3{margin:0;color:#f2f7fc;font-size:18px}
+.region-controls{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px}
+.region-controls label{min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#c0d2e2}
+.region-controls input,.region-controls select{width:100%;min-width:0;box-sizing:border-box;height:39px;border:1px solid #587188;border-radius:6px;background:#11263b;color:#eff7ff;padding:7px 9px;font:inherit;font-size:13px}
+.region-controls input::placeholder{color:#9db2c5}
+.region-results{margin:0;font-size:12px;color:#b8cddb;font-variant-numeric:tabular-nums}
+.region-list-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-color:#65849c #122639;border:1px solid #3c556a;border-radius:8px;background:#13283b}
+.region-news-list{list-style:none;margin:0;padding:0}
+.region-news-list li{margin:0;padding:0}
+.region-category-heading{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:8px;margin:0;padding:9px 13px;background:#29465c;color:#e3f2fc;font-size:12px;font-weight:600;line-height:1.4;border-bottom:1px solid #527087}
+.region-category-heading span{color:#c1d7e9;font-variant-numeric:tabular-nums}
+.region-news-item{padding:12px 13px;border-bottom:1px solid #31495e;min-width:0;overflow-wrap:anywhere}
+.region-news-list li:last-child .region-news-item{border-bottom:0}
+.region-news-link{display:inline;color:#d7eeff;font-weight:600;font-size:14px;line-height:1.45;text-decoration:none}
+.region-news-link:hover{text-decoration:underline;color:#fff}
+.region-news-link>span{color:#95b8d1;font-size:12px;white-space:nowrap}
+.region-news-unavailable{font-size:14px;color:#bccbd7}
+.region-news-meta{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:5px;font-size:11px;line-height:1.4;color:#abc2d6}
+.region-url{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9aafc3;margin-top:3px;font-size:11px}
+.region-message{color:#c4d7e4;padding:12px;margin:0;font-size:14px}
+.region-message p{margin:0 0 8px}
+.region-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#bbcfdf;font-size:12px;flex-shrink:0}
+.region-pagination button{font:inherit;color:#ebf5ff;background:#203b51;border:1px solid #59748a;border-radius:6px;padding:8px 12px;cursor:pointer}
+.region-pagination button:disabled{opacity:.42;cursor:default}
+.region-news-dialog :focus-visible{outline:2px solid #a8d8fb;outline-offset:2px}
+@media(max-width:700px){
+  .region-news-dialog{width:calc(100vw - 14px);height:calc(100dvh - 14px);border-radius:10px}
+  .region-dialog-header{padding:12px 13px;gap:10px}
+  .region-dialog-header h2{font-size:22px}
+  .region-dialog-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .region-focus{display:grid;grid-template-columns:minmax(100px,38%) minmax(0,1fr);grid-template-rows:auto auto;gap:5px 12px;padding:10px 12px;align-items:center;text-align:left;border-right:0;border-bottom:1px solid #3a5269;overflow:hidden}
+  .region-isolated{grid-row:1/4;min-height:72px;padding:4px}
+  .region-isolated canvas{max-height:101px}
+  .region-quantity{align-items:flex-start;padding:2px 0 3px;border-bottom:0}
+  .region-quantity strong{font-size:32px}
+  .region-coverage,.region-method{font-size:11px}
+  .region-news-pane{padding:10px 12px;gap:7px}
+  .region-news-pane h3{font-size:16px}
+  .region-controls{gap:6px}
+  .region-controls input,.region-controls select{height:36px;padding:6px;font-size:12px}
+  .region-news-item{padding:10px}
+  .region-news-link{font-size:13px}
+  .region-category-heading{padding:7px 10px}
+  .region-pagination button{padding:7px 9px}
+}
+@media(max-height:580px) and (max-width:700px){
+  .region-isolated canvas{max-height:65px}
+  .region-method{display:none}
+  .region-dialog-header p{display:none}
+}
