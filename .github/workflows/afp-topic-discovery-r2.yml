@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - name: Preparar dependencias R2
@@ -26,7 +26,7 @@ jobs:
         run: python -B -m hub.market.topic_discovery_r2 --output "$RUNNER_TEMP/market-topic-discovery.json"
       - name: Salvar somente indicadores agregados
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: afp-market-topic-discovery-aggregate
           path: ${{ runner.temp }}/market-topic-discovery.json
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 28
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - name: Selecionar modo explicito
@@ -55,7 +55,7 @@ jobs:
           fi
       - name: Selecionar Python compativel com dependencias do modelo
         if: steps.mode.outputs.mode == 'semantic'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
       - name: Testar recuperacao e validacao sem credenciais
@@ -81,7 +81,7 @@ jobs:
           fi
       - name: Exportar somente metadados publicos de exibicao validados
         if: steps.mode.outputs.mode != 'semantic' && steps.mode.outputs.mode != 'sections'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: afp-display-references-validated
           path: ${{ runner.temp }}/afp-display-references.json
@@ -115,7 +115,7 @@ jobs:
         run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.semantic_market_r2 --model-dir "$RUNNER_TEMP/im-nli" --output "$RUNNER_TEMP/contextual-nli.json"'
       - name: Export only aggregate contextual reports
         if: always() && steps.mode.outputs.mode == 'semantic'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: afp-contextual-aggregate-v1
           path: |
@@ -133,7 +133,7 @@ jobs:
         run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_section_audit'
       - name: Exportar cobertura agregada por veiculo
         if: steps.mode.outputs.mode == 'sections'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: afp-editoria-cobertura
           path: ${{ runner.temp }}/afp-editoria-cobertura.json
@@ -147,7 +147,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - name: Confirm projection mode and test reference validation

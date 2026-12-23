@@ -16,14 +16,14 @@ jobs:
     environment: openalex-collection
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
       - name: Resume preserved pilot checkpoint
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: international-pilot
           path: artifacts/
@@ -75,7 +75,7 @@ jobs:
           if any(x["collection"].get("status") != "complete" for x in summary):
               raise SystemExit("Pilot incomplete; checkpoints preserved")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always() && hashFiles('artifacts/**') != ''
         with:
           name: international-pilot

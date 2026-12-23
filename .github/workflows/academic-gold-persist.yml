@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           artifact-ids: '16489415364'
           run-id: '48717509680'
@@ -67,7 +67,7 @@ jobs:
           pathlib.Path('persistence-report.json').write_text(json.dumps(report,indent=2))
           print('GOLD_PERSISTED_VERIFIED',json.dumps(report),flush=True)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: gold-persistence-report
           path: persistence-report.json

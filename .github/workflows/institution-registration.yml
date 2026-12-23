@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
       - run: python -B -m unittest discover -s hub/catalog -v
@@ -36,7 +36,7 @@ jobs:
         run: |
           printf '%s\n' "$INSTITUTIONS" > "$RUNNER_TEMP/institutions.txt"
           python hub/catalog/resolve_institutions.py --input "$RUNNER_TEMP/institutions.txt" --input-file --output proposal --max-calls "$MAX_CALLS"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: institution-registration
           path: proposal/
@@ -49,8 +49,8 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: institution-registration
           path: proposal
