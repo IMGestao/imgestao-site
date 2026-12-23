@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -828,3 +828,81 @@ jobs:
           R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
           R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
         run: python -B -m hub.market.publisher_origin_investigation
+
+  region-drilldown:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate explicit preview projection
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_REGION_DRILLDOWN_20261101_V1
+          python -m pip install --disable-pip-version-check pycountry==24.6.1 boto3==1.40.0
+          python -B -m unittest hub.market.test_market_region_drilldown hub.market.test_publisher_regions hub.market.test_agency_week_cube -v
+      - name: Load existing public publisher directory
+        run: python -B -m hub.market.public_publisher_index
+      - name: Reconcile minimum public-link metadata with the original private edition
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.market_region_drilldown
+      - uses: actions/upload-artifact@v4
+        with:
+          name: market-region-drilldown-public-links
+          path: ${{ runner.temp }}/market-region-drilldown/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  integrate-region-drilldown-preview:
+    needs: region-drilldown
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: feature/observatorio-qualidade-dados
+      - uses: actions/download-artifact@v4
+        with:
+          name: market-region-drilldown-public-links
+          path: public/observatorio/market/weekly-202611
+      - name: Check the projection against the actual preview source and publish only the ten metadata files
+        run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          from collections import Counter
+          d=Path("public/observatorio/market/weekly-202611")
+          src=Path("src/features/observatorio")
+          m=json.loads((d/"manifest.json").read_text())
+          cube=json.loads((src/"market-weekly-cube.json").read_text())
+          geo=json.loads((src/"market-weekly-origins.json").read_text())
+          assert m["total"]==cube["total"]==14203 and m["cubeSha256"]==cube["sourceSha256"]==geo["cubeSha256"]
+          assert set(p.name for p in d.iterdir())=={"manifest.json",*(r+".json" for r in geo["codes"])}
+          for j,code in enumerate(geo["codes"]):
+              raw=(d/(code+".json")).read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==m["regions"][code]["sha256"]
+              p=json.loads(raw)
+              assert p["region"]==code and p["cubeSha256"]==m["cubeSha256"]
+              counts=Counter(r[0] for r in p["records"])
+              assert all(counts[i]==row[j] for i,row in enumerate(geo["rows"]))
+          print("PREVIEW_DRILLDOWN_MATRIX_APPROVED",m["total"])
+          PY
+          git add -- public/observatorio/market/weekly-202611/*.json
+          if git diff --cached --quiet; then echo "Projection already integrated"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate reconciled public-news link metadata for preview"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados

@@ -1,2 +1,4 @@
 # Investigar páginas institucionais descobertas com checkpoints existentes.
 MARKET_EDITORIAL_ORIGIN_202611_V3
+# Minimal public article hyperlinks for the requested continent popup in preview.
+MARKET_REGION_DRILLDOWN_20261101_V1
