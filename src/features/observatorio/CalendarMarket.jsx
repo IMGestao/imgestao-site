@@ -59,8 +59,7 @@ export default function CalendarMarket(){
       </section>
       <PublisherMap counts={counts} region={region} onSelect={setRegion} period={period}
         evidence={data.evidence} geo={data} mode="subject"
-        renderDialog={props=><CalendarNewsDialog key={[props.code,month,agency].join(":")} {...props}
-          data={data} selectedMonth={month} agency={agency}/>}
+        DialogComponent={CalendarNewsDialog} dialogProps={{data,selectedMonth:month,agency}}
       />
     </div>
   </div>;
