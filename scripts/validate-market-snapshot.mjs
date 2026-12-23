@@ -178,3 +178,9 @@ assert.equal(exampleRegion,"NA");
 const priorAfrica=JSON.parse(readFileSync(new URL("AF.json",regionRoot)));
 assert.ok(priorAfrica.records.some(row=>row[1]===exampleUrl));
 console.log("SUBJECT_GEOGRAPHY_APPROVED",subjectFull.regions,methodCounts,"DOLLY_AF_TO_NA");
+
+const repairedAfrica=JSON.parse(readFileSync(new URL("AF.json",subjectRoot))).records;
+assert.ok(!repairedAfrica.some(r=>r[2]?.startsWith("Arsenal gana en Liverpool")||r[2]?.startsWith("Négociations commerciales : réunion préparatoire")));
+const repairedEurope=JSON.parse(readFileSync(new URL("EU.json",subjectRoot))).records;
+assert.ok(repairedEurope.some(r=>r[2]?.startsWith("Arsenal gana en Liverpool")));
+console.log("GEOGRAPHY_HOMONYM_REGRESSION_APPROVED");
