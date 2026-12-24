@@ -2,7 +2,7 @@ import {isPublicLink} from "./marketRegionNews.js";
 
 export const calendarRoot="/observatorio/market/calendar-2026/";
 export const calendarRegions=["NA","CA","SA","EU","AF","AS","OC","AN","XX"];
-const methodNames=new Set(["context","reviewed","structured","event_location","primary_subject","context_refined","ambiguous","insufficient"]);
+const methodNames=new Set(["context","reviewed","structured","event_location","primary_subject","context_refined","ambiguous","insufficient","global","multilingual_event","multilingual_primary","multilingual_context"]);
 const integer=value=>Number.isSafeInteger(value)&&value>=0;
 
 export function validateCalendar(data){
@@ -62,13 +62,14 @@ export async function loadCalendarRows(data,month,region,signal){
     const rows=JSON.parse(await new Response(stream).text());
     if(!Array.isArray(rows)||rows.length!==chunk.count)throw Error("Contagem divergente");
     for(const row of rows){
-      if(!Array.isArray(row)||(row.length!==7&&row.length!==8)||(row[0]!==null&&!isPublicLink(row[0]))||
+      if(!Array.isArray(row)||(![7,8,9].includes(row.length))||(row[0]!==null&&!isPublicLink(row[0]))||
         (row[1]!==null&&(typeof row[1]!=="string"||row[1].length>300))||
         !integer(row[2])||row[2]<1||row[2]>2**data.agencies.length-1||!Array.isArray(row[3])||
         !Array.isArray(row[5])||![...row[3],...row[5]].every(c=>/^[A-Z]{2}$/.test(c))||
         !methodNames.has(row[4])||typeof row[6]!=="string"||
         !row[6].startsWith(data.months[+month]+"-")||
-        (row.length===8&&!["publication","collection_observation","index_observation"].includes(row[7])))throw Error("Metadado inválido");
+        (row.length>=8&&!["publication","collection_observation","index_observation"].includes(row[7]))||
+        (row.length===9&&row[8]!=="ai_candidate"))throw Error("Metadado inválido");
       all.push(row);
     }
   }
@@ -85,4 +86,15 @@ export function calendarAgencyLabel(agency){
 
 export function calendarDateLabel(value){
   return new Intl.DateTimeFormat("pt-BR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(value+"T12:00:00Z"));
+}
+
+ 
+// A credit identifies an agency. Only its verified direct host identifies the
+// editorial origin here; a republication may have a different country.
+export function calendarEditorialCountry(data,row){
+  if(!row[0])return null;
+  const host=new URL(row[0]).hostname.toLowerCase().replace(/\.$/,"");
+  const origins=new Set(data.agencies.filter((a,i)=>(row[2]&(1<<i))&&a.originCountry&&
+    a.directDomains?.some(d=>host===d||host.endsWith("."+d))).map(a=>a.originCountry));
+  return origins.size===1?[...origins][0]:null;
 }

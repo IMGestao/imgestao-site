@@ -57,7 +57,7 @@ export default function CalendarMarket(){
           <article><span>No recorte selecionado</span><strong id="calendar-selected-total">{fmt(selected)}</strong></article>
         </div>
         {data.pilotTotal>0&&<p className="beta04-muted" id="calendar-pilot-note">Inclui {fmt(data.pilotTotal)} URLs de {data.pilot.validatedAgencies} novas agências em cobertura piloto.</p>}
-        <p className="beta04-muted">Classificação por assunto IPTC pendente. A localização usa os títulos disponíveis.</p>
+        <p className="beta04-muted">{data.recalibration?"Classificação IPTC completa pendente. Indicações de IA são candidatas, com foco geográfico e origem editorial independentes.":"Classificação por assunto IPTC pendente. A localização usa os títulos disponíveis."}</p>
       </section>
       <PublisherMap counts={counts} region={region} onSelect={setRegion} period={period}
         evidence={data.evidence} geo={data} mode="subject"

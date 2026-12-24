@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import IsolatedContinent from "./IsolatedContinent";
-import {calendarCounts,loadCalendarRows} from "./calendarMarket";
+import {calendarCounts,loadCalendarRows,calendarEditorialCountry} from "./calendarMarket";
 import {formatMonth} from "./periodFormat";
 import {SingleMonthFilter} from "./PeriodFilter";
 
@@ -10,7 +10,9 @@ const countryNames=new Intl.DisplayNames(["pt-BR"],{type:"region"});
 const methodLabels={reviewed:"Local confirmado na matéria",structured:"Local indicado em metadados",
   context:"Local estimado pelo título",event_location:"Local principal do fato",
   primary_subject:"País do primeiro sujeito",context_refined:"Local estimado pelo contexto",
-  ambiguous:"Região principal indeterminada",insufficient:"Localização não determinada"};
+  ambiguous:"Região principal indeterminada",insufficient:"Localização não determinada",
+  global:"Alcance global · sem país principal",multilingual_event:"Local do fato (título multilíngue)",
+  multilingual_primary:"País do primeiro sujeito (título multilíngue)",multilingual_context:"Local inferido de título multilíngue"};
 const host=url=>url?new URL(url).hostname.replace(/^www\./,""):"Link indisponível";
 
 export default function CalendarNewsDialog({code,name,color,data,start,end,agency,onDismiss}){
@@ -20,7 +22,7 @@ export default function CalendarNewsDialog({code,name,color,data,start,end,agenc
     return String(end);
   });
   const [result,setResult]=useState({status:"loading",rows:[]});
-  const [attempt,setAttempt]=useState(0),[query,setQuery]=useState(""),[page,setPage]=useState(0);
+  const [attempt,setAttempt]=useState(0),[query,setQuery]=useState(""),[page,setPage]=useState(0),[scope,setScope]=useState("all");
   useEffect(()=>{
     const node=dialog.current;node.showModal();
     return ()=>{if(node.open)node.close()};
@@ -38,8 +40,13 @@ export default function CalendarNewsDialog({code,name,color,data,start,end,agenc
   const rangeTotal=calendarCounts(data,[start,end],agency)[code];
   const valid=result.status==="ready"&&scoped.length===expected;
   const search=normalize(query.trim());
-  const matches=useMemo(()=>scoped.filter(row=>!search||normalize([row[1],host(row[0]),
-    ...row[3].map(c=>countryNames.of(c)),...row[5].map(c=>countryNames.of(c))].join(" ")).includes(search)),[scoped,search]);
+  const matches=useMemo(()=>scoped.filter(row=>{
+    if(scope==="global"&&row[4]!=="global"||scope==="undetermined"&&row[4]==="global")return false;
+    const editorial=calendarEditorialCountry(data,row);
+    return !search||normalize([row[1],host(row[0]),methodLabels[row[4]],editorial?countryNames.of(editorial):"",
+      row[8]==="ai_candidate"?"Inteligência artificial Ciência e tecnologia":"",
+      ...row[3].map(c=>countryNames.of(c)),...row[5].map(c=>countryNames.of(c))].join(" ")).includes(search);
+  }),[scoped,search,data,scope]);
   const pages=Math.max(1,Math.ceil(matches.length/50)),current=Math.min(page,pages-1);
   const visible=matches.slice(current*50,(current+1)*50);
   const move=next=>{setPage(next);scroll.current?.scrollTo({top:0})};
@@ -48,7 +55,7 @@ export default function CalendarNewsDialog({code,name,color,data,start,end,agenc
     onClick={event=>{if(event.target===event.currentTarget)onDismiss()}}>
     <div className="region-dialog-shell">
       <header className="region-dialog-header">
-        <div><span className="region-eyebrow">Notícias de mercado · 2026</span><h2 id="region-dialog-title">{name}</h2><p>Local do fato</p></div>
+        <div><span className="region-eyebrow">Notícias de mercado · 2026</span><h2 id="region-dialog-title">{name}</h2><p>Foco geográfico da notícia</p></div>
         <button type="button" className="region-close" onClick={onDismiss} aria-label="Fechar notícias da região" autoFocus>×</button>
       </header>
       <div className="region-dialog-body">
@@ -61,7 +68,8 @@ export default function CalendarNewsDialog({code,name,color,data,start,end,agenc
         <section className="region-news-pane" aria-labelledby="region-list-title">
           <h3 id="region-list-title">Notícias da região</h3>
           <div className="region-controls">
-            <SingleMonthFilter months={data.months} selected={+month} min={start} max={end} onChange={index=>{if(String(index)===month)return;setMonth(String(index));setResult({status:"loading",rows:[]});setQuery("");move(0)}}/>
+            <SingleMonthFilter months={data.months} selected={+month} min={start} max={end} onChange={index=>{if(String(index)===month)return;setMonth(String(index));setResult({status:"loading",rows:[]});setQuery("");setScope("all");move(0)}}/>
+            {code==="XX"&&data.recalibration&&<label>Alcance geográfico<select value={scope} onChange={event=>{setScope(event.target.value);move(0)}}><option value="all">Todos</option><option value="global">Alcance global</option><option value="undetermined">Não determinada</option></select></label>}
             <label>Buscar neste mês<input type="search" placeholder="Título, veículo ou país" value={query} onChange={event=>{setQuery(event.target.value);move(0)}}/></label>
           </div>
           {result.status==="loading"?<p role="status">Carregando notícias…</p>:
@@ -74,6 +82,8 @@ export default function CalendarNewsDialog({code,name,color,data,start,end,agenc
                     {row[0]?<a className="region-news-link" href={row[0]} target="_blank" rel="noopener noreferrer">{row[1]||"Abrir notícia · "+host(row[0])}</a>:<span>Referência sem link disponível</span>}
                     <p>{host(row[0])} · {row[7]==="publication"?"Publicada em ":"Observada em "}{row[6].split("-").reverse().join("/")}</p>
                     <p>{data.agencies.filter((_,i)=>row[2]&(1<<i)).map(a=>a.name).join(" · ")}</p>
+                    {calendarEditorialCountry(data,row)&&<p>Origem editorial verificada · {countryNames.of(calendarEditorialCountry(data,row))}</p>}
+                    {row[8]==="ai_candidate"&&<p>Classificação candidata · Ciência e tecnologia · Inteligência artificial (TOP-013)</p>}
                     <p>{methodLabels[row[4]]}{row[3].length?" · "+row[3].map(c=>countryNames.of(c)).join(", "):""}</p>
                     {row[5].length>0&&<p>Outros países citados · {row[5].map(c=>countryNames.of(c)).join(", ")}</p>}
                   </article>

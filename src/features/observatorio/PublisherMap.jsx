@@ -25,7 +25,7 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
   const located=total-counts.XX;
   const active=hover||region;
   const subject=mode==="subject";
-  const regionName=code=>subject&&code==="XX"?"Localização não determinada":areas[code][0];
+  const regionName=code=>subject&&code==="XX"?(geo?.recalibration?"Global ou não determinada":"Localização não determinada"):areas[code][0];
   function control(code){
     const [,color]=areas[code];
     const name=regionName(code);
@@ -85,7 +85,8 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
       </details>}
       {subject?<details><summary>Como localizamos o foco geográfico</summary>
         <p>{geo.headlineOnly?"Identificamos países e lugares nos títulos disponíveis.":"Identificamos países e lugares no título e resumo existentes."} Para notícias com várias regiões, damos prioridade ao local explícito do fato e, na ausência dele, ao país do primeiro sujeito explícito da notícia. As demais referências são preservadas na lista. A origem do veículo, a sede da agência, a URL e o idioma não determinam o foco.</p>
-        <p>Na edição completa, {fmt(evidence.context)} notícias têm localização estimada pelo contexto original, {fmt(evidence.reviewed)} revisada(s) por evidência da matéria e {fmt(evidence.structured)} por metadados estruturados. Das {fmt(geo.refinement.previousAmbiguous)} com múltiplas regiões, {fmt(geo.refinement.resolved)} foram resolvidas ({fmt(evidence.event_location)} pelo local do fato, {fmt(evidence.primary_subject)} pelo sujeito e {fmt(evidence.context_refined)} pela revisão do contexto). {fmt(evidence.ambiguous)} ainda têm região principal indeterminada e {fmt(evidence.insufficient)} não oferecem evidência suficiente.</p>
+        {geo.recalibration&&<p>Recalibração multilíngue: {fmt(geo.recalibration.metrics.located_gain||0)} novas localizações e {fmt(geo.recalibration.metrics.global||0)} referências de alcance global, separadas na lista de localização não determinada. O alcance global não é atribuído a um continente.</p>}
+        <p>Na edição completa, {fmt(evidence.context)} notícias têm localização estimada pelo contexto original, {fmt(evidence.reviewed)} revisada(s) por evidência da matéria e {fmt(evidence.structured)} por metadados estruturados. Na revisão anterior, das {fmt(geo.refinement.previousAmbiguous)} com múltiplas regiões, {fmt(geo.refinement.resolved)} foram resolvidas ({fmt(evidence.event_location)} pelo local do fato, {fmt(evidence.primary_subject)} pelo sujeito e {fmt(evidence.context_refined)} pela revisão do contexto). {fmt(evidence.ambiguous)} ainda têm região principal indeterminada e {fmt(evidence.insufficient)} não oferecem evidência suficiente.</p>
         <p>As atribuições automáticas são preliminares. Cada notícia é contada uma vez, inclusive quando a localização fica indeterminada.</p>
         <p><a href={"https://github.com/IMGestao/imgestao-site/actions/runs/"+geo.source.runId} target="_blank" rel="noopener noreferrer">Consultar reprocessamento da edição</a></p>
       </details>:<details><summary>Como localizamos as notícias</summary>

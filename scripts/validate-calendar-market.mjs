@@ -21,7 +21,8 @@ if(existsSync(manifest)){
       const rows=JSON.parse(gunzipSync(raw));
       assert.equal(rows.length,part.count);
       for(const row of rows){
-        assert.ok(row.length===7||row.length===8);
+        assert.ok([7,8,9].includes(row.length));
+        if(row.length===9)assert.equal(row[8],"ai_candidate");
         assert.ok(row[6].startsWith(data.months[+month]+"-"));
         assert.ok(row[6]>=data.periodStart&&row[6]<=data.periodEnd);
         assert.ok(row[0]===null||isPublicLink(row[0]));
