@@ -15,6 +15,9 @@ try{
     assert.equal(data.humanValidated,false);
     assert.equal(data.indicatorsChanged,false);
     assert.equal(data.adoptionGate.approved,false);
+    assert.equal(data.nextQueue.records,120);
+    assert.equal(Object.keys(data.metrics.byAgency).length,6);
+    assert.equal(Object.keys(data.metrics.byTheme).length,19);
     assert.equal(await page.locator("#review-total").innerText(),data.cases.length.toLocaleString("pt-BR"));
     assert.ok(data.cases.length>0&&data.cases.length<=140);
     assert.equal(Object.values(data.counts).reduce((a,b)=>a+b,0),data.cases.length);

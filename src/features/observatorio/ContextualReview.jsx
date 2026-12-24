@@ -18,9 +18,11 @@ export default function ContextualReview(){
   const [decision,setDecision]=useState("all"),[agency,setAgency]=useState("all"),[page,setPage]=useState(0);
   useEffect(()=>{
     const controller=new AbortController();
-    fetch("/observatorio/market/review-v1/review.json",{signal:controller.signal})
-      .then(r=>{if(!r.ok)throw Error("Revisão indisponível");return r.json()})
-      .then(data=>{
+    Promise.all([
+      fetch("/observatorio/market/review-v1/review.json",{signal:controller.signal}).then(r=>{if(!r.ok)throw Error("Revisão indisponível");return r.json()}),
+      fetch("/observatorio/market/calendar-2026/manifest.json",{signal:controller.signal}).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json()})
+    ]).then(([review,catalog])=>{
+        const data={...review,agencyNames:Object.fromEntries(catalog.agencies.map(a=>[a.id,a.name]))};
         if(data.version!=="contextual-review-v1"||data.humanValidated!==false||data.indicatorsChanged!==false||
           !Array.isArray(data.cases)||data.cases.length>140||new Set(data.cases.map(c=>c.case)).size!==data.cases.length)throw Error("Revisão incompatível");
         if(!controller.signal.aborted)setResource({status:"ready",data});
@@ -31,7 +33,7 @@ export default function ContextualReview(){
   if(resource.status==="error")return <section className="beta04-panel" role="alert"><p>A revisão está temporariamente indisponível.</p><button type="button" onClick={()=>{setResource({status:"loading",data:null});setAttempt(n=>n+1)}}>Tentar novamente</button></section>;
   const data=resource.data;
   const agencies=[...new Set(data.cases.flatMap(c=>c.agencies))].sort();
-  const agencyName=id=>edition.agencies.find(a=>a.id===id)?.name||id;
+  const agencyName=id=>data.agencyNames?.[id]||edition.agencies.find(a=>a.id===id)?.name||id;
   const rows=data.cases.filter(c=>(decision==="all"||c.review?.strategicDecision===decision)&&(agency==="all"||c.agencies.includes(agency)));
   const visible=rows.slice(page*15,(page+1)*15);
   const totalPages=Math.max(1,Math.ceil(rows.length/15));
@@ -47,7 +49,7 @@ export default function ContextualReview(){
       </div>
       <p className="beta04-muted">A amostra combina candidatos, casos duvidosos e notícias fora dos candidatos, com diferentes agências e assuntos. Inclui sondas de possíveis omissões e exemplos das novas agências. A seleção não permite estimar a precisão de toda a base. Idiomas ausentes na origem permanecem sem identificação.</p>
       {data.nextQueue&&<p>Próxima rodada preparada: {data.nextQueue.records} notícias aguardam revisão, sem repetir os títulos já analisados.</p>}
-      {data.previousCandidates&&<p>Dos {data.previousCandidates.total} candidatos anteriores, {data.previousCandidates.decisions.confirmed||0} têm algum tema identificado nesta revisão, {data.previousCandidates.decisions.rejected||0} ficaram sem aderência e {data.previousCandidates.decisions.inconclusive||0} permanecem inconclusivos. O tema identificado pode diferir da sugestão anterior.</p>}
+      {data.previousCandidates&&<p>Dos {data.previousCandidates.total} candidatos anteriores, {data.previousCandidates.decisions.confirmed||0} têm algum tema identificado nesta revisão, {data.previousCandidates.decisions.rejected||0} ficaram sem aderência e {data.previousCandidates.decisions.inconclusive||0} permanecem inconclusivos. O tema identificado pode diferir da sugestão anterior; {data.previousCandidates.exactThemeAgreement} preservaram exatamente os temas sugeridos.</p>}
       <details><summary>Critérios e avaliação</summary>
         <p>O assunto IPTC é avaliado separadamente da aderência aos 19 temas da IM. Cada decisão registra justificativa e um trecho do título. Localização geográfica e origem da agência não determinam a aderência estratégica.</p>
         <p>Desenvolvimento e avaliação reservada foram separados antes da revisão. O mesmo evento pode aparecer em ambas as partições quando publicado em URLs diferentes. Os números abaixo medem concordância com esta revisão assistida, sem equivaler a validação humana ou acurácia da população.</p>
