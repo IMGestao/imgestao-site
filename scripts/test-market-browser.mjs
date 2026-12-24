@@ -21,6 +21,11 @@ try{
     await panel.waitFor();
     const box=await panel.boundingBox();
     assert.ok(box.x>=0&&box.x+box.width<=width+1);
+    const targetYear=Number(value.slice(0,4));
+    const shownYear=()=>panel.locator("[data-picker-year]").getAttribute("data-picker-year").then(Number);
+    for(let year=await shownYear();year!==targetYear;year=await shownYear()){
+      await panel.getByRole("button",{name:year<targetYear?"Próximo ano":"Ano anterior",exact:true}).click();
+    }
     await panel.locator('[data-period-month="'+value+'"]').click();
     await panel.getByRole("button",{name:"Confirmar",exact:true}).click();
     assert.equal(await page.locator("#obs-period-"+side).getAttribute("data-value"),value);
