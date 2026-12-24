@@ -42,7 +42,7 @@ export function calendarCounts(data,month="all",agency="all"){
   const counts=Object.fromEntries(calendarRegions.map(region=>[region,0]));
   const index=data.agencies.findIndex(a=>a.id===agency);
   for(const [m,mask,region,n] of data.cells){
-    if((month!=="all"&&m!==+month)||(agency!=="all"&&(index<0||!(mask&(1<<index)))))continue;
+    if((Array.isArray(month)?m<month[0]||m>month[1]:month!=="all"&&m!==+month)||(agency!=="all"&&(index<0||!(mask&(1<<index)))))continue;
     counts[region]+=n;
   }
   return counts;

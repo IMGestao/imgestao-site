@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import IsolatedContinent from "./IsolatedContinent";
 import {calendarCounts,loadCalendarRows} from "./calendarMarket";
 import {formatMonth} from "./periodFormat";
+import {SingleMonthFilter} from "./PeriodFilter";
 
 const fmt=value=>value.toLocaleString("pt-BR");
 const normalize=value=>(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
@@ -12,9 +13,12 @@ const methodLabels={reviewed:"Local confirmado na matéria",structured:"Local in
   ambiguous:"Região principal indeterminada",insufficient:"Localização não determinada"};
 const host=url=>url?new URL(url).hostname.replace(/^www\./,""):"Link indisponível";
 
-export default function CalendarNewsDialog({code,name,color,data,selectedMonth,agency,onDismiss}){
+export default function CalendarNewsDialog({code,name,color,data,start,end,agency,onDismiss}){
   const dialog=useRef(null),scroll=useRef(null);
-  const [month,setMonth]=useState(selectedMonth==="all"?"11":selectedMonth);
+  const [month,setMonth]=useState(()=>{
+    for(let index=end;index>=start;index--){if(calendarCounts(data,String(index),agency)[code]>0)return String(index)}
+    return String(end);
+  });
   const [result,setResult]=useState({status:"loading",rows:[]});
   const [attempt,setAttempt]=useState(0),[query,setQuery]=useState(""),[page,setPage]=useState(0);
   useEffect(()=>{
@@ -31,6 +35,7 @@ export default function CalendarNewsDialog({code,name,color,data,selectedMonth,a
   const agencyIndex=data.agencies.findIndex(a=>a.id===agency);
   const scoped=useMemo(()=>result.rows.filter(row=>agency==="all"||!!(row[2]&(1<<agencyIndex))),[result.rows,agency,agencyIndex]);
   const expected=calendarCounts(data,month,agency)[code];
+  const rangeTotal=calendarCounts(data,[start,end],agency)[code];
   const valid=result.status==="ready"&&scoped.length===expected;
   const search=normalize(query.trim());
   const matches=useMemo(()=>scoped.filter(row=>!search||normalize([row[1],host(row[0]),
@@ -50,14 +55,13 @@ export default function CalendarNewsDialog({code,name,color,data,selectedMonth,a
         <aside className="region-focus">
           <div className="region-isolated"><IsolatedContinent code={code} name={name} subject/></div>
           <div className="region-quantity"><strong>{fmt(expected)}</strong><span>notícias no mês selecionado</span></div>
+          {start!==end&&<p className="region-method">{fmt(rangeTotal)} notícias no período consultado ({formatMonth(data.months[start])} a {formatMonth(data.months[end])}).</p>}
           <p className="region-method">Localização estimada pelos títulos disponíveis.</p>
         </aside>
         <section className="region-news-pane" aria-labelledby="region-list-title">
           <h3 id="region-list-title">Notícias da região</h3>
           <div className="region-controls">
-            <label>Mês da lista<select value={month} onChange={event=>{setMonth(event.target.value);setResult({status:"loading",rows:[]});setQuery("");move(0)}}>
-              {data.months.map((value,index)=><option key={value} value={index}>{formatMonth(value)} · {fmt(calendarCounts(data,String(index),agency)[code])}</option>)}
-            </select></label>
+            <SingleMonthFilter months={data.months} selected={+month} min={start} max={end} onChange={index=>{if(String(index)===month)return;setMonth(String(index));setResult({status:"loading",rows:[]});setQuery("");move(0)}}/>
             <label>Buscar neste mês<input type="search" placeholder="Título, veículo ou país" value={query} onChange={event=>{setQuery(event.target.value);move(0)}}/></label>
           </div>
           {result.status==="loading"?<p role="status">Carregando notícias…</p>:

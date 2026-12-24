@@ -15,6 +15,16 @@ try{
     await page.waitForFunction(({selector,expected})=>document.querySelector(selector)?.textContent?.trim()===expected,{selector,expected},{timeout:10000});
     assert.equal(await page.locator(selector).innerText(),expected);
   };
+  const pickPeriod=async(side,value)=>{
+    await page.locator("#obs-period-"+side).click();
+    const panel=page.locator("#obs-period-month-panel");
+    await panel.waitFor();
+    const box=await panel.boundingBox();
+    assert.ok(box.x>=0&&box.x+box.width<=width+1);
+    await panel.locator('[data-period-month="'+value+'"]').click();
+    await panel.getByRole("button",{name:"Confirmar",exact:true}).click();
+    assert.equal(await page.locator("#obs-period-"+side).getAttribute("data-value"),value);
+  };
   try{
   await page.goto(process.env.PREVIEW+"/observatorio/");
   const primary=page.getByRole("navigation",{name:"Páginas do Observatório"});
@@ -346,7 +356,12 @@ try{
       const sumAnnual=async()=> (await regionButtons.locator("strong").allTextContents()).reduce((sum,n)=>sum+Number(n.replaceAll(".","")),0);
       assert.equal(await sumAnnual(),annualData.total);
       assert.equal(await annual.locator(".origin-mode").count(),0);
-      await annual.locator("#calendar-month").selectOption("0");
+      await pickPeriod("end",annualData.months[0]);
+      await annual.locator("#obs-period-start").click();
+      const monthPanel=page.locator("#obs-period-month-panel");
+      assert.equal(await monthPanel.locator("[data-period-month]:enabled").count(),1);
+      await monthPanel.getByRole("button",{name:"Cancelar",exact:true}).click();
+      assert.equal(await annual.locator("#obs-period-start").getAttribute("data-value"),annualData.months[0]);
       const january=annualData.cells.filter(c=>c[0]===0).reduce((sum,c)=>sum+c[3],0);
       await waitText("#calendar-selected-total",january.toLocaleString("pt-BR"));
       await annual.locator("#calendar-agency").selectOption("afp");
@@ -356,6 +371,14 @@ try{
       assert.equal(await sumAnnual(),januaryAfp);
       await annual.getByRole("button",{name:"Limpar filtros",exact:true}).click();
       await waitText("#calendar-selected-total",formattedTotal);
+      await annual.locator("[data-period-preset='3']").click();
+      const lastQuarter=annualData.cells.filter(c=>c[0]>=9).reduce((sum,c)=>sum+c[3],0);
+      await waitText("#calendar-selected-total",lastQuarter.toLocaleString("pt-BR"));
+      assert.equal(await sumAnnual(),lastQuarter);
+      await pickPeriod("end",annualData.months[10]);
+      const twoMonths=annualData.cells.filter(c=>c[0]>=9&&c[0]<=10).reduce((sum,c)=>sum+c[3],0);
+      await waitText("#calendar-selected-total",twoMonths.toLocaleString("pt-BR"));
+      assert.equal(await sumAnnual(),twoMonths);
       const code="EU";
       await annual.locator('[data-region="'+code+'"]').click();
       const dialog=page.getByRole("dialog");
@@ -369,17 +392,29 @@ try{
       await dialog.getByRole("searchbox").fill("zzzznenhumaCorrespondencia123");
       await dialog.getByText("Nenhuma notícia corresponde à busca neste mês.").waitFor();
       await dialog.getByRole("searchbox").fill("");
-      await dialog.getByRole("combobox").selectOption("0");
+      await dialog.locator("#region-month").click();
+      const dialogPicker=dialog.locator("#region-month-panel");
+      assert.equal(await dialogPicker.locator("[data-period-month]:enabled").count(),2);
+      assert.ok(await dialogPicker.locator('[data-period-month="2026-01"]').isDisabled());
+      await dialogPicker.locator('[data-period-month="2026-10"]').click();
+      await dialogPicker.getByRole("button",{name:"Confirmar",exact:true}).click();
+      assert.equal(await dialog.locator("#region-month").getAttribute("data-value"),"2026-10");
       await dialog.getByText(/notícias encontradas/).waitFor({timeout:90000});
       assert.equal(await dialog.getByRole("alert").count(),0);
       await dialog.getByRole("button",{name:"Fechar notícias da região",exact:true}).click();
       await page.keyboard.press("Tab");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 
+      await annual.getByRole("button",{name:"Limpar filtros",exact:true}).click();
+      await waitText("#calendar-selected-total",formattedTotal);
       if(annualData.pilot){
         assert.equal(annualData.total,921327);
         const select=annual.locator("#calendar-agency");
         assert.equal(await select.locator("option").count(),21);
+        const agencyLabels=await select.locator("option").allTextContents();
+        assert.equal(agencyLabels[0],"Todas");
+        assert.deepEqual(agencyLabels.slice(1),[...agencyLabels.slice(1)].sort((a,b)=>a.localeCompare(b,"pt-BR",{sensitivity:"base"})));
+        assert.equal(await select.locator('option[value="dpa"] em').textContent(),"Deutsche Presse-Agentur");
         for(const agency of annualData.agencies){
           assert.equal(await select.locator('option[value="'+agency.id+'"]').isDisabled(),agency.enabled===false);
         }
@@ -390,7 +425,8 @@ try{
         assert.match(await annual.locator("#calendar-pilot-note").innerText(),/227 URLs de 11 novas agências/);
         const cell=annualData.cells.find(c=>(c[1]&(1<<index))&&c[2]!=="XX"&&c[3]>0);
         assert.ok(cell);
-        await annual.locator("#calendar-month").selectOption(String(cell[0]));
+        await pickPeriod("start",annualData.months[cell[0]]);
+        await pickPeriod("end",annualData.months[cell[0]]);
         const count=annualData.cells.filter(c=>c[0]===cell[0]&&(c[1]&(1<<index))&&c[2]===cell[2]).reduce((sum,c)=>sum+c[3],0);
         await annual.locator('[data-region="'+cell[2]+'"]').click();
         const pilotDialog=page.getByRole("dialog");

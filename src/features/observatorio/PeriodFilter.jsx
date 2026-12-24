@@ -19,7 +19,7 @@ function MonthPicker({months,initial,min,max,id,onConfirm,onClose}){
     (selected||panel.current?.querySelector('button:not(:disabled)'))?.focus();
   },[]);
   const yearIndex=years.indexOf(year);
-  return <div className="beta04-month-panel" id={id} ref={panel} role="group" aria-label="Selecionar mês e ano" onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();onClose()}}}>
+  return <div className="beta04-month-panel" id={id} ref={panel} role="group" aria-label="Selecionar mês e ano" onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();onClose()}}}>
     <div className="beta04-month-heading">
       <button type="button" aria-label="Ano anterior" disabled={yearIndex<=0} onClick={()=>setYear(years[yearIndex-1])}><span aria-hidden="true">‹</span></button>
       <strong aria-live="polite" data-picker-year={year}>{year}</strong>
@@ -46,22 +46,23 @@ export default function PeriodFilter({months,start,end,onStart,onEnd,compact=fal
   const startRef=useRef(null),endRef=useRef(null);
   const [popupPosition,setPopupPosition]=useState(null);
   useEffect(()=>{
-    if(!compact||!open)return;
+    if(!open)return;
     const reposition=()=>{
       const rect=(open==="start"?startRef:endRef).current?.getBoundingClientRect();
       if(!rect)return;
       const width=Math.min(340,window.innerWidth-24);
-      const height=390;
+      const height=Math.min(390,window.innerHeight-24);
       const left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12));
       const below=window.innerHeight-rect.bottom;
-      const top=below>=height||below>=rect.top?rect.bottom+6:Math.max(12,rect.top-height-6);
-      setPopupPosition({position:"fixed",top,left,width,zIndex:9999});
+      const preferred=below>=height||below>=rect.top?rect.bottom+6:rect.top-height-6;
+      const top=Math.max(12,Math.min(preferred,window.innerHeight-height-12));
+      setPopupPosition({position:"fixed",top,left,width,maxHeight:window.innerHeight-top-12,overflowY:"auto",zIndex:9999});
     };
     reposition();
     window.addEventListener("resize",reposition);
     window.addEventListener("scroll",reposition,true);
     return ()=>{window.removeEventListener("resize",reposition);window.removeEventListener("scroll",reposition,true)};
-  },[compact,open]);
+  },[open]);
   const last=months.length-1;
   function close(){
     setOpen("");
@@ -89,7 +90,19 @@ export default function PeriodFilter({months,start,end,onStart,onEnd,compact=fal
         <button type="button" id="obs-period-end" className="beta04-period-trigger" ref={endRef} aria-labelledby="obs-period-end-label obs-period-end-value" aria-expanded={open==="end"} aria-controls="obs-period-month-panel" data-value={months[end]} onClick={()=>setOpen(open==="end"?"":"end")}><CalendarIcon/><span id="obs-period-end-value">{formatMonth(months[end])}</span></button>
       </div>
     </div>
-    {open&&(compact?popupPosition?createPortal(<div className="beta04-period beta04-period-popover" style={popupPosition}><MonthPicker key={open} months={months} id="obs-period-month-panel" initial={open==="start"?start:end} min={open==="start"?0:start} max={open==="start"?end:last} onConfirm={apply} onClose={close}/></div>,document.body):null:<MonthPicker key={open} months={months} id="obs-period-month-panel" initial={open==="start"?start:end} min={open==="start"?0:start} max={open==="start"?end:last} onConfirm={apply} onClose={close}/>)}
+    {open&&popupPosition&&createPortal(<div className="beta04-period beta04-period-popover" style={popupPosition}><MonthPicker key={open} months={months} id="obs-period-month-panel" initial={open==="start"?start:end} min={open==="start"?0:start} max={open==="start"?end:last} onConfirm={apply} onClose={close}/></div>,document.body)}
     {!compact&&<div className="beta04-period-presets" aria-label="Seleção rápida"><span>Últimos meses</span><div>{[3,6,12,0].map(n=>{const active=end===last&&start===(n===0?0:Math.max(0,months.length-n))&&(n===0||n<months.length);return <button type="button" key={n} data-period-preset={n} disabled={n>months.length} aria-pressed={active} onClick={()=>preset(n)}>{n===0?"Todo o período":n+" meses"}</button>})}</div></div>}
   </fieldset>;
+}
+
+/* Same calendar in an existing native dialog; keep it in the dialog's top layer. */
+export function SingleMonthFilter({months,selected,min=0,max=months.length-1,onChange}){
+  const [open,setOpen]=useState(false);
+  const trigger=useRef(null);
+  const close=()=>{setOpen(false);trigger.current?.focus()};
+  return <div className="beta04-period region-month-filter">
+    <span className="beta04-period-label" id="region-month-label">Mês da lista</span>
+    <button type="button" ref={trigger} id="region-month" className="beta04-period-trigger" aria-labelledby="region-month-label region-month-value" aria-expanded={open} aria-controls={open?"region-month-panel":undefined} data-value={months[selected]} onClick={()=>setOpen(value=>!value)}><CalendarIcon/><span id="region-month-value">{formatMonth(months[selected])}</span></button>
+    {open&&<div className="region-month-overlay"><MonthPicker months={months} id="region-month-panel" initial={selected} min={min} max={max} onClose={close} onConfirm={index=>{onChange(index);close()}}/></div>}
+  </div>;
 }

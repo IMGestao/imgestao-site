@@ -3,7 +3,7 @@
 .calendar-summary>.beta04-muted{flex-basis:100%;font-size:13px}
 .calendar-totals{display:flex;gap:32px}.calendar-totals article{display:grid;gap:5px}
 .calendar-totals span{font-size:13px;color:#abc1cc}.calendar-totals strong{font-size:30px;color:#f0f6fa}
-.calendar-market .market-filter-fields{display:grid;gap:10px}
+.calendar-market .market-filter-fields{display:block}
 .calendar-market .market-filter-fields select{width:100%;max-width:100%;min-width:0}
 .calendar-market .publisher-map{min-width:0}
 @media(max-width:600px){.calendar-totals{gap:22px;width:100%;justify-content:space-between}.calendar-totals strong{font-size:25px}}

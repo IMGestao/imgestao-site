@@ -41,6 +41,14 @@ if(existsSync(manifest)){
   assert.equal(observed.size,data.cells.length);
   for(const [month,mask,region,n] of data.cells)assert.equal(observed.get([month,mask,region].join(":")),n);
   assert.equal(Object.values(calendarCounts(data)).reduce((a,b)=>a+b,0),data.total);
+  for(const agency of ["all",...data.agencies.map(a=>a.id)]){
+    for(let start=0;start<data.months.length;start++)for(let end=start;end<data.months.length;end++){
+      const expected=Object.fromEntries(data.regionCodes.map(code=>[code,0]));
+      for(let month=start;month<=end;month++)for(const [code,n] of Object.entries(calendarCounts(data,String(month),agency)))expected[code]+=n;
+      assert.deepEqual(calendarCounts(data,[start,end],agency),expected);
+    }
+  }
+  console.log("CALENDAR_PERIOD_RANGES_VALIDATED");
   if(data.pilot){
     assert.equal(data.baselineTotal,921100);
     assert.equal(data.pilotTotal,227);
