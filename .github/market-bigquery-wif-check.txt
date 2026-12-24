@@ -59,3 +59,6 @@ MARKET_CANDIDATE_INTEGRATE_V1
 
 # Audit all existing annual references with multilingual geographic and AI evidence.
 MARKET_MULTILINGUAL_RECALIBRATION_AUDIT_V1
+
+# Publish only the exact audited edition after total and metadata checks.
+MARKET_MULTILINGUAL_RECALIBRATION_APPLY_V1

@@ -104,6 +104,8 @@ def collect(directory, destination, apply=False):
     assert data["total"] == 921327 and sum(c[3] for c in data["cells"]) == data["total"]
     assert set(a["id"] for a in data["agencies"]) == set(ORIGINS)
     assert not data.get("recalibration"), "already recalibrated; do not reprocess"
+    if apply:
+        assert hash_bytes(manifest_raw)=="af6c3a904034aba47fb668a61f3a168059a0cf9f4da727e37f91c5b7ce770c92", "source edition changed after audit"
     agencies = [a["id"] for a in data["agencies"]]
     before, after, stats = Counter(),Counter(),Counter()
     per = {a:Counter() for a in agencies}
@@ -159,6 +161,12 @@ def collect(directory, destination, apply=False):
                             "scope":nm,"ai_candidate":ai,"iptc_candidate":"science and technology" if ai else None,
                             "strategic_candidate":"artificial intelligence" if ai else None}
                 if apply:
+                    if ai:
+                        affected.add((month,nr))
+                        if len(row)==7:
+                            row.append("index_observation")
+                        assert len(row)==8
+                        row.append("ai_candidate")
                     output[month,nr].append(row)
         assert count==entry["count"]
     assert original_cells==Counter({(m,mask,r):n for m,mask,r,n in data["cells"]})
@@ -175,6 +183,7 @@ def collect(directory, destination, apply=False):
     (destination/"report.json").write_text(json.dumps(report,ensure_ascii=False,sort_keys=True,indent=2))
     (destination/"changes.json").write_text(json.dumps(changes,ensure_ascii=False,separators=(",",":")))
     if apply:
+        assert stats["located_gain"]==2723 and stats["ai_candidate"]==1656 and stats["global"]==7 and stats["changed"]==2943, "audit results changed"
         def compact(v):
             return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
         for month,region in sorted(affected):

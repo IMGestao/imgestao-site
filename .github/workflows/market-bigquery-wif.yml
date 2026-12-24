@@ -1271,7 +1271,7 @@ jobs:
 
  
   multilingual-recalibration:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_MULTILINGUAL_RECALIBRATION_') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_MULTILINGUAL_RECALIBRATION_AUDIT_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -1301,3 +1301,52 @@ jobs:
           path: ${{ runner.temp }}/multilingual-recalibration/*.json
           retention-days: 7
           if-no-files-found: error
+
+
+  integrate-multilingual-recalibration:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_MULTILINGUAL_RECALIBRATION_APPLY_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify multilingual regressions
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_MULTILINGUAL_RECALIBRATION_APPLY_V1
+          python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+          python -B -m unittest hub.market.test_multilingual_recalibration hub.market.test_subject_geography -v
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+          path: site
+      - name: Apply the reconciled audit to the preview only
+        run: python -B -m hub.market.multilingual_recalibration --site "$GITHUB_WORKSPACE/site" --output "$RUNNER_TEMP/multilingual-recalibration" --apply
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-multilingual-recalibration-applied
+          path: ${{ runner.temp }}/multilingual-recalibration/*.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Validate every changed reference and application build
+        working-directory: site
+        run: |
+          node scripts/validate-calendar-market.mjs
+          npm ci
+          npm run lint
+          npm run build
+      - name: Commit validated data only to the existing preview branch
+        working-directory: site
+        run: |
+          git add -- public/observatorio/market/calendar-2026
+          test -n "$(git diff --cached --name-only)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate audited multilingual geography and IA candidates into preview"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
