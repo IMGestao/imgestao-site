@@ -65,3 +65,6 @@ MARKET_MULTILINGUAL_RECALIBRATION_APPLY_V1
 
 # Review existing metadata without collection, inference or indicator changes.
 MARKET_SEMANTIC_REVIEW_V1
+
+# Evaluate frozen assisted labels; keep human adoption gate closed.
+MARKET_SEMANTIC_REVIEW_V1
