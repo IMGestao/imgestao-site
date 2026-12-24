@@ -46,6 +46,21 @@ class ContextualReviewTests(unittest.TestCase):
         metrics=c.metrics(rows,decisions)["holdout"]
         self.assertEqual(metrics["confusion"]["abstained"],19)
         self.assertEqual(metrics["decisionCoverage"],0)
+    def test_next_queue_is_disjoint_and_unique_by_headline(self):
+        a=self.row("a")
+        b=dict(self.row("b"),title="Company uses artificial intelligence")
+        d=dict(self.row("d"),title="A different headline")
+        report={"metrics":{"byTheme":{t:{"fp":1} for t in g.STRATEGIC}}}
+        result=c.next_queue([a,b,d],[a],report,10)
+        self.assertEqual([r["id"] for r in result],["d"])
+    def test_deferred_model_decisions_are_not_explicit_rejections(self):
+        row=dict(self.row("a"),case="C001",split="holdout")
+        row["strategic"]["TOP-013"]={"score":.6,"status":"review"}
+        result=c.metrics([row],c.validate_labels(self.packet(),self.labels()))["holdout"]
+        self.assertEqual(result["confusion"]["fn"],1)
+        self.assertEqual(result["modelDeferred"]["positive"],1)
+        self.assertEqual(result["explicitRejections"].get("false",0),0)
+        self.assertEqual(result["rejectionPrecision"],1)
     def test_published_only(self):
         row=self.row("a")
         self.assertFalse(c.eligible(row,{}))

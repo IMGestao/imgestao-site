@@ -139,7 +139,7 @@ def prepare(store, published):
         population=dict(population), excluded=dict(excluded),
         cases=[dict(case=r["case"],title=r["title"],url=r["url"],agencies=r["agencies"],
                     date=r["date"],cohort=r["cohort"],language="not_available") for r in chosen])
-    return packet, chosen
+    return packet, chosen, records
 
 def validate_labels(packet, labels):
     if labels.get("sampleSha256") != packet["sampleSha256"] or labels.get("reviewerType") != "ai_assisted_preliminary":
@@ -168,9 +168,10 @@ def validate_labels(packet, labels):
 
 def metrics(records, decisions):
     groups={}
-    for subset in ("development","holdout"):
-        selected=[r for r in records if r["split"]==subset and r["cohort"]=="weekly"]
+    def evaluate(selected):
         confusion=Counter()
+        rejection=Counter()
+        deferred=Counter()
         iptc=Counter()
         for row in selected:
             label=decisions[row["case"]]
@@ -178,20 +179,45 @@ def metrics(records, decisions):
                 iptc["reviewed"]+=1
                 iptc["agreed"]+=row["category"]==label["iptc"]
             for topic in g.STRATEGIC:
-                prediction=row["strategic"][topic]["status"]=="candidate"
+                state=row["strategic"][topic]["status"]
+                prediction=state=="candidate"
                 if label["strategicDecision"]=="inconclusive":
                     confusion["abstained"]+=1
                     continue
                 truth=topic in label["themes"]
                 confusion["tp" if prediction and truth else "fp" if prediction else "fn" if truth else "tn"]+=1
+                if state=="not_candidate":
+                    rejection["false" if truth else "true"]+=1
+                if state=="review":
+                    deferred["positive" if truth else "negative"]+=1
         def ratio(a,b):
             return round(a/b,6) if b else None
-        groups[subset]=dict(records=len(selected),confusion=dict(confusion),
+        return dict(records=len(selected),confusion=dict(confusion),
             precision=ratio(confusion["tp"],confusion["tp"]+confusion["fp"]),
             recall=ratio(confusion["tp"],confusion["tp"]+confusion["fn"]),
-            rejectionPrecision=ratio(confusion["tn"],confusion["tn"]+confusion["fn"]),
+            rejectionPrecision=ratio(rejection["true"],sum(rejection.values())),
+            explicitRejections=dict(rejection),modelDeferred=dict(deferred),
             decisionCoverage=ratio(sum(confusion[k] for k in ("tp","fp","fn","tn")),19*len(selected)),
-            iptc=dict(iptc), interpretation="agreement_with_assisted_review_on_selected_headlines_not_population_accuracy")
+            iptc=dict(iptc),interpretation="agreement_with_assisted_review_on_selected_headlines_not_population_accuracy")
+    for subset in ("development","holdout"):
+        selected=[r for r in records if r["split"]==subset and r["cohort"]=="weekly"]
+        groups[subset]=evaluate(selected)
+    weekly=[r for r in records if r["cohort"]=="weekly"]
+    groups["byAgency"]={a:evaluate([r for r in weekly if a in r["agencies"]]) for a in sorted(g.AGENCIES)}
+    by_topic={}
+    for topic in g.STRATEGIC:
+        counts=Counter()
+        for row in weekly:
+            label=decisions[row["case"]]
+            if label["strategicDecision"]=="inconclusive":
+                counts["abstained"]+=1
+                continue
+            prediction=row["strategic"][topic]["status"]=="candidate"
+            truth=topic in label["themes"]
+            counts["tp" if prediction and truth else "fp" if prediction else "fn" if truth else "tn"]+=1
+        by_topic[topic]=dict(counts)
+    groups["byTheme"]=by_topic
+    groups["languageStatus"]="source_language_not_available_no_language_accuracy_claim"
     return groups
 
 def project(packet, records, labels):
@@ -206,11 +232,35 @@ def project(packet, records, labels):
             proposedThemes=proposed, review=decision))
     counts=dict(Counter(d["strategicDecision"] for d in decisions.values()))
     return dict(packet, cases=out, status="assisted_review_complete_human_validation_pending",
-        counts=counts, metrics=comparisons, humanValidated=False, indicatorsChanged=False,
+        counts=counts, metrics=comparisons, reviewSha256=sha(compact(labels)), evaluatorVersion="metrics-v2", humanValidated=False, indicatorsChanged=False,
         adoptionGate=dict(approved=False, reason="independent_human_reference_required",
             precisionTarget=.90, recallTarget=.80, rejectionPrecisionTarget=.90),
         nextSteps=["independent_human_adjudication","recalibrate_on_development_only",
                    "evaluate_locked_policy_on_holdout","publish_only_after_explicit_acceptance"])
+
+def next_queue(records, reviewed, report, limit=120):
+    seen={r["id"] for r in reviewed}
+    used_titles={g.normalized(r["title"]) for r in reviewed}
+    errors={t:m.get("fp",0)+m.get("fn",0) for t,m in report["metrics"]["byTheme"].items()}
+    candidates=[r for r in records if r["id"] not in seen and g.normalized(r["title"]) not in used_titles]
+    def priority(row):
+        return sum(errors[t]*v["score"] for t,v in row["strategic"].items()) + (row["group"]=="review")
+    pools={a:sorted([r for r in candidates if a in r["agencies"]],
+                   key=lambda r:(-priority(r),rank("next:"+r["id"]))) for a in sorted(g.AGENCIES)}
+    selected=[]
+    while len(selected)<limit and any(pools.values()):
+        for agency,pool in pools.items():
+            while pool and (pool[0]["id"] in seen or g.normalized(pool[0]["title"]) in used_titles):
+                pool.pop(0)
+            if pool and len(selected)<limit:
+                row=pool.pop(0)
+                seen.add(row["id"])
+                used_titles.add(g.normalized(row["title"]))
+                selected.append(dict(id=row["id"],day=row["day"],agencies=row["agencies"],
+                    category=row["category"],priorityReason="errors_observed_in_assisted_sample",
+                    label=None))
+    return selected
+
 
 def main():
     p=argparse.ArgumentParser()
@@ -219,7 +269,7 @@ def main():
     store=build_store()
     assert_ready(store)
     published, manifest=public_universe(args.site)
-    packet, records=prepare(store,published)
+    packet, records, population_records=prepare(store,published)
     private=compact(dict(packet=packet,records=records,publicManifestSha256=sha(compact(manifest))))
     create_verified(store,PREFIX+packet["sampleSha256"]+"/packet.json.gz",g.packed(json.loads(private)))
     directory=args.site/DIRECTORY
@@ -227,7 +277,26 @@ def main():
     if DECISIONS.exists():
         labels=json.loads(DECISIONS.read_bytes())
         output=project(packet,records,labels)
-        create_verified(store,PREFIX+packet["sampleSha256"]+"/reviews/"+sha(compact(labels))+".json.gz",g.packed(output))
+        queue=next_queue(population_records,records,output)
+        queue_raw=g.packed(dict(schema=1,sampleSha256=packet["sampleSha256"],reviewSha256=output["reviewSha256"],
+            status="awaiting_review",reviewerType="not_reviewed",records=queue))
+        queue_key=PREFIX+packet["sampleSha256"]+"/next-queues/"+sha(queue_raw)+".json.gz"
+        create_verified(store,queue_key,queue_raw)
+        overlay=g.packed(dict(schema=1,sampleSha256=packet["sampleSha256"],reviewSha256=output["reviewSha256"],
+            validationLevel="ai_assisted_preliminary",humanValidated=False,publishableAsValidated=False,
+            rows=[dict(id=r["id"],case=r["case"],split=r["split"],review=labels["decisions"][i])
+                  for i,r in enumerate(records)]))
+        if any(r["case"]!=label["case"] for r,label in zip(records,labels["decisions"],strict=True)):
+            raise ValueError("overlay order")
+        create_verified(store,PREFIX+packet["sampleSha256"]+"/overlays/"+sha(overlay)+".json.gz",overlay)
+        prior=[r for r in output["cases"] if r["modelStatus"]=="strategic_candidate"]
+        output["previousCandidates"]=dict(total=len(prior),decisions=dict(Counter(r["review"]["strategicDecision"] for r in prior)),
+            exactThemeAgreement=sum(set(r["proposedThemes"])==set(r["review"]["themes"]) for r in prior if r["review"]["strategicDecision"]!="inconclusive"))
+        output["nextQueue"]=dict(records=len(queue),status="awaiting_review",
+            agencyMemberships=dict(Counter(a for r in queue for a in r["agencies"])),
+            duplicatesOfReviewedHeadlines=0)
+        output["holdoutLimitation"]="URL split; same event or headline may occur across partitions; not independent human validation"
+        create_verified(store,PREFIX+packet["sampleSha256"]+"/reviews/"+sha(compact(output))+".json.gz",g.packed(output))
     else:
         output=dict(packet,status="review_pending",indicatorsChanged=False)
     (directory/"review.json").write_bytes(compact(output))
