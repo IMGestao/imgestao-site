@@ -6,7 +6,7 @@ from hub.market import agency_week_gold as g
 class ContextualReviewTests(unittest.TestCase):
     def row(self,identity,group="no_candidate"):
         return dict(id=identity,url="https://example.org/"+identity,title="Company uses artificial intelligence",
-            agencies=["ap"],category=g.TOPICS[12],evidence="high",group=group,cohort="weekly",
+            agencies=["ap"],day=1,category=g.TOPICS[12],evidence="high",group=group,cohort="weekly",
             strategic={t:dict(score=.1,status="not_candidate") for t in g.STRATEGIC})
     def packet(self):
         return dict(sampleSha256="digest",cases=[dict(case="C001",title="Company uses artificial intelligence")])
