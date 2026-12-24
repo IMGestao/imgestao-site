@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_INTEGRATE_V1') && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_VALIDATION_V1') && !contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_') && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_MULTILINGUAL_RECALIBRATION_') && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_INTEGRATE_V1') && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_VALIDATION_V1') && !contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_') && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     permissions:
@@ -1268,3 +1268,36 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Integrate 227 validated pilot references from 11 new agencies"
           git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
+
+ 
+  multilingual-recalibration:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_MULTILINGUAL_RECALIBRATION_') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify multilingual regressions
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_MULTILINGUAL_RECALIBRATION_AUDIT_V1
+          python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+          python -B -m unittest hub.market.test_multilingual_recalibration hub.market.test_subject_geography -v
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+          path: site
+          persist-credentials: false
+      - name: Recalibrate all existing annual references and reconcile agency totals
+        run: python -B -m hub.market.multilingual_recalibration --site "$GITHUB_WORKSPACE/site" --output "$RUNNER_TEMP/multilingual-recalibration"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-multilingual-recalibration
+          path: ${{ runner.temp }}/multilingual-recalibration/*.json
+          retention-days: 7
+          if-no-files-found: error

@@ -56,3 +56,6 @@ MARKET_CANDIDATE_VALIDATION_V1
 
 # Integrate the explicitly authorized technical-ready pilot references in preview.
 MARKET_CANDIDATE_INTEGRATE_V1
+
+# Audit all existing annual references with multilingual geographic and AI evidence.
+MARKET_MULTILINGUAL_RECALIBRATION_AUDIT_V1
