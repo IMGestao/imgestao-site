@@ -1,3 +1,4 @@
+import ContextualReview from "./ContextualReview";
 import {useEffect,useState} from "react";
 import {Link,useLocation,useSearchParams} from "react-router-dom";
 import edition from "./market-weekly-summary.json";
@@ -61,6 +62,7 @@ export default function MarketDashboard(){
   const [geographyMode,setGeographyMode]=useState("subject");
   const [params]=useSearchParams();
   const {hash}=useLocation();
+  if(params.get("revisao")==="1")return <ContextualReview/>;
   if(params.get("edicao")==="2026")return <CalendarMarket/>;
   if(params.has("historico")||["#market-history","#history-references","#history-other-news"].includes(hash)){
     return <div className="afp"><HistoricalCoverage/></div>;
@@ -107,6 +109,7 @@ export default function MarketDashboard(){
         </div>
         <button className="beta04-reset" type="button" onClick={()=>setFilters({...emptyWeekFilters})}>Limpar filtros</button>
       </details>
+      <Link className="history-shortcut" to="/observatorio/?dados=mercado&revisao=1">Consultar revisão das classificações</Link>
       <Link className="history-shortcut" to="/observatorio/?dados=mercado&edicao=2026">Explorar notícias de 2026</Link>
       <Link className="history-shortcut" to="/observatorio/?dados=mercado&historico=afp">Consultar histórico da AFP</Link>
     </aside>

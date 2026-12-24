@@ -47,6 +47,7 @@ export default function CalendarMarket(){
         {selectedAgency?.coverage==="pilot"&&<p className="beta04-muted">Cobertura piloto · {fmt(selectedAgency.validatedCount)} URLs tecnicamente aptas. O período considera a publicação quando disponível e a observação nos demais registros.</p>}
         <button type="button" className="beta04-reset" onClick={reset}>Limpar filtros</button>
       </details>
+      <Link className="history-shortcut" to="/observatorio/?dados=mercado&revisao=1">Consultar revisão das classificações</Link>
       <Link className="history-shortcut" to="/observatorio/?dados=mercado">Consultar edição semanal classificada</Link>
     </aside>
     <div className="beta04-content">

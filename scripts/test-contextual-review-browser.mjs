@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+const require=createRequire(process.env.PLAYWRIGHT_ROOT+"/package.json");
+const {chromium}=require("playwright-core");
+const browser=await chromium.launch({channel:"chrome"});
+try{
+  for(const width of [390,820,1440]){
+    const page=await browser.newPage({viewport:{width,height:900}});
+    const errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    await page.goto(process.env.PREVIEW+"/observatorio/?dados=mercado&revisao=1");
+    await page.locator("#review-total").waitFor();
+    const data=await page.evaluate(async()=>await(await fetch("/observatorio/market/review-v1/review.json")).json());
+    assert.equal(data.status,"assisted_review_complete_human_validation_pending");
+    assert.equal(data.humanValidated,false);
+    assert.equal(data.indicatorsChanged,false);
+    assert.equal(data.adoptionGate.approved,false);
+    assert.equal(await page.locator("#review-total").innerText(),data.cases.length.toLocaleString("pt-BR"));
+    assert.ok(data.cases.length>0&&data.cases.length<=140);
+    assert.equal(Object.values(data.counts).reduce((a,b)=>a+b,0),data.cases.length);
+    await page.locator("#review-decision").selectOption("confirmed");
+    const count=data.cases.filter(c=>c.review.strategicDecision==="confirmed").length;
+    assert.equal(await page.locator("#review-selected").innerText(),count.toLocaleString("pt-BR")+" notícias neste recorte");
+    const shown=await page.locator("[data-review-case]").count();
+    assert.equal(shown,Math.min(15,count));
+    for(const name of ["rejected","inconclusive"]){
+      await page.locator("#review-decision").selectOption(name);
+      assert.equal(await page.locator("[data-review-case]").count(),Math.min(15,data.counts[name]||0));
+    }
+    await page.locator("#review-decision").selectOption("all");
+    const agency=data.cases[0].agencies[0];
+    await page.locator("#review-agency").selectOption(agency);
+    assert.equal(await page.locator("#review-selected").innerText(),data.cases.filter(c=>c.agencies.includes(agency)).length.toLocaleString("pt-BR")+" notícias neste recorte");
+    assert.match(await page.locator("#review-acceptance").innerText(),/Validação humana independente pendente/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.deepEqual(errors,[]);
+    await page.screenshot({path:process.env.RUNNER_TEMP+"/qa/evidencias/contextual-review-"+width+".png",fullPage:true});
+    console.log("CONTEXTUAL_REVIEW_BROWSER_APPROVED",width,data.cases.length);
+    await page.close();
+  }
+}finally{await browser.close()}
