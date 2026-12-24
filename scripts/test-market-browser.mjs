@@ -441,6 +441,27 @@ try{
         console.log("CANDIDATE_PILOT_BROWSER_APPROVED",width);
       }
 
+      if(annualData.recalibration){
+        const ref=annualData.recalibration.reference_case;
+        assert.equal(ref.publisher_country,"CN");
+        assert.equal(ref.scope,"global");
+        await annual.locator("#calendar-agency").selectOption("xinhua");
+        await pickPeriod("start","2026-11");
+        await pickPeriod("end","2026-11");
+        await annual.locator('[data-region="XX"]').click();
+        const xinhua=page.getByRole("dialog");
+        await xinhua.getByText(/notícias encontradas/).waitFor({timeout:90000});
+        await xinhua.getByLabel("Alcance geográfico").selectOption("global");
+        const reference=xinhua.locator('a[href="https://www.news.cn/tech/20261101/94eb1f81624b4129877aba5101d7fa63/c.html"]');
+        await reference.waitFor();
+        const item=reference.locator("..");
+        assert.match(await item.innerText(),/Origem editorial verificada · China/);
+        assert.match(await item.innerText(),/Ciência e tecnologia · Inteligência artificial \(TOP-013\)/);
+        assert.match(await item.innerText(),/Alcance global · sem país principal/);
+        await xinhua.getByRole("button",{name:"Fechar notícias da região",exact:true}).click();
+        await annual.getByRole("button",{name:"Limpar filtros",exact:true}).click();
+        console.log("MULTILINGUAL_REFERENCE_BROWSER_APPROVED",width);
+      }
       await page.screenshot({path:process.env.PLAYWRIGHT_ROOT+"/evidencias/calendar-"+width+".png",fullPage:true});
       console.log("CALENDAR_BROWSER_APPROVED",width);
     }
