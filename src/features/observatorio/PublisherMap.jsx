@@ -47,7 +47,7 @@ export default function PublisherMap({counts,region,onSelect,period,evidence,aud
         <p>{subject?"Foco geográfico indicado pela notícia":"Localização do veículo que publicou a notícia"} · {period}</p>
       </div>
       <div className="origin-total" aria-live="polite">
-        <strong>{fmt(located)}</strong> de {fmt(total)} notícias localizadas
+        <strong>{fmt(located)}</strong> de {fmt(total)} notícias com localização geográfica identificada
       </div>
     </div>
     {onMode&&<div className="origin-mode" role="group" aria-label="Critério geográfico">
