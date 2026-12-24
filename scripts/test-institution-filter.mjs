@@ -55,6 +55,7 @@ try{
     // Verify calendar layout, unavailable months, cancel, Escape and shortcuts.
     await page.locator('#obs-period-end').click();
     const panel=page.locator('#obs-period-month-panel');
+    await panel.waitFor({state:'visible'});
     assert.equal(await panel.locator('[data-period-month]').count(),12);
     const lastMonth=globalData.months.at(-1);
     assert.ok(await panel.locator('[data-period-month="'+lastMonth.slice(0,4)+'-12"]').isDisabled());
@@ -64,7 +65,9 @@ try{
     await panel.getByRole('button',{name:'Cancelar',exact:true}).click();
     assert.equal(await page.locator('#obs-period-end').getAttribute('data-value'),lastMonth);
     await page.locator('#obs-period-start').click();
-    await page.keyboard.press('Escape');
+    await panel.waitFor({state:'visible'});
+    await panel.locator('[data-period-month][aria-pressed="true"]').press('Escape');
+    await panel.waitFor({state:'detached'});
     assert.equal(await panel.count(),0);
     assert.equal(await page.locator('#obs-period-start').evaluate(el=>el===document.activeElement),true);
     for(const n of [3,6,12,0]){
@@ -75,6 +78,7 @@ try{
     }
     await pickMonth(page,'start',lastMonth);
     await page.locator('#obs-period-end').click();
+    await panel.waitFor({state:'visible'});
     assert.ok(await panel.locator('[data-period-month="'+lastMonth.slice(0,4)+'-10"]').isDisabled());
     assert.ok(await panel.getByRole('button',{name:'Ano anterior',exact:true}).isDisabled());
     await panel.getByRole('button',{name:'Cancelar',exact:true}).click();
