@@ -41,7 +41,7 @@ function MonthPicker({months,initial,min,max,id,onConfirm,onClose}){
   </div>;
 }
 
-export default function PeriodFilter({months,start,end,onStart,onEnd,compact=false}){
+export default function PeriodFilter({months,start,end,onStart,onEnd,compact=false,showPresets=true}){
   const [open,setOpen]=useState("");
   const startRef=useRef(null),endRef=useRef(null);
   const [popupPosition,setPopupPosition]=useState(null);
@@ -91,7 +91,7 @@ export default function PeriodFilter({months,start,end,onStart,onEnd,compact=fal
       </div>
     </div>
     {open&&popupPosition&&createPortal(<div className="beta04-period beta04-period-popover" style={popupPosition}><MonthPicker key={open} months={months} id="obs-period-month-panel" initial={open==="start"?start:end} min={open==="start"?0:start} max={open==="start"?end:last} onConfirm={apply} onClose={close}/></div>,document.body)}
-    {!compact&&<div className="beta04-period-presets" aria-label="Seleção rápida"><span>Últimos meses</span><div>{[3,6,12,0].map(n=>{const active=end===last&&start===(n===0?0:Math.max(0,months.length-n))&&(n===0||n<months.length);return <button type="button" key={n} data-period-preset={n} disabled={n>months.length} aria-pressed={active} onClick={()=>preset(n)}>{n===0?"Todo o período":n+" meses"}</button>})}</div></div>}
+    {!compact&&showPresets&&<div className="beta04-period-presets" aria-label="Seleção rápida"><span>Últimos meses</span><div>{[3,6,12,0].map(n=>{const active=end===last&&start===(n===0?0:Math.max(0,months.length-n))&&(n===0||n<months.length);return <button type="button" key={n} data-period-preset={n} disabled={n>months.length} aria-pressed={active} onClick={()=>preset(n)}>{n===0?"Todo o período":n+" meses"}</button>})}</div></div>}
   </fieldset>;
 }
 

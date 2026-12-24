@@ -45,7 +45,7 @@ function HistoricalCoverage(){
         <label>Tema candidato<select id="history-theme" value={topic} onChange={e=>setTopic(e.target.value)}><option value="all">Todos os temas</option>{topics.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label>
         <button className="afp-more" type="button" onClick={()=>{setStart(0);setEnd(11);setChannel("all");setTopic("all")}}>Limpar filtros históricos</button>
       </div>
-      <PeriodFilter months={history.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
+      <PeriodFilter showPresets={false} months={history.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
       <div className="beta04-kpis">
         <article><span>URLs observadas no histórico</span><strong id="history-total">{format(total)}</strong></article>
         <article><span>Correspondências lexicais</span><strong id="history-matches">{format(matches)}</strong><small>Não validadas semanticamente</small></article>

@@ -43,7 +43,7 @@ export default function CalendarMarket(){
             {[...data.agencies].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})).map(a=><option key={a.id} value={a.id} disabled={a.enabled===false}>{a.id==="dpa"?<span>dpa (<em>Deutsche Presse-Agentur</em>)</span>:calendarAgencyLabel(a)}</option>)}
           </select>
         </div>
-        <PeriodFilter key={periodReset} months={data.months} start={start} end={end} onStart={index=>{setStart(index);setRegion(null)}} onEnd={index=>{setEnd(index);setRegion(null)}}/> 
+        <PeriodFilter showPresets={false} key={periodReset} months={data.months} start={start} end={end} onStart={index=>{setStart(index);setRegion(null)}} onEnd={index=>{setEnd(index);setRegion(null)}}/> 
         {selectedAgency?.coverage==="pilot"&&<p className="beta04-muted">Cobertura piloto · {fmt(selectedAgency.validatedCount)} URLs tecnicamente aptas. O período considera a publicação quando disponível e a observação nos demais registros.</p>}
         <button type="button" className="beta04-reset" onClick={reset}>Limpar filtros</button>
       </details>

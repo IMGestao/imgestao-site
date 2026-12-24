@@ -265,7 +265,8 @@ try{
   await history.getByRole("button",{name:"Limpar filtros históricos",exact:true}).click();
   await history.locator("#history-theme").selectOption("TOP-013");
   assert.ok(await history.locator("#history-references").getByText(/239 de 239 referências reconciliadas/).isVisible());
-  await history.locator("[data-period-preset='3']").click();
+  assert.equal(await history.locator(".beta04-period-presets, [data-period-preset]").count(),0);
+  await pickPeriod("start","2026-09");
   await waitText("#history-total","20.961");
   await history.getByRole("button",{name:"Limpar filtros históricos",exact:true}).click();
   await history.getByRole("link",{name:"Voltar à edição semanal",exact:true}).click();
@@ -371,7 +372,8 @@ try{
       assert.equal(await sumAnnual(),januaryAfp);
       await annual.getByRole("button",{name:"Limpar filtros",exact:true}).click();
       await waitText("#calendar-selected-total",formattedTotal);
-      await annual.locator("[data-period-preset='3']").click();
+      assert.equal(await annual.locator(".beta04-period-presets, [data-period-preset]").count(),0);
+      await pickPeriod("start",annualData.months[9]);
       const lastQuarter=annualData.cells.filter(c=>c[0]>=9).reduce((sum,c)=>sum+c[3],0);
       await waitText("#calendar-selected-total",lastQuarter.toLocaleString("pt-BR"));
       assert.equal(await sumAnnual(),lastQuarter);
