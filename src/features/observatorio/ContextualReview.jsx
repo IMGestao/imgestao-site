@@ -46,10 +46,12 @@ export default function ContextualReview(){
         {Object.entries(statusNames).map(([key,name])=><article key={key}><span>{name}</span><strong data-review-count={key}>{fmt(data.counts?.[key]||0)}</strong></article>)}
       </div>
       <p className="beta04-muted">A amostra combina candidatos, casos duvidosos e notícias fora dos candidatos, com diferentes agências e assuntos. Inclui sondas de possíveis omissões e exemplos das novas agências. A seleção não permite estimar a precisão de toda a base. Idiomas ausentes na origem permanecem sem identificação.</p>
+      {data.nextQueue&&<p>Próxima rodada preparada: {data.nextQueue.records} notícias aguardam revisão, sem repetir os títulos já analisados.</p>}
+      {data.previousCandidates&&<p>Dos {data.previousCandidates.total} candidatos anteriores, {data.previousCandidates.decisions.confirmed||0} têm algum tema identificado nesta revisão, {data.previousCandidates.decisions.rejected||0} ficaram sem aderência e {data.previousCandidates.decisions.inconclusive||0} permanecem inconclusivos. O tema identificado pode diferir da sugestão anterior.</p>}
       <details><summary>Critérios e avaliação</summary>
         <p>O assunto IPTC é avaliado separadamente da aderência aos 19 temas da IM. Cada decisão registra justificativa e um trecho do título. Localização geográfica e origem da agência não determinam a aderência estratégica.</p>
-        <p>Desenvolvimento e avaliação reservada foram separados antes da revisão. Os números abaixo medem concordância com esta revisão assistida, sem equivaler a validação humana ou acurácia da população.</p>
-        {data.metrics&&Object.entries(data.metrics).map(([key,m])=><div key={key}><h3>{key==="holdout"?"Avaliação reservada":"Desenvolvimento"} · {m.records} notícias semanais</h3>
+        <p>Desenvolvimento e avaliação reservada foram separados antes da revisão. O mesmo evento pode aparecer em ambas as partições quando publicado em URLs diferentes. Os números abaixo medem concordância com esta revisão assistida, sem equivaler a validação humana ou acurácia da população.</p>
+        {data.metrics&&Object.entries(data.metrics).filter(([key])=>["development","holdout"].includes(key)).map(([key,m])=><div key={key}><h3>{key==="holdout"?"Avaliação reservada":"Desenvolvimento"} · {m.records} notícias semanais</h3>
           <p>Associações corretas: {m.confusion.tp||0}. Associações indevidas: {m.confusion.fp||0}. Associações não sugeridas: {m.confusion.fn||0}. Pares com decisão inconclusiva: {m.confusion.abstained||0}.</p>
         </div>)}
         <p>A mudança de política depende de referência humana independente e da avaliação de precisão, omissões e rejeições. As notícias das novas agências sem classificação anterior são apresentadas como revisão inicial.</p>
