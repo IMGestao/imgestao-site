@@ -1,0 +1,7 @@
+# Padronização dos controles de consulta do Observatório IM
+
+Reutilização do seletor de mês/ano da PR #55 na PR #75. O calendário anual de mercado substitui a lista de meses por intervalo inclusivo De/Até, grade de meses, confirmação/cancelamento, atalhos de 3/6/12 meses e todo o período; o limite do último mês é a data efetivamente observada no manifesto. A visão semanal mantém a lista dos dias observados (sem simular dados de dias indisponíveis). Filtros acadêmicos e históricos usam o mesmo seletor. Os seletores de listas recebem contraste consistente, estados escolhido/desabilitado e rolagem, com fallback nativo.
+
+A lista regional carrega apenas um mês de cada vez, dentro do intervalo selecionado, inicia pelo mês mais recente com referências para a agência/região e indica separadamente o total do mês e o do intervalo. Não há junção, nova coleta nem alteração dos dados. O nome dpa (Deutsche Presse-Agentur) recebe o padrão de seleção semanal, com itálico na expansão onde o navegador suporta opções customizáveis.
+
+Critérios de regressão: seleção/cancelamento do calendário, bloqueio de meses fora do recorte, atalhos, reconciliação de contagens inclusive por agência, ordenação alfabética e opções indisponíveis, lista regional limitada ao recorte, links, responsividade em 390/820/1440 px. Nenhuma alteração de produção.

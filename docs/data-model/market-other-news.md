@@ -1,0 +1,7 @@
+# Outras notícias — categoria complementar aos três eixos
+
+A categoria não é um quarto eixo nem um vigésimo tema. A exibição AFP indica o complemento **sem correspondência lexical** (URLs observadas menos URLs com qualquer correspondência), segregado dos indicadores temáticos. Na edição anual vigente: 102.649 - 499 = 102.150 URLs; a subtração é por mês e canal, não pela soma de incidências sobrepostas. Não permite afirmar ausência semântica de relevância.
+
+Nas duas páginas há drill-down pelos meses, com a mesma lógica de contagem. A lista individual só aceita projeção separada e autorizada (afp-residual-references.json); exige URL segura, exclusividade em relação a IDs/URLs candidatos, tópicos vazios e reconciliação ao universo por mês/canal. A edição inicial contém apenas estado pendente, pois as 499 referências recuperadas são candidatas; não se inventam links das demais URLs nem se divulga a camada privada.
+
+Na futura integração semântica semanal, distinguir explicitamente: com tema candidato, sem tema candidato (todos os 19 avaliados negativamente), revisão (incerteza) e metadados insuficientes. A categoria geral de notícia é dimensão independente; não atribuir artificialmente um eixo estratégico a assuntos sem aderência. Não somar a semana multiagência à edição anual AFP. Usar somente metadados de exibição autorizados e manter pendente a publicação de resultados experimentais até os gates de qualidade e privacidade.

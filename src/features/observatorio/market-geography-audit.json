@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "edition": "2026-11-01/2026-11-07",
+  "cubeSha256": "cfbbee2dc58e7cc13192bfdf3046c6d32021be01a1c2f56372ac895f5bd14c93",
+  "total": 14203,
+  "baseline": {
+    "verified": 2658,
+    "directory": 9803,
+    "unknown": 1742
+  },
+  "investigation": {
+    "domains": 76,
+    "news": 1742,
+    "newLocations": 0,
+    "unknown": 1715,
+    "accessUnavailable": 27
+  },
+  "source": {
+    "runId": 51192480166,
+    "reportSha256": "26e0a24d74fdfcd094bde892881b2ae05f32c2d53faaa12ca494fad3bf9e44eb",
+    "version": "editorial-origin-v3",
+    "date": "2026-12-22"
+  }
+}

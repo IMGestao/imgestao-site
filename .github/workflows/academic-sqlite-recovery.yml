@@ -11,11 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
       - run: pip install pyarrow==20.0.0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           artifact-ids: '16368198486'
           run-id: '48475833055'
@@ -97,7 +97,7 @@ jobs:
           pathlib.Path('benchmark/report.json').write_text(json.dumps(report,indent=2))
           print(json.dumps(report,ensure_ascii=False),flush=True)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: academic-sqlite-recovery

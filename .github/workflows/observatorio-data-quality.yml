@@ -1,0 +1,31 @@
+name: Observatorio - qualidade dos dados
+on:
+  push:
+    branches: [feature/observatorio-qualidade-dados]
+  pull_request:
+    branches: [feature/observatorio-baseline-unificada]
+permissions:
+  contents: read
+jobs:
+  data-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - name: Auditar dados e reconciliacao
+        run: |
+          node --test scripts/test-observatorio-data-quality.mjs scripts/test-afp-references.mjs
+          node scripts/audit-observatorio-data.mjs
+          node scripts/validate-market-snapshot.mjs
+      - name: Testar descoberta de assuntos AFP sem dados privados
+        run: python -B -m unittest hub.market.test_topic_discovery hub.test_academic_taxonomy hub.market.test_afp_links hub.market.test_recover_afp_references hub.market.test_afp_references_r2 hub.market.test_afp_title_enrichment hub.market.test_semantic_market -v
+      - name: Validar site
+        run: |
+          npm ci
+          npm run lint
+          npm run build

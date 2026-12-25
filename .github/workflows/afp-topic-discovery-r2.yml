@@ -1,0 +1,192 @@
+name: AFP Market Topic Discovery - R2 existente
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/observatorio-qualidade-dados]
+    paths: ['.github/afp-references-recovery.txt']
+permissions:
+  contents: read
+jobs:
+  classify-existing:
+    if: github.repository_id == '1179230267' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Preparar dependencias R2
+        run: python -m pip install boto3==1.40.0
+      - name: Classificar somente referencias existentes no R2
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.topic_discovery_r2 --output "$RUNNER_TEMP/market-topic-discovery.json"
+      - name: Salvar somente indicadores agregados
+        if: success()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: afp-market-topic-discovery-aggregate
+          path: ${{ runner.temp }}/market-topic-discovery.json
+          retention-days: 7
+  recover-references:
+    if: github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'AFP_HISTORY_DISPLAY_V1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Selecionar modo explicito
+        id: mode
+        run: |
+          if [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_SECTION_AUDIT_V1" ]; then
+            echo 'mode=sections' >> "$GITHUB_OUTPUT"
+          elif [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_CONTEXTUAL_NLI_V1" ]; then
+            echo 'mode=semantic' >> "$GITHUB_OUTPUT"
+          elif [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_UPGRADE_HTTP_V1" ]; then
+            echo 'mode=http-upgrade' >> "$GITHUB_OUTPUT"
+          elif [ "$(tail -n 1 .github/afp-references-recovery.txt)" = "AFP_TITLE_ENRICHMENT_V1" ]; then
+            echo 'mode=titles' >> "$GITHUB_OUTPUT"
+          else
+            echo 'mode=recovery' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Selecionar Python compativel com dependencias do modelo
+        if: steps.mode.outputs.mode == 'semantic'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Testar recuperacao e validacao sem credenciais
+        run: python -B -m unittest hub.market.test_afp_references_r2 hub.market.test_afp_links hub.market.test_recover_afp_references hub.market.test_afp_title_enrichment hub.market.test_semantic_market hub.market.test_afp_section_audit -v
+      - name: Preparar dependencias R2
+        run: |
+          python3 -m venv "$RUNNER_TEMP/afp-recovery"
+          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install boto3==1.40.0 protego==0.3.1
+      - name: Reconciliar e persistir somente metadados de exibicao no R2 privado
+        if: steps.mode.outputs.mode != 'semantic' && steps.mode.outputs.mode != 'sections'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "${{ steps.mode.outputs.mode }}" = "http-upgrade" ]; then
+            "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_title_enrichment --upgrade-http
+          elif [ "${{ steps.mode.outputs.mode }}" = "titles" ]; then
+            "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_title_enrichment
+          else
+            "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_references_r2
+          fi
+      - name: Exportar somente metadados publicos de exibicao validados
+        if: steps.mode.outputs.mode != 'semantic' && steps.mode.outputs.mode != 'sections'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: afp-display-references-validated
+          path: ${{ runner.temp }}/afp-display-references.json
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Contextual rules audit from existing R2 metadata
+        if: steps.mode.outputs.mode == 'semantic'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.semantic_market_r2 --rules-only --model-dir "$RUNNER_TEMP/im-nli" --output "$RUNNER_TEMP/contextual-rules.json"'
+      - name: Install pinned CPU model dependencies and snapshot (no R2 credentials)
+        if: steps.mode.outputs.mode == 'semantic'
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          HF_HUB_DISABLE_XET: "1"
+        run: |
+          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install --disable-pip-version-check --retries 1 --timeout 30 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/afp-recovery/bin/python" -m pip install --disable-pip-version-check --retries 1 --timeout 30 transformers==4.49.0 sentencepiece==0.2.0 protobuf==5.29.3 huggingface_hub==0.29.3 safetensors==0.5.3
+          "$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.semantic_market_r2 --download --model-dir "$RUNNER_TEMP/im-nli"
+      - name: Run local NLI only on title metadata
+        if: steps.mode.outputs.mode == 'semantic'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.semantic_market_r2 --model-dir "$RUNNER_TEMP/im-nli" --output "$RUNNER_TEMP/contextual-nli.json"'
+      - name: Export only aggregate contextual reports
+        if: always() && steps.mode.outputs.mode == 'semantic'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: afp-contextual-aggregate-v1
+          path: |
+            ${{ runner.temp }}/contextual-rules.json
+            ${{ runner.temp }}/contextual-nli.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Auditar editorias nas 499 referencias
+        if: steps.mode.outputs.mode == 'sections'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/afp-recovery/bin/python" -B -m hub.market.afp_section_audit'
+      - name: Exportar cobertura agregada por veiculo
+        if: steps.mode.outputs.mode == 'sections'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: afp-editoria-cobertura
+          path: ${{ runner.temp }}/afp-editoria-cobertura.json
+          retention-days: 14
+          if-no-files-found: error
+
+  project-history:
+    if: github.repository_id == '1179230267' && github.event_name == 'push' && github.ref == 'refs/heads/feature/observatorio-qualidade-dados' && contains(github.event.head_commit.message, 'AFP_HISTORY_DISPLAY_V1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Confirm projection mode and test reference validation
+        run: |
+          test "$(tail -n 1 .github/afp-references-recovery.txt)" = AFP_HISTORY_DISPLAY_V1
+          python3 -B -m unittest hub.market.test_afp_references_r2 -v
+          python3 -m venv "$RUNNER_TEMP/history"
+          "$RUNNER_TEMP/history/bin/python" -m pip install boto3==1.40.0
+      - name: Read verified Silver and project only display fields
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/history/bin/python" -B -m hub.market.afp_history_display'
+      - name: Check browser URL policy and exact public field set
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {isSafeReferenceUrl} from './src/features/observatorio/afpReferences.js';
+          const root='public/observatorio/market/history-v1/';
+          let n=0,invalid=0;
+          for(const file of fs.readdirSync(root)){
+            if(!/^(2025-12|2026-(0[1-9]|1[01]))\.json$/.test(file))throw Error('unknown month');
+            for (const row of JSON.parse(fs.readFileSync(root+file))){
+              const [day,c,title,url]=row;
+              n++;
+              if(row.length!==4||!day.startsWith(file.slice(0,7))||![0,1].includes(c)||!title||!isSafeReferenceUrl(url))invalid++;
+            }
+          }
+          console.log('DISPLAY_FIELDS',n,invalid);
+          if(n!==102150||invalid)process.exit(1);
+          JS
+      - name: Publish verified projection only to the existing preview branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- public/observatorio/market/history-v1/*.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish monthly public news references for the Observatory preview'
+          gh auth setup-git
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados

@@ -176,3 +176,28 @@
 
 /* Contraste do ano no calendario suspenso. */
 .beta04-period-popover .beta04-month-heading strong{color:#edf5fb}
+
+/* Shared controls: consistent dark lists and calendar popovers across workspaces. */
+.beta04-filters select,.beta04-panel select,.region-news-dialog select{color-scheme:dark;min-height:44px;box-sizing:border-box}
+.beta04-filters select:focus-visible,.beta04-panel select:focus-visible,.region-news-dialog select:focus-visible{outline:2px solid #b9e5f5;outline-offset:2px}
+.beta04-filters select option,.beta04-panel select option,.region-news-dialog select option{background:#203b50;color:#edf5fb}
+.beta04-filters select option:disabled,.beta04-panel select option:disabled,.region-news-dialog select option:disabled{color:#92a6b6}
+.beta04-period-popover{color:#edf5fb;overscroll-behavior:contain}
+.beta04-period :focus-visible{outline:2px solid #b9e5f5;outline-offset:2px}
+.region-month-filter{border:0;padding:0;margin:0;min-width:0}
+.region-month-filter .beta04-period-trigger{min-height:44px;justify-content:flex-start;padding:7px 9px}
+.region-month-filter .beta04-period-trigger svg{display:block}
+.region-month-overlay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;z-index:10;background:#142b40;border-radius:8px;box-shadow:0 12px 35px #000b;overscroll-behavior:contain}
+.region-month-overlay .beta04-month-panel{margin:0;padding:10px}
+.region-news-dialog .region-controls{align-items:end}
+.region-news-dialog .region-controls input{min-height:44px}
+@supports (appearance:base-select){
+  .beta04-filters select,.beta04-filters select::picker(select),
+  .beta04-panel select,.beta04-panel select::picker(select),
+  .region-news-dialog select,.region-news-dialog select::picker(select){appearance:base-select}
+  .beta04-filters select::picker(select),.beta04-panel select::picker(select),.region-news-dialog select::picker(select){background:#203b50;color:#edf5fb;border:1px solid #617b90;border-radius:6px;font-size:13px;max-height:min(360px,55dvh);overflow:auto;max-width:calc(100vw - 24px)}
+  .beta04-filters select option,.beta04-panel select option,.region-news-dialog select option{padding:9px;min-height:38px;white-space:normal;overflow-wrap:anywhere}
+  .beta04-filters select option:checked,.beta04-panel select option:checked,.region-news-dialog select option:checked{background:#295872;color:#fff}
+  .beta04-filters select option:not(:disabled):hover,.beta04-panel select option:not(:disabled):hover,.region-news-dialog select option:not(:disabled):hover{background:#29465c}
+  .beta04-filters select selectedcontent,.beta04-panel select selectedcontent,.region-news-dialog select selectedcontent{white-space:normal;overflow-wrap:anywhere;text-align:left}
+}

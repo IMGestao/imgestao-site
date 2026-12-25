@@ -1,69 +1,132 @@
-import {useState} from "react";
-import {Link} from "react-router-dom";
-import PeriodFilter from "./PeriodFilter";
-import {formatMonth} from "./periodFormat";
-import {topics,axes,colors} from "./topics";
-import data from "./afp-display.json";
+import ContextualReview from "./ContextualReview";
+import {useEffect,useState} from "react";
+import {Link,useLocation,useSearchParams} from "react-router-dom";
+import edition from "./market-weekly-summary.json";
+import cube from "./market-weekly-cube.json";
+import geographyAudit from "./market-geography-audit.json";
+import origins from "./market-weekly-origins.json";
+import subjectOrigins from "./market-weekly-subject-origins.json";
+import PublisherMap from "./PublisherMap";
+import CalendarMarket from "./CalendarMarket";
+import historyData from "./afp-display.json";
 import {readEdition,seriesFor} from "./afpMetrics";
+import {validateCube,validateRegions,validateSubjectRegions,validateGeographyAudit,projectCube,emptyWeekFilters,relevanceLabels} from "./marketWeeklyMetrics";
+import {topics} from "./topics";
+import PeriodFilter from "./PeriodFilter";
+import AfpReferences from "./AfpReferences";
+import OtherMarketNews from "./OtherMarketNews";
+import {formatMonth} from "./periodFormat";
+import "./beta04.css";
 import "./afp.css";
+import "./publisher-map.css";
 
-const edition=readEdition(data,topics);
-const {months}=edition;
-const fmt=n=>n.toLocaleString("pt-BR");
-const pct=(v,n)=>n?(v/n).toLocaleString("pt-BR",{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2}):"Indisponível";
-export default function MarketDashboard(){
-  const [channel,setChannel]=useState("all"),[axis,setAxis]=useState(-1),[topic,setTopic]=useState(-1);
-  const [start,setStart]=useState(0),[end,setEnd]=useState(11),[volume,setVolume]=useState(false);
-  const rows=seriesFor(edition,start,end,channel);
-  const hit=r=>topic>=0?r.counts[topic]:axis>=0?r.axes[axis]:r.matches;
-  const sum=fn=>rows.reduce((s,r)=>s+fn(r),0);
-  const urls=sum(r=>r.urls),matches=sum(hit);
-  const label=topics[topic]?.name||axes[axis]||"Todos os temas";
-  const ranking=topics.map((t,i)=>({...t,i,n:sum(r=>r.counts[i])})).filter(t=>axis<0||axis===t.axis).sort((a,b)=>b.n-a.n||a.i-b.i);
-  const value=r=>volume?r.urls:hit(r);
-  const max=Math.max(1,...rows.map(value));
-  const clear=()=>{setChannel("all");setAxis(-1);setTopic(-1);setStart(0);setEnd(11);setVolume(false)};
-  const chooseAxis=i=>{setAxis(i);setTopic(-1);setVolume(false)};
-  const chooseTopic=i=>{setTopic(i);setVolume(false)};
-  return <div className="market-dashboard afp">
-    <div className="afp-heading"><h2>Agence France-Presse <span>AFP</span></h2><p>Piloto de mercado · {formatMonth(months[start])} a {formatMonth(months[end])}</p></div>
-    <div className="beta04-layout">
-      <aside className="beta04-filters"><details open><summary>Filtros de exploração</summary>
-        <label htmlFor="market-source">Local de publicação</label>
-        <select id="market-source" value={channel} onChange={e=>setChannel(e.target.value)}><option value="all">Todos os canais</option><option value="0">Domínios da AFP</option><option value="1">Outros sites com crédito AFP</option></select>
-        <PeriodFilter months={months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
-        <label htmlFor="market-axis">Eixo estratégico</label><select id="market-axis" value={axis} onChange={e=>chooseAxis(+e.target.value)}><option value="-1">Todos os eixos</option>{axes.map((a,i)=><option key={a} value={i}>{a}</option>)}</select>
-        <label htmlFor="market-theme">Tema</label><select id="market-theme" value={topic} onChange={e=>chooseTopic(+e.target.value)}><option value="-1">Todos os temas</option>{topics.map((t,i)=>(axis<0||t.axis===axis)&&<option key={t.id} value={i}>{t.name}</option>)}</select>
-        <button type="button" className="beta04-reset" onClick={clear}>Limpar filtros</button>
-      </details></aside>
-      <div className="beta04-content">
-        <div className="beta04-kpis" aria-live="polite">{[
-          ["URLs observadas",fmt(urls),"No canal e período"],
-          ["URLs com correspondência",fmt(matches),label],
-          ["Participação",pct(matches,urls),"Das URLs observadas"],
-          ["Meses com registros",rows.filter(r=>r.urls>0).length+" de "+rows.length,"Cobertura do canal"]
-        ].map(([name,n,note],i)=><article key={name}><span>{name}</span><strong id={"market-kpi-"+i}>{n}</strong><small>{note}</small></article>)}</div>
-        <section className="beta04-panel" id="market-evolution">
-          <div className="afp-head"><h2>Evolução mensal</h2><div className="afp-switch">{["Correspondências","URLs observadas"].map((v,i)=><button type="button" key={v} aria-pressed={volume===!!i} onClick={()=>setVolume(!!i)}>{v}</button>)}</div></div>
-          <p className="beta04-muted">{volume?"Todos os títulos do canal selecionado":label}</p>
-          <div className="afp-plot">{rows.map(r=><div key={r.month} className="afp-column" title={formatMonth(r.month)+" · "+fmt(value(r))}>
-            <strong>{fmt(value(r))}</strong><i style={{height:(value(r)/max*130)+"px",background:volume?"#91c7fa":"#78d9c3"}}/><span>{formatMonth(r.month).slice(0,3)} <small>{r.month.slice(2,4)}</small></span>
-          </div>)}</div>
-          <details className="afp-table"><summary>Ver valores mensais</summary><table><thead><tr><th>Mês</th><th>URLs</th><th>Com correspondência</th><th>Participação</th></tr></thead><tbody>{rows.map(r=><tr key={r.month}><th scope="row">{formatMonth(r.month)}</th><td>{fmt(r.urls)}</td><td>{fmt(hit(r))}</td><td>{pct(hit(r),r.urls)}</td></tr>)}</tbody></table></details>
-        </section>
-        <section className="beta04-panel"><h2>Correspondências por eixo</h2>
-          <div className="afp-axes">{axes.map((a,i)=><button key={a} type="button" aria-pressed={axis===i} style={{"--accent":colors[i]}} onClick={()=>chooseAxis(axis===i?-1:i)}>{a}<strong>{fmt(sum(r=>r.axes[i]))}</strong></button>)}</div>
-        </section>
-        <section className="beta04-panel" id="market-themes"><div className="afp-head"><h2>Incidências por tema</h2><Link to="/observatorio/temas/?origem=mercado">Abrir temas estratégicos</Link></div>
-          <p className="beta04-muted">Selecione um tema para ver sua evolução. Os valores abaixo usam o período, o canal e o eixo selecionados.</p>
-          {ranking.map(t=><button type="button" className="afp-row" key={t.id} aria-pressed={topic===t.i} onClick={()=>chooseTopic(topic===t.i?-1:t.i)}><span>{t.name}</span><span><i style={{background:colors[t.axis],width:t.n/Math.max(1,ranking[0].n)*100+"%"}}/></span><strong>{fmt(t.n)}</strong></button>)}
-        </section>
-        <details className="beta04-panel"><summary>Fonte e critérios de contagem</summary>
-          <p>Fonte: <a href="https://blog.gdeltproject.org/announcing-the-gdelt-article-list-rss-feed/">GDELT Article List</a>. Cada URL distinta por domínio conta uma vez, no primeiro mês observado no período anual. A data pode ser de publicação ou detecção. Uma mesma notícia em sites diferentes conta separadamente.</p>
-          <p>O recorte inclui afp.com e seus subdomínios, além de páginas de outros sites cujo campo de autoria indica exclusivamente AFP, Agence France-Presse ou Agence France Presse. A cobertura é parcial. Zero indica ausência de registros no recorte.</p>
-          <p>A classificação procura termos nos títulos em português, inglês, espanhol, francês, alemão e italiano. Um título pode corresponder a mais de um tema. A revisão semântica está pendente.</p>
-        </details>
+const format=count=>count.toLocaleString("pt-BR");
+const percent=(count,total)=>total?(count/total).toLocaleString("pt-BR",{style:"percent",maximumFractionDigits:2}):"Indisponível";
+const history=readEdition(historyData,topics);
+
+function HistoricalCoverage(){
+  const [params]=useSearchParams();
+  const expanded=params.get("historico")==="outras";
+  useEffect(()=>{
+    if(!expanded)return;
+    const frame=requestAnimationFrame(()=>document.getElementById("history-other-news")?.scrollIntoView({block:"start"}));
+    return ()=>cancelAnimationFrame(frame);
+  },[expanded]);
+  const [start,setStart]=useState(0),[end,setEnd]=useState(11),[channel,setChannel]=useState("all"),[topic,setTopic]=useState("all");
+  const rows=seriesFor(history,start,end,channel),sum=key=>rows.reduce((n,r)=>n+r[key],0);
+  const total=sum("urls"),matches=sum("matches");
+  const expected=topic==="all"?matches:rows.reduce((n,r)=>n+r.counts[topics.findIndex(t=>t.id===topic)],0);
+  return <section className="beta04-panel" id="market-history" aria-labelledby="market-history-title">
+      <Link to="/observatorio/?dados=mercado">Voltar à edição semanal</Link>
+      <h2 id="market-history-title">Histórico de notícias da AFP</h2>
+      <p className="beta04-muted">De dezembro de 2025 a novembro de 2026</p>
+      <p className="beta04-muted">Recorte histórico de publicações com crédito ou domínio da Agence France-Presse, uma das agências monitoradas. Os períodos se sobrepõem à edição semanal. A união por URL ainda não foi reconciliada: não somamos estes registros ao total semanal. As demais agências ainda não têm cobertura anual consolidada.</p>
+      <div className="afp-reference-filters">
+        <label>Canal observado<select id="history-channel" value={channel} onChange={e=>setChannel(e.target.value)}><option value="all">Todos</option><option value="0">Domínios próprios</option><option value="1">Crédito em outros veículos</option></select></label>
+        <label>Tema candidato<select id="history-theme" value={topic} onChange={e=>setTopic(e.target.value)}><option value="all">Todos os temas</option>{topics.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label>
+        <button className="afp-more" type="button" onClick={()=>{setStart(0);setEnd(11);setChannel("all");setTopic("all")}}>Limpar filtros históricos</button>
       </div>
+      <PeriodFilter showPresets={false} months={history.months} start={start} end={end} onStart={setStart} onEnd={setEnd}/>
+      <div className="beta04-kpis">
+        <article><span>URLs observadas no histórico</span><strong id="history-total">{format(total)}</strong></article>
+        <article><span>Correspondências lexicais</span><strong id="history-matches">{format(matches)}</strong><small>Não validadas semanticamente</small></article>
+      </div>
+      <div className="afp-table"><table><thead><tr><th scope="col">Mês observado</th><th scope="col">URLs</th><th scope="col">Correspondências</th></tr></thead><tbody>{rows.map(r=><tr key={r.month}><th scope="row">{formatMonth(r.month)}</th><td>{format(r.urls)}</td><td>{format(r.matches)}</td></tr>)}</tbody></table></div>
+      <AfpReferences key={[start,end,channel,topic].join("|")} id="history-references" title="Referências históricas recuperadas" edition={history} expected={expected} filters={{start:history.months[start],end:history.months[end],channel,topic:topic==="all"?null:topic}}/>
+      <OtherMarketNews edition={history} start={start} end={end} channel={channel} id="history-other-news" expanded={expanded}/>
+  </section>;
+}
+
+export default function MarketDashboard(){
+  const [filters,setFilters]=useState({...emptyWeekFilters});
+  const [geographyMode,setGeographyMode]=useState("subject");
+  const [params]=useSearchParams();
+  const {hash}=useLocation();
+  if(params.get("revisao")==="1")return <ContextualReview/>;
+  if(params.get("edicao")==="2026")return <CalendarMarket/>;
+  if(params.has("historico")||["#market-history","#history-references","#history-other-news"].includes(hash)){
+    return <div className="afp"><HistoricalCoverage/></div>;
+  }
+  if(!validateCube(cube,edition,topics))return <section className="beta04-panel" role="alert">Edição de mercado indisponível: falha de reconciliação dos indicadores.</section>;
+  const editorial=validateRegions(origins,cube)?origins:null;
+  const geo=geographyMode==="subject"?(validateSubjectRegions(subjectOrigins,cube)?subjectOrigins:null):editorial;
+  const selected=projectCube(cube,edition,filters,geo);
+  const agencyOptions=[...edition.agencies].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
+  const change=(dimension,key)=>setFilters(old=>({...old,[dimension]:key}));
+  const categoryScope=filters.category==="all"?selected:projectCube(cube,edition,{...filters,category:"all"},geo);
+  const categoryColors=["#438ecb","#c89a52","#35a889","#8b78bb","#668ea2"];
+  const categoryRanking=edition.categories.map((category,index)=>({
+    ...category,count:categoryScope.category[category.label],color:categoryColors[index%categoryColors.length],
+  })).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"pt-BR"));
+  const toggleCategory=label=>change("category",filters.category===label?"all":label);
+  return <div className="market-dashboard afp beta04-layout">
+    <aside className="beta04-filters" id="market-explore" aria-labelledby="market-filters-title">
+      <details open>
+        <summary id="market-filters-title">Filtros de exploração</summary>
+        <div className="market-filter-fields">
+          <div>
+            <label htmlFor="market-agency">Agência</label>
+            <select id="market-agency" value={filters.agency} onChange={e=>change("agency",e.target.value)}>
+              <button type="button"><selectedcontent /></button>
+              <option value="all">Todas</option>
+              {agencyOptions.map(({id,name})=><option key={id} value={id}>
+                {id==="dpa"?<span>dpa (<em>Deutsche Presse-Agentur</em>)</span>:name}
+              </option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="market-category">Assunto IPTC</label>
+            <select id="market-category" value={filters.category} onChange={e=>change("category",e.target.value)}><option value="all">Todos</option>{[...edition.categories].sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")).map(r=><option key={r.label} value={r.label}>{r.name}</option>)}</select>
+          </div>
+          <div>
+            <label htmlFor="market-day">Dia observado</label>
+            <select id="market-day" value={filters.day} onChange={e=>change("day",e.target.value)}><option value="all">Toda a semana</option>{edition.daily.map(r=><option key={r.date} value={r.date}>{r.date.split("-").reverse().join("/")}</option>)}</select>
+          </div>
+          <div>
+            <label htmlFor="market-status">Aderência à IM</label>
+            <select id="market-status" value={filters.status} onChange={e=>change("status",e.target.value)}><option value="all">Todas as situações</option>{Object.entries(relevanceLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
+          </div>
+        </div>
+        <button className="beta04-reset" type="button" onClick={()=>setFilters({...emptyWeekFilters})}>Limpar filtros</button>
+      </details>
+      <Link className="history-shortcut" to="/observatorio/?dados=mercado&revisao=1">Consultar revisão das classificações</Link>
+      <Link className="history-shortcut" to="/observatorio/?dados=mercado&edicao=2026">Explorar notícias de 2026</Link>
+      <Link className="history-shortcut" to="/observatorio/?dados=mercado&historico=afp">Consultar histórico da AFP</Link>
+    </aside>
+    <div className="beta04-content">
+      {geo?<PublisherMap key={geographyMode} mode={geographyMode} onMode={mode=>{setGeographyMode(mode);setFilters(old=>({...old,region:null}))}} evidence={geo.evidence} audit={validateGeographyAudit(geographyAudit,editorial,cube)?geographyAudit:null} counts={selected.regions} period={edition.period} region={filters.region}
+        filters={filters} cube={cube} edition={edition} geo={geo} onSelect={code=>change("region",code)}/>:<p role="alert">Origem geográfica indisponível para esta edição.</p>}
+      {selected.total===0&&<p className="beta04-muted" role="status">Nenhum registro observado para essa combinação.</p>}
+      <section id="market-categories" className="beta04-panel" aria-labelledby="market-map-title">
+        <h2 id="market-map-title">Mapa de assuntos de mercado</h2>
+        <p className="beta04-muted">Distribuição pelo assunto principal na classificação preliminar IPTC. Base de comparação de {format(categoryScope.total)} notícias após os filtros de agência, região, dia e aderência à IM.</p>
+        <div className="beta04-map market-topic-map">
+          {categoryRanking.map(category=><button type="button" key={category.label} aria-pressed={filters.category===category.label}
+            style={{"--tile":category.color}} onClick={()=>toggleCategory(category.label)}>
+            <span>{category.name}</span><strong>{format(category.count)}</strong><small>{percent(category.count,categoryScope.total)}</small>
+          </button>)}
+        </div>
+      </section>
     </div>
   </div>;
 }

@@ -1,0 +1,190 @@
+{
+  "period": "1 a 7 de novembro de 2026",
+  "total": 14203,
+  "agencies": [
+    {
+      "id": "ap",
+      "name": "Associated Press",
+      "count": 3840
+    },
+    {
+      "id": "reuters",
+      "name": "Reuters",
+      "count": 2437
+    },
+    {
+      "id": "agencia_brasil",
+      "name": "Agência Brasil",
+      "count": 613
+    },
+    {
+      "id": "afp",
+      "name": "Agence France-Presse",
+      "count": 1550
+    },
+    {
+      "id": "efe",
+      "name": "EFE",
+      "count": 2129
+    },
+    {
+      "id": "dpa",
+      "name": "dpa",
+      "count": 3634
+    }
+  ],
+  "categories": [
+    {
+      "label": "disaster, accident and emergency incident",
+      "name": "Desastres, acidentes e emergências",
+      "count": 1012
+    },
+    {
+      "label": "arts, culture, entertainment and media",
+      "name": "Artes, cultura, entretenimento e mídia",
+      "count": 1243
+    },
+    {
+      "label": "politics",
+      "name": "Política",
+      "count": 4479
+    },
+    {
+      "label": "sport",
+      "name": "Esportes",
+      "count": 1192
+    },
+    {
+      "label": "society",
+      "name": "Sociedade",
+      "count": 1765
+    },
+    {
+      "label": "science and technology",
+      "name": "Ciência e tecnologia",
+      "count": 731
+    },
+    {
+      "label": "education",
+      "name": "Educação",
+      "count": 241
+    },
+    {
+      "label": "economy, business and finance",
+      "name": "Economia, negócios e finanças",
+      "count": 1259
+    },
+    {
+      "label": "environment",
+      "name": "Meio ambiente",
+      "count": 238
+    },
+    {
+      "label": "weather",
+      "name": "Tempo",
+      "count": 311
+    },
+    {
+      "label": "crime, law and justice",
+      "name": "Crime, direito e justiça",
+      "count": 753
+    },
+    {
+      "label": "health",
+      "name": "Saúde",
+      "count": 279
+    },
+    {
+      "label": "religion",
+      "name": "Religião",
+      "count": 55
+    },
+    {
+      "label": "conflict, war and peace",
+      "name": "Conflito, guerra e paz",
+      "count": 132
+    },
+    {
+      "label": "lifestyle and leisure",
+      "name": "Estilo de vida e lazer",
+      "count": 225
+    },
+    {
+      "label": "labour",
+      "name": "Trabalho",
+      "count": 167
+    },
+    {
+      "label": "human interest",
+      "name": "Interesse humano",
+      "count": 121
+    }
+  ],
+  "candidates": {
+    "TOP-001": 5,
+    "TOP-002": 7,
+    "TOP-003": 2,
+    "TOP-004": 1,
+    "TOP-005": 0,
+    "TOP-006": 1,
+    "TOP-007": 0,
+    "TOP-008": 0,
+    "TOP-009": 0,
+    "TOP-010": 0,
+    "TOP-011": 0,
+    "TOP-012": 0,
+    "TOP-013": 3,
+    "TOP-014": 0,
+    "TOP-015": 0,
+    "TOP-016": 0,
+    "TOP-017": 0,
+    "TOP-018": 0,
+    "TOP-019": 0
+  },
+  "source": "https://github.com/IMGestao/imgestao-site/actions/runs/50837814017",
+  "periodStart": "2026-11-01",
+  "periodEnd": "2026-11-07",
+  "daily": [
+    {
+      "date": "2026-11-01",
+      "count": 1499
+    },
+    {
+      "date": "2026-11-02",
+      "count": 2063
+    },
+    {
+      "date": "2026-11-03",
+      "count": 2296
+    },
+    {
+      "date": "2026-11-04",
+      "count": 2646
+    },
+    {
+      "date": "2026-11-05",
+      "count": 2420
+    },
+    {
+      "date": "2026-11-06",
+      "count": 1869
+    },
+    {
+      "date": "2026-11-07",
+      "count": 1410
+    }
+  ],
+  "relevance": {
+    "strategic_candidate": 18,
+    "no_candidate": 13733,
+    "review": 452,
+    "insufficient_metadata": 0
+  },
+  "references": {
+    "status": "private_pending_approval",
+    "residualCount": 14185,
+    "unlinked": 0,
+    "publishable": false,
+    "source": "https://github.com/IMGestao/imgestao-site/actions/runs/50916322310"
+  }
+}
