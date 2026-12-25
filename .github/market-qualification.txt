@@ -1,0 +1,2 @@
+2026-12-17: owner requested qualification of all 6995 monthly market candidate domains. Run all private joins with public Wikidata evidence, no new BigQuery query, no publication or activation, write one bounded immutable private R2 object.
+MARKET_QUALIFICATION_202611_V1

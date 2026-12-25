@@ -1,0 +1,76 @@
+# Investigar páginas institucionais descobertas com checkpoints existentes.
+MARKET_EDITORIAL_ORIGIN_202611_V3
+# Minimal public article hyperlinks for the requested continent popup in preview.
+MARKET_REGION_DRILLDOWN_20261101_V1
+# Reconcile subject geography from existing Silver and Gold.
+MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+# Restrict ambiguous named persons before retry.
+MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+# Eliminate homonyms and publisher SEO suffixes found in quality sample.
+MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+
+# Advance calendar months within remaining daily and project allocations.
+MARKET_CALENDAR_2026_V1
+
+# Retry remaining calendar months using verified monthly checkpoints and current quota.
+MARKET_CALENDAR_2026_V1
+
+# Reclassify ambiguous regional references by primary subject or explicit event location.
+MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+
+# Bounded RSS, sitemap and public GKG metadata ingestion.
+MARKET_PUBLIC_METADATA_V1
+
+# Balance RSS and sitemap sources in the bounded public metadata batch.
+MARKET_PUBLIC_METADATA_V1
+
+# Resume balanced source batches with immutable content-based cursors.
+MARKET_PUBLIC_METADATA_V1
+
+# Validate live cursor advancement and complete empty GKG checkpoints.
+MARKET_PUBLIC_METADATA_V1
+
+# Candidate agency metadata pilot; no BigQuery or source activation.
+MARKET_AGENCY_CANDIDATES_V1
+
+# Resume remaining calendar months after quota renewal
+MARKET_CALENDAR_2026_V1
+
+# Continue balanced public RSS sitemap and GDELT metadata collection
+MARKET_PUBLIC_METADATA_V1
+
+# Reconcile the verified annual calendar with the existing geographic rules.
+MARKET_CALENDAR_VIEW_BUILD_V1
+
+# Publish the verified annual geographic artifact into the existing preview branch.
+MARKET_CALENDAR_VIEW_PUBLISH_V1
+
+# Integrate after the annual dialog passed the component lint correction.
+MARKET_CALENDAR_VIEW_PUBLISH_V1
+
+# Validate the existing candidate sample, publisher evidence and preview metadata.
+MARKET_CANDIDATE_VALIDATION_V1
+
+# Correct RSS path eligibility and reuse unchanged checks from the same-day verified batch.
+MARKET_CANDIDATE_VALIDATION_V1
+
+# Integrate the explicitly authorized technical-ready pilot references in preview.
+MARKET_CANDIDATE_INTEGRATE_V1
+
+# Audit all existing annual references with multilingual geographic and AI evidence.
+MARKET_MULTILINGUAL_RECALIBRATION_AUDIT_V1
+
+# Publish only the exact audited edition after total and metadata checks.
+MARKET_MULTILINGUAL_RECALIBRATION_APPLY_V1
+
+# Review existing metadata without collection, inference or indicator changes.
+MARKET_SEMANTIC_REVIEW_V1
+
+# Reconcile explicit rejections separately from model deferrals; prepare disjoint next batch.
+MARKET_SEMANTIC_REVIEW_V1
+
+# Correct dated test fixture before evaluating the next-queue contract.
+MARKET_SEMANTIC_REVIEW_V1
+
+# Evaluate 120 frozen assisted decisions against the pre-review shadow policy; preserve indicators.
+MARKET_SEMANTIC_REVIEW_V1

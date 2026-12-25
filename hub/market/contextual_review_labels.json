@@ -1,0 +1,960 @@
+{
+  "schema": 1,
+  "sampleSha256": "7b4ae161246193650a9308928c8df331098ea437d655b48ac55b1ad4d220f84c",
+  "reviewerType": "ai_assisted_preliminary",
+  "evidenceScope": "published_headlines_only",
+  "humanValidated": false,
+  "reviewDate": "2026-12-24",
+  "decisions": [
+    {
+      "case": "C001",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A ampliação de estradas rurais é infraestrutura pública; o título não descreve práticas de gestão organizacional.",
+      "evidence": "naik taraf jalan luar bandar"
+    },
+    {
+      "case": "C002",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O foco é a situação econômica e social de um estado e sua política; não há prática de gestão empresarial demonstrada.",
+      "evidence": "bonanza económica, crisis social"
+    },
+    {
+      "case": "C003",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "As negociações são diplomáticas e militares; não tratam de planejamento estratégico de uma organização.",
+      "evidence": "Verhandlungen mit Ukraine und Russland"
+    },
+    {
+      "case": "C004",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O plano citado é diplomático, relacionado ao estreito e a negociações nucleares, sem aderência organizacional.",
+      "evidence": "resume nuclear talks"
+    },
+    {
+      "case": "C005",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A criação de vagas para chips é uma decisão empresarial, mas faltam objetivos e evidências de estratégia ou inovação.",
+      "evidence": "200 Stellen für Chipgeschäft"
+    },
+    {
+      "case": "C006",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "Resiliência climática pode envolver riscos, mas o título não demonstra gestão estruturada de riscos organizacionais.",
+      "evidence": "climate resilience"
+    },
+    {
+      "case": "C007",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O assunto é remuneração do trabalho após protestos; não há produtividade ou gestão de pessoas demonstrada.",
+      "evidence": "garment sector pay"
+    },
+    {
+      "case": "C008",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A exigência ambiental sobre os planos não permite confirmar controles de compliance ou gestão de riscos empresariais.",
+      "evidence": "Umweltbehörde will Nachbesserungen"
+    },
+    {
+      "case": "C009",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título menciona empresas privadas e competitividade, mas não explicita as escolhas ou práticas que a sustentam.",
+      "evidence": "民企不断提升竞争力"
+    },
+    {
+      "case": "C010",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Roteiros da conferência climática e passagem à ação política não demonstram execução de estratégia organizacional.",
+      "evidence": "COP30"
+    },
+    {
+      "case": "C011",
+      "iptc": "science and technology",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Trata de descoberta paleontológica, sem evidência de inovação organizacional ou de um dos demais temas.",
+      "evidence": "glóbulos rojos fosilizados"
+    },
+    {
+      "case": "C012",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Prêmio e manifestações relacionados ao Irã não demonstram liderança empresarial ou governança corporativa.",
+      "evidence": "Irans Volk"
+    },
+    {
+      "case": "C013",
+      "iptc": "crime, law and justice",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A condenação de um ativista é assunto judicial e político; não comprova compliance organizacional.",
+      "evidence": "sentenced to 10 more years"
+    },
+    {
+      "case": "C014",
+      "iptc": "sport",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O título mundial é esportivo, sem relação com liderança ou desempenho organizacional.",
+      "evidence": "Fórmula 1"
+    },
+    {
+      "case": "C015",
+      "iptc": "sport",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A referência ao Manresa descreve desempenho esportivo; não apresenta gestão empresarial.",
+      "evidence": "El Manresa"
+    },
+    {
+      "case": "C016",
+      "iptc": "crime, law and justice",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "Há ataque cibernético, mas não evidência de gestão estruturada de riscos, governança de dados ou compliance.",
+      "evidence": "Hacker-Angriffe"
+    },
+    {
+      "case": "C017",
+      "iptc": "sport",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A trajetória de um jogador até o futebol profissional não constitui evidência de tema de gestão.",
+      "evidence": "fútbol profesional"
+    },
+    {
+      "case": "C018",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A seleção de recenseadores descreve recrutamento; o título não avalia liderança, produtividade ou processos.",
+      "evidence": "recenseadores temporários"
+    },
+    {
+      "case": "C019",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A notícia trata de greve e relações trabalhistas, sem prática de gestão da mudança demonstrada.",
+      "evidence": "Warnstreik"
+    },
+    {
+      "case": "C020",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "É uma cotação de índice de mercado, sem conteúdo de gestão organizacional no título.",
+      "evidence": "KOSPI"
+    },
+    {
+      "case": "C021",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A parceria comercial está explícita, mas seu objetivo estratégico e os efeitos operacionais não aparecem no título.",
+      "evidence": "Partnerschaft mit Auftragsfertiger"
+    },
+    {
+      "case": "C022",
+      "iptc": "lifestyle and leisure",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Resultado e prêmio de loteria não demonstram aderência aos temas organizacionais.",
+      "evidence": "Mega-Sena"
+    },
+    {
+      "case": "C023",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-003"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O programa de redução de gastos da BMW constitui evidência explícita de busca de eficiência de recursos organizacionais.",
+      "evidence": "Sparprogramm"
+    },
+    {
+      "case": "C024",
+      "iptc": "labour",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O limite obrigatório de jornada dos residentes e a mudança de remuneração estabelecem obrigações trabalhistas para os serviços de saúde.",
+      "evidence": "guardias de los residentes"
+    },
+    {
+      "case": "C025",
+      "iptc": "crime, law and justice",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O pedido de penas para fogos ilegais é assunto de segurança e legislação penal, sem compliance empresarial.",
+      "evidence": "Strafen für illegale Böller"
+    },
+    {
+      "case": "C026",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A marcha contra políticas e crise econômica descreve mobilização política.",
+      "evidence": "march in Tunis"
+    },
+    {
+      "case": "C027",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título identifica um programa de televisão, mas não explica se as ideias discutidas representam inovação efetiva.",
+      "evidence": "Die Millionenidee"
+    },
+    {
+      "case": "C028",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A preparação de força antiterrorismo é ação de segurança regional, sem estratégia empresarial demonstrada.",
+      "evidence": "counter-terrorism force"
+    },
+    {
+      "case": "C029",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A tramitação da maioridade penal é atividade legislativa; não é compliance organizacional.",
+      "evidence": "maioridade penal"
+    },
+    {
+      "case": "C030",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A venda de ações e o nome Anthropic não comprovam conteúdo sobre sistemas de IA ou práticas de gestão estratégica.",
+      "evidence": "vender hasta US$ 3.500 millones en acciones"
+    },
+    {
+      "case": "C031",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A afirmação de força militar não demonstra eficiência operacional empresarial ou liderança organizacional.",
+      "evidence": "Iranian forces"
+    },
+    {
+      "case": "C032",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O orçamento de políticas sociais e investimentos públicos não demonstra gestão de portfólio de iniciativas organizacionais.",
+      "evidence": "política social e inversión"
+    },
+    {
+      "case": "C033",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O acordo trabalhista e a paz sindical não evidenciam liderança ou gestão da mudança no título.",
+      "evidence": "Tariffrieden"
+    },
+    {
+      "case": "C034",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O pedido de ajustes ambientais não informa os controles ou processos da organização responsável.",
+      "evidence": "Umweltbehörde will Nachbesserungen"
+    },
+    {
+      "case": "C035",
+      "iptc": "sport",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A fala de um treinador sobre a equipe é contexto esportivo, sem liderança empresarial demonstrada.",
+      "evidence": "Coach White"
+    },
+    {
+      "case": "C036",
+      "iptc": "society",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O pedido de justiça reparatória é uma questão social; não há governança corporativa demonstrada.",
+      "evidence": "reparatory justice"
+    },
+    {
+      "case": "C037",
+      "iptc": null,
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A interdição de rodovia pode ter diferentes causas; o título não informa assunto ou ação organizacional com precisão.",
+      "evidence": "Sperrung der A99"
+    },
+    {
+      "case": "C038",
+      "iptc": "sport",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A disponibilidade de um atleta para jogar é assunto esportivo.",
+      "evidence": "Einsatz von Antonio Nusa"
+    },
+    {
+      "case": "C039",
+      "iptc": "health",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O modelo de resposta climática do SUS pode envolver gestão, mas o título não identifica processos, riscos ou inovação específicos.",
+      "evidence": "Modelo do SUS de resposta"
+    },
+    {
+      "case": "C040",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Uma candidatura a capital cultural não comprova planejamento ou execução estratégica organizacional no título.",
+      "evidence": "Capital Europea de la Cultura"
+    },
+    {
+      "case": "C041",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A obrigação de atendimento humano nos SACs é uma exigência regulatória aplicável diretamente às empresas.",
+      "evidence": "obrigatório nos SACs das empresas"
+    },
+    {
+      "case": "C042",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A ampliação de aceitação de benefícios nas máquinas não explica se houve transformação digital ou obrigação regulatória.",
+      "evidence": "aceitos em mais maquininhas"
+    },
+    {
+      "case": "C043",
+      "iptc": "lifestyle and leisure",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Trata de escolhas de viagem nas festas, sem tema organizacional demonstrado.",
+      "evidence": "Urlaub statt Familienessen"
+    },
+    {
+      "case": "C044",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O afastamento de presidente por crise bancária é fato político, não governança corporativa.",
+      "evidence": "president’s removal"
+    },
+    {
+      "case": "C045",
+      "iptc": "disaster, accident and emergency incident",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O título relata mortes em explosão de fábrica; não descreve gestão estruturada de riscos ou controles.",
+      "evidence": "letupan kilang mercun"
+    },
+    {
+      "case": "C046",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A participação de populações indígenas no desenvolvimento não esclarece práticas de gestão da mudança de uma organização.",
+      "evidence": "involvement in development"
+    },
+    {
+      "case": "C047",
+      "iptc": "science and technology",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O comportamento biológico de polvos não é eficiência operacional nem inovação empresarial.",
+      "evidence": "Biologisches Phänomen"
+    },
+    {
+      "case": "C048",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O impeachment relacionado à crise bancária é um fato político, sem governança corporativa demonstrada.",
+      "evidence": "Pena impeached"
+    },
+    {
+      "case": "C049",
+      "iptc": "disaster, accident and emergency incident",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O navio chega ao estaleiro após acidente; o título não informa gestão de processos ou riscos.",
+      "evidence": "nach Unfall"
+    },
+    {
+      "case": "C050",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A transição energética e o emprego são tratados em nível de política econômica; faltam práticas organizacionais específicas.",
+      "evidence": "balanced energy transition"
+    },
+    {
+      "case": "C051",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "É uma previsão agregada de emprego e salários; não mede produtividade ou gestão de uma organização.",
+      "evidence": "US job growth"
+    },
+    {
+      "case": "C052",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A movimentação de preso em iniciativa de paz é assunto político e de conflito.",
+      "evidence": "peace push"
+    },
+    {
+      "case": "C053",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "As regras de água e energia dirigidas aos centros de dados constituem obrigações regulatórias para essa atividade.",
+      "evidence": "strict water, energy rules for data centre"
+    },
+    {
+      "case": "C054",
+      "iptc": "weather",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O título trata de previsão de tempestades, chuvas e neve, sem ação organizacional.",
+      "evidence": "lluvias fuertes"
+    },
+    {
+      "case": "C055",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A conferência e seus roteiros climáticos não comprovam execução de estratégia empresarial.",
+      "evidence": "COP30"
+    },
+    {
+      "case": "C056",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A reivindicação sindical sobre salário mínimo é assunto trabalhista; não demonstra liderança empresarial.",
+      "evidence": "les syndicats"
+    },
+    {
+      "case": "C057",
+      "iptc": "science and technology",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título descreve fabricantes de robôs, mas a metáfora sobre cérebro não permite confirmar IA ou tarefas automatizadas específicas.",
+      "evidence": "race for brains"
+    },
+    {
+      "case": "C058",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O restabelecimento de site e aplicativo não comprova transformação digital ou gestão de riscos estruturada.",
+      "evidence": "são normalizados"
+    },
+    {
+      "case": "C059",
+      "iptc": "health",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "São orientações de uso de aparelho auditivo, sem inovação ou prática de gestão demonstrada.",
+      "evidence": "Hörgerät"
+    },
+    {
+      "case": "C060",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A renúncia presidencial e sua apreciação pelo Congresso são fatos políticos.",
+      "evidence": "Congreso paraguayo"
+    },
+    {
+      "case": "C061",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A manutenção de programas sociais é decisão de política pública, sem estratégia empresarial explícita.",
+      "evidence": "programas sociales"
+    },
+    {
+      "case": "C062",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A verificação de clientes pode envolver controles, mas o título não demonstra governança de dados nem melhoria de processos.",
+      "evidence": "verification of affected customers"
+    },
+    {
+      "case": "C063",
+      "iptc": "education",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A segurança de exame e as regras de redação não constituem evidência de gestão de riscos empresariais no título.",
+      "evidence": "segurança da prova"
+    },
+    {
+      "case": "C064",
+      "iptc": "crime, law and justice",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O relato de família sobre homicídio não tem aderência aos temas organizacionais.",
+      "evidence": "killed pregnant woman"
+    },
+    {
+      "case": "C065",
+      "iptc": "education",
+      "themes": [
+        "TOP-014"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A adoção de plataforma educacional pelos estados para reduzir dependência de fornecedores evidencia mudança de prática apoiada em tecnologia digital.",
+      "evidence": "mit Bildungsplattform unabhängiger"
+    },
+    {
+      "case": "C066",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "As regras de biocombustíveis são mencionadas sem detalhar obrigações ou mecanismos de compliance nas organizações.",
+      "evidence": "biofuels rules"
+    },
+    {
+      "case": "C067",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A morte de soldado na fronteira é fato militar, sem liderança ou riscos organizacionais demonstrados.",
+      "evidence": "soldier died"
+    },
+    {
+      "case": "C068",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "Token pode designar diferentes produtos; o título isolado não permite confirmar IA ou classificar uma aplicação tecnológica.",
+      "evidence": "Token走进大众消费"
+    },
+    {
+      "case": "C069",
+      "iptc": "religion",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A viagem do papa é assunto religioso, sem tema organizacional demonstrado.",
+      "evidence": "El papa"
+    },
+    {
+      "case": "C070",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O índice de inflação é um indicador macroeconômico, sem prática organizacional descrita.",
+      "evidence": "inflación del 6,2 %"
+    },
+    {
+      "case": "C071",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A queda na produção de dramas e o pedido de apoio não medem a relação entre entregas e recursos nem eficiência.",
+      "evidence": "as output declines"
+    },
+    {
+      "case": "C072",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A elevação de metas anuais e a declaração de virada não descrevem o processo de planejamento ou execução estratégica.",
+      "evidence": "hebt die Jahresziele an"
+    },
+    {
+      "case": "C073",
+      "iptc": "disaster, accident and emergency incident",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O acidente aéreo não apresenta análise estruturada de riscos ou práticas de gestão.",
+      "evidence": "aircraft nosedives"
+    },
+    {
+      "case": "C074",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Os roteiros de conferência climática são ação política, sem execução estratégica empresarial demonstrada.",
+      "evidence": "COP30"
+    },
+    {
+      "case": "C075",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-001"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A reorganização do negócio da subsidiária Elli é uma escolha explícita sobre a configuração da atividade empresarial.",
+      "evidence": "stellt Geschäft neu auf"
+    },
+    {
+      "case": "C076",
+      "iptc": "science and technology",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O histórico do domínio .de descreve tecnologia; não demonstra transformação digital de uma organização.",
+      "evidence": "Technikgeschichte"
+    },
+    {
+      "case": "C077",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O litígio sobre um arco proposto por Trump não comprova governança ou compliance corporativos.",
+      "evidence": "legal block"
+    },
+    {
+      "case": "C078",
+      "iptc": "lifestyle and leisure",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A escolha de uma salsicha do ano é assunto de alimentação e consumo, sem inovação demonstrada.",
+      "evidence": "Wurst des Jahres"
+    },
+    {
+      "case": "C079",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A ratificação de acordo comercial é política econômica internacional, sem gestão organizacional explicitada.",
+      "evidence": "IEU-CEPA ratification"
+    },
+    {
+      "case": "C080",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "As alíquotas do Imposto Seletivo publicadas por medida provisória são obrigações tributárias aplicáveis às atividades reguladas.",
+      "evidence": "alíquotas do Imposto Seletivo"
+    },
+    {
+      "case": "C081",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O ataque militar não demonstra execução de estratégia empresarial.",
+      "evidence": "US strikes Iranian targets"
+    },
+    {
+      "case": "C082",
+      "iptc": "society",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A fome no Afeganistão é uma questão humanitária, sem prática gerencial organizacional demonstrada.",
+      "evidence": "Hunger in Afghanistan"
+    },
+    {
+      "case": "C083",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O título identifica explicitamente a utilização de inteligência artificial na montagem de filmes.",
+      "evidence": "inteligência artificial na montagem de filmes"
+    },
+    {
+      "case": "C084",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O acordo sindical que evita greve não demonstra práticas de gestão da mudança ou liderança empresarial.",
+      "evidence": "Keine Streikgefahr"
+    },
+    {
+      "case": "C085",
+      "iptc": "crime, law and justice",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O ataque a aplicativo é um incidente cibernético; o título não descreve gestão de riscos ou governança de dados.",
+      "evidence": "ataque informático masivo"
+    },
+    {
+      "case": "C086",
+      "iptc": null,
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "Um título genérico de efemérides não informa quais fatos são tratados nem permite classificar assunto ou tema.",
+      "evidence": "Today in history"
+    },
+    {
+      "case": "C087",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O elogio à liderança na inauguração de quartel não demonstra desenvolvimento de líderes ou gestão de equipes.",
+      "evidence": "commends Marwa’s leadership"
+    },
+    {
+      "case": "C088",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A contagem de votos é contexto eleitoral, sem liderança empresarial.",
+      "evidence": "Senate and governor’s races"
+    },
+    {
+      "case": "C089",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O apelo de legisladores pela cooperação é fato político internacional.",
+      "evidence": "lawmakers call for cooperation"
+    },
+    {
+      "case": "C090",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A mudança de nome da empresa, isoladamente, não demonstra transformação de operações nem gestão da mudança.",
+      "evidence": "heißt bald nur noch Healthineers"
+    },
+    {
+      "case": "C091",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A proposta de um polo dedicado à IA descreve condições para o desenvolvimento dessa tecnologia.",
+      "evidence": "AI haven"
+    },
+    {
+      "case": "C092",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-003"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O plano de reduzir custos anuais em 20% evidencia busca explícita de eficiência de recursos empresariais.",
+      "evidence": "reducir un 20% sus costes anuales"
+    },
+    {
+      "case": "C093",
+      "iptc": "science and technology",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A conclusão de experimento da NASA é pesquisa científica; não demonstra aplicação inovadora ou tema de gestão.",
+      "evidence": "Nasa-Experiment"
+    },
+    {
+      "case": "C094",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Navios atingidos por minas são contexto de conflito e segurança marítima, sem gestão de riscos organizacionais.",
+      "evidence": "minas en Ormuz"
+    },
+    {
+      "case": "C095",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A contestação de legislação por um país é política comercial, sem controles de compliance empresarial descritos.",
+      "evidence": "China rejects US law"
+    },
+    {
+      "case": "C096",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A identificação de vídeo falso produzido por IA é um impacto explícito de uso dessa tecnologia.",
+      "evidence": "AI fake"
+    },
+    {
+      "case": "C097",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título cita IA como setor de investimento; não esclarece aplicações, desenvolvimento ou impactos específicos da tecnologia.",
+      "evidence": "IA e defesa"
+    },
+    {
+      "case": "C098",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A crítica a juros e déficit fiscal é macroeconomia, sem gestão de riscos empresarial estruturada.",
+      "evidence": "rombo fiscal via juros"
+    },
+    {
+      "case": "C099",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O cronograma de obra associada ao presidente não demonstra gestão de portfólio ou execução estratégica organizacional.",
+      "evidence": "after end of his term"
+    },
+    {
+      "case": "C100",
+      "iptc": "disaster, accident and emergency incident",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O incêndio e a evacuação são fatos emergenciais; não há práticas de prevenção ou gestão de riscos descritas.",
+      "evidence": "60 Bewohner evakuiert"
+    },
+    {
+      "case": "C101",
+      "iptc": "weather",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título nomeia um fenômeno climático, mas não fornece contexto suficiente para avaliar aderência a temas organizacionais.",
+      "evidence": "EL NINO"
+    },
+    {
+      "case": "C102",
+      "iptc": "science and technology",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "Uma funcionalidade de automóvel está descrita, mas sua novidade e aplicação não são suficientemente contextualizadas.",
+      "evidence": "dreht im Stand"
+    },
+    {
+      "case": "C103",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O chamado à ação em conferência climática não demonstra execução de estratégia de uma organização.",
+      "evidence": "COP30"
+    },
+    {
+      "case": "C104",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A manifestação favorável ao xá é atividade política, sem liderança organizacional demonstrada.",
+      "evidence": "demonstrieren in Frankfurt"
+    },
+    {
+      "case": "C105",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A renúncia do presidente após crise bancária é fato político, sem governança corporativa demonstrada.",
+      "evidence": "Präsident Peña tritt"
+    },
+    {
+      "case": "C106",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A transformação da horticultura é mencionada sem explicitar inovação, automação ou gestão de adoção de novas práticas.",
+      "evidence": "vor einem Umbruch"
+    },
+    {
+      "case": "C107",
+      "iptc": "religion",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A mensagem do papa em uma missa é assunto religioso, sem tema de gestão demonstrado.",
+      "evidence": "primera misa"
+    },
+    {
+      "case": "C108",
+      "iptc": "health",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A elevação de risco sanitário não comprova gestão estruturada de riscos de uma organização.",
+      "evidence": "Vogelgrippe"
+    },
+    {
+      "case": "C109",
+      "iptc": "health",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O risco à saúde de um brinquedo é assunto de consumo e saúde, sem gestão de riscos empresariais descrita.",
+      "evidence": "Wie gefährlich"
+    },
+    {
+      "case": "C110",
+      "iptc": null,
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A chamada para manchetes de jornais não revela os assuntos das notícias e não permite classificação temática.",
+      "evidence": "Top headlines"
+    },
+    {
+      "case": "C111",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O apelo diplomático à comunidade ibero-americana não demonstra liderança empresarial.",
+      "evidence": "comunidad iberoamericana"
+    },
+    {
+      "case": "C112",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Comícios e disputa pelo controle legislativo são contexto eleitoral, sem liderança empresarial.",
+      "evidence": "Republicans fight"
+    },
+    {
+      "case": "C113",
+      "iptc": "society",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A circulação de migrantes nas fronteiras é questão social e regional; não demonstra tema organizacional.",
+      "evidence": "Haitians transiting Caribbean borders"
+    },
+    {
+      "case": "C114",
+      "iptc": "crime, law and justice",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A notícia trata de investigação e defesa em homicídio, sem compliance organizacional.",
+      "evidence": "Triple narchomicide"
+    },
+    {
+      "case": "C115",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O plano de limite de preço de combustível não explicita obrigações empresariais ou mecanismos de compliance.",
+      "evidence": "Spritpreisdeckel"
+    },
+    {
+      "case": "C116",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título propõe reflexão sobre o futuro regional, mas não revela escolhas ou planejamento de uma organização.",
+      "evidence": "Will we shape our future"
+    }
+  ]
+}

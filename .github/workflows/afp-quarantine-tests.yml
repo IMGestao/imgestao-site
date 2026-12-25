@@ -1,0 +1,24 @@
+name: AFP quarantine regression
+on:
+  push:
+    branches: [feature/market-bigquery-hf-poc]
+    paths:
+      - 'hub/market/afp_links.py'
+      - 'hub/market/test_afp_links.py'
+      - 'hub/market/news_contract.py'
+      - 'hub/market/test_news_contract.py'
+      - 'hub/market/news_ingest.py'
+      - 'hub/market/test_news_ingest.py'
+      - '.github/workflows/afp-quarantine-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest hub.market.test_afp_links hub.market.test_news_contract hub.market.test_news_ingest -v

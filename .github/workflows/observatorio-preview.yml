@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Localizar o Preview do commit
@@ -295,7 +295,7 @@ jobs:
             echo "Institutional aggregates not yet available"
             if [[ "$GITHUB_HEAD_REF" == "feature/observatorio-filtro-instituicao" ]]; then exit 1; fi
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: beta04-cloudflare-evidence

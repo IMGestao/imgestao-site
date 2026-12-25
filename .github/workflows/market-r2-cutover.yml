@@ -1,0 +1,51 @@
+name: Market - R2 cutover
+on:
+  push:
+    branches: [feature/market-bigquery-hf-poc]
+    paths: ['.github/market-r2-cutover.txt']
+permissions:
+  contents: read
+concurrency:
+  group: market-r2-cutover
+  cancel-in-progress: false
+jobs:
+  cutover:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test isolated migration without credentials
+        run: python3 -B -m unittest hub.market.test_r2_market_cutover -v
+      - name: Check configuration before transferring
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          if os.getenv("R2_MARKET_PRIVATE_CONFIRMED")!="yes":
+              raise SystemExit("BLOCKED: private market bucket and usage not confirmed")
+          if not all(os.getenv(n) for n in ("R2_MARKET_ACCOUNT_ID","R2_MARKET_ACCESS_KEY_ID","R2_MARKET_SECRET_ACCESS_KEY")):
+              raise SystemExit("BLOCKED: R2 market secrets not configured")
+          print("R2_CONFIGURATION_PRESENT")
+          PY
+      - name: Install S3 client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/r2-venv"
+          "$RUNNER_TEMP/r2-venv/bin/python" -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
+      - name: Transfer and verify only the audited market snapshots
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          "$RUNNER_TEMP/r2-venv/bin/python" -B -m hub.market.r2_market_cutover

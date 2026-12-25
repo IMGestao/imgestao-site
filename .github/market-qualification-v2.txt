@@ -1,0 +1,2 @@
+2026-12-17: augment v1 qualification of all 6995 private candidates with two archived CC BY directories and Wikidata news/consulting subclasses. Preserve v1; only bounded new private R2 result; no activation, no historical collection.
+MARKET_QUALIFICATION_202611_V2

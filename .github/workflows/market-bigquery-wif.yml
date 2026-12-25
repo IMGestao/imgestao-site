@@ -1,0 +1,1398 @@
+name: Market - BigQuery WIF authentication check
+on:
+  push:
+    branches: [feature/market-bigquery-hf-poc]
+    paths:
+      - '.github/market-bigquery-wif-check.txt'
+
+permissions: {}
+concurrency:
+  group: market-bigquery-wif-check
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && !contains(github.event.head_commit.message, 'MARKET_SEMANTIC_REVIEW_V1') && !contains(github.event.head_commit.message, 'MARKET_MULTILINGUAL_RECALIBRATION_') && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_INTEGRATE_V1') && !contains(github.event.head_commit.message, 'MARKET_CANDIDATE_VALIDATION_V1') && !contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_') && !contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') && !contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') && !contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') && !contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') && !contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 48
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 (Node.js 24)
+        with:
+          persist-credentials: false
+      - name: Install BigQuery client before requesting short-lived identity
+        run: |
+          python3 -m venv "$RUNNER_TEMP/bq-venv"
+          "$RUNNER_TEMP/bq-venv/bin/python" -m pip install --disable-pip-version-check --timeout 30 --retries 1 'google-cloud-bigquery>=3.30,<4'
+          echo "$RUNNER_TEMP/bq-venv/bin" >> "$GITHUB_PATH"
+      - name: AFP pilot tests and private R2 client before authentication
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AFP_OBSERVED_202512_202611_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_afp_annual_pilot hub.market.test_r2_market_cutover -v
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
+      - name: Prepare references mode
+        id: refs
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "AFP_LINKS_V1" ]; then
+            python3 -m pip install boto3==1.40.0
+            echo "active=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prepare private annual archive
+        id: archive
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "AFP_ARCHIVE_202512_202611_V1" ]; then
+            python3 -B -m unittest hub.market.test_afp_archive hub.market.test_news_ingest hub.market.test_afp_annual_pilot hub.market.test_afp_links -v
+            python3 -m pip install --disable-pip-version-check boto3==1.40.0
+            echo "active=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Authenticate using OIDC and restricted service account
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          # Resource identifiers only, not credentials; Google issues short-lived tokens.
+          project_id: im-knowledge-hub
+          workload_identity_provider: projects/374309601076/locations/global/workloadIdentityPools/im-github/providers/github-actions
+          service_account: im-bigquery-reader@im-knowledge-hub.iam.gserviceaccount.com
+          create_credentials_file: true
+          cleanup_credentials: true
+      - name: Reconcile and archive original private AFP records
+        if: steps.archive.outputs.active == 'yes' && github.run_attempt == 1
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+          AFP_READ_EXISTING_ONLY: 'yes'
+        run: python3 -B -m hub.market.afp_archive
+      - name: Verify authenticated job and estimate GAL query only
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          from google.cloud import bigquery
+          from hub.market.bigquery_discovery import discover, MAX_BYTES
+          client = bigquery.Client(project="im-knowledge-hub")
+          job = client.query("SELECT 1 AS ok", job_config=bigquery.QueryJobConfig(
+              maximum_bytes_billed=MAX_BYTES, job_timeout_ms=120000))
+          rows = list(job.result(timeout=150))
+          if len(rows) != 1 or rows[0].ok != 1:
+              raise RuntimeError("authentication check failed")
+          print("BIGQUERY_AUTH_OK")
+          result = discover(client, bigquery, datetime.date(2026, 11, 1), execute=False)
+          print("GAL_DRY_RUN", json.dumps(result))
+          if result["status"] != "dry_run_only":
+              raise SystemExit("GAL estimate exceeds pilot cap; no data query executed")
+          PY
+
+      - name: Global one-day GAL diagnostic (explicit pilot marker only)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "GLOBAL_GAL_20261101_POC_V1" ]; then
+            python3 -m hub.market.bigquery_global_day
+          else
+            echo "No global live query requested"
+          fi
+
+      - name: Global thematic discovery dry run (explicit marker only)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = "GLOBAL_THEME_DRY_20261101_V1" ]; then
+            python3 -m hub.market.bigquery_source_discovery --output "$RUNNER_TEMP/global-theme-dry.json"
+          else
+            echo "No thematic dry run requested"
+          fi
+
+      - name: Global thematic discovery live one-day pilot
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_LIVE_20261101_V1" ]; then
+            echo "No thematic live query requested"
+            exit 0
+          fi
+          # Read project-wide job metadata, no data query. Fail closed if not authorized.
+          python3 - <<'PY'
+          import datetime as dt
+          from google.cloud import bigquery
+          client = bigquery.Client(project="im-knowledge-hub")
+          now = dt.datetime.now(dt.timezone.utc)
+          start = now.replace(day=1,hour=0,minute=0,second=0,microsecond=0)-dt.timedelta(days=1)
+          count = used = 0
+          for job in client.list_jobs(all_users=True,min_creation_time=start,max_results=10001):
+              count += 1
+              if count > 10000:
+                  raise SystemExit("Blocked: incomplete project job audit")
+              if job.job_type != "query":
+                  continue
+              if job.state != "DONE":
+                  raise SystemExit("Blocked: concurrent query job")
+              billed = job.total_bytes_billed
+              if billed is None:
+                  if job.error_result:
+                      continue
+                  raise SystemExit("Blocked: missing query billing metadata")
+              used += billed
+          # Conservative project-local ceiling, not account-wide billing guarantee.
+          print("PROJECT_MONTH_JOB_BYTES",used,"JOBS_INSPECTED",count)
+          if used + 128*1024**2 > 900*1024**3:
+              raise SystemExit("Blocked: exceeds conservative project budget")
+          PY
+          python3 -m hub.market.bigquery_source_discovery --execute --approved-remaining-bytes 134217728 --output "$RUNNER_TEMP/global-theme-live.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          report=json.loads((Path(os.environ["RUNNER_TEMP"])/"global-theme-live.json").read_text())
+          # Public repository: limited diagnostic sample of domain names and counts only.
+          # Never expose titles, URLs, credentials or the full candidate report.
+          sample=[{k:r[k] for k in ("host","distinct_urls","candidate_urls","candidate_share","axes","themes")} for r in report["candidates"][:25]]
+          print("GLOBAL_THEME_SAMPLE",json.dumps(sample,ensure_ascii=True))
+          PY
+
+      - name: Gate weekly discovery and verify private destination
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_bigquery_source_week hub.market.dropbox_market_validate -v
+          python3 -B -m hub.market.source_discovery_private --preflight
+      - name: Run seven-day thematic discovery (1 GiB cap)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m hub.market.bigquery_source_week
+      - name: Persist and verify complete snapshot in private market Dropbox
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_THEME_WEEK_20261101_07_V2" ]; then exit 0; fi
+          python3 -B -m hub.market.source_discovery_private --persist
+
+      - name: Verify weekly evidence and private catalog destination
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_bigquery_market_catalog -v
+          python3 -B -m hub.market.market_catalog_private --preflight
+      - name: Query complete November and assess candidates (5 GiB cap)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.bigquery_market_catalog
+      - name: Persist private candidate catalog without source activation
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          DROPBOX_MARKET_APP_KEY: ${{ secrets.DROPBOX_MARKET_APP_KEY }}
+          DROPBOX_MARKET_APP_SECRET: ${{ secrets.DROPBOX_MARKET_APP_SECRET }}
+          DROPBOX_MARKET_REFRESH_TOKEN: ${{ secrets.DROPBOX_MARKET_REFRESH_TOKEN }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GLOBAL_MARKET_CATALOG_202611_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.market_catalog_private --persist
+
+      - name: AFP annual observed coverage, bounded query and verified private persistence
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AFP_OBSERVED_202512_202611_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.afp_annual_pilot
+
+      - name: Check copyrightHolder and publisher metadata in GAL schema
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "GAL_COPYRIGHT_SCHEMA_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.gal_copyright_schema
+
+      - name: Reuters one-day domain and byline diagnostic
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_DIAG_20261101_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.reuters_diagnostic
+
+      - name: Reuters JSON-LD and HTML roles bounded pilot
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          REUTERS_ROLES_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_ROLES_PILOT_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0 'trafilatura>=2.0,<3'
+          python3 -B -m unittest hub.market.test_copyright_enrichment hub.market.test_journalistic_roles hub.market.test_reuters_roles_pilot -v
+          python3 -B -m hub.market.reuters_roles_pilot
+
+      - name: Validate expanded journalistic role extractor offline
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "JOURNALISTIC_ROLES_TEST_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_copyright_enrichment hub.market.test_journalistic_roles -v
+
+      - name: Audit existing Reuters copyright metadata in private R2
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_COPYRIGHT_R2_AUDIT_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
+          python3 -B -m hub.market.audit_copyright_pilot
+
+      - name: Reuters copyrightHolder one-day metadata pilot
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          COPYRIGHT_PILOT_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_COPYRIGHT_PILOT_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0 'trafilatura>=2.0,<3'
+          python3 -B -m unittest hub.market.test_copyright_enrichment hub.market.test_news_contract hub.market.test_news_ingest -v
+          python3 -B -m hub.market.reuters_copyright_pilot
+
+      - name: Reuters one-day bounded source-first pilot
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          REUTERS_ONE_DAY_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "REUTERS_DAY_20261101_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check --timeout 30 --retries 1 boto3==1.40.0
+          python3 -B -m unittest hub.market.test_news_contract hub.market.test_news_ingest -v
+          python3 -B -m hub.market.reuters_one_day
+
+      - name: Extract matched AFP display metadata within remaining daily budget
+        if: steps.refs.outputs.active == 'yes' && github.run_attempt == 1
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python3 -B -m hub.market.afp_links
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: steps.refs.outputs.active == 'yes' && github.run_attempt == 1
+        with:
+          name: afp-links
+          path: ${{ runner.temp }}/afp-links.json
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Expand six-agency calendar 2026 with monthly private checkpoints
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_CALENDAR_2026_V1" ]; then exit 0; fi
+          python3 -m pip install --disable-pip-version-check boto3==1.40.0
+          python3 -B -m unittest hub.market.test_agency_calendar -v
+          python3 -B -m hub.market.agency_calendar
+
+      - name: Multi-agency GAL one-day estimate only
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_DRY_20261101_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_agency_query hub.market.test_afp_annual_pilot -v
+          python3 -B -m hub.market.agency_query
+
+      - name: Multi-agency one-day pilot with strict private R2 and byte gate
+        if: ${{ github.run_attempt == 1 }}
+        env:
+          MULTI_AGENCY_ONE_DAY_APPROVED: "yes"
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_LIVE_20261101_V1" ]; then exit 0; fi
+          python3 -m pip install boto3==1.40.0
+          python3 -B -m unittest hub.market.test_agency_query hub.market.test_agency_live_pilot -v
+          python3 -B -m hub.market.agency_live_pilot
+
+      - name: Annual multi-agency estimate only — same AFP edition
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_ANNUAL_ESTIMATE_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_agency_query hub.market.test_agency_live_pilot -v
+          python3 -B -m hub.market.agency_query --annual-estimate
+
+      - name: Estimate six-agency historical coverage by quarter
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MULTI_AGENCY_QUARTER_ESTIMATE_V1" ]; then exit 0; fi
+          python3 -B -m unittest hub.market.test_agency_query -v
+          python3 -B -m hub.market.agency_query --quarterly-estimate
+
+      - name: Inventory GAL and GEMG metadata on 30 URLs per agency
+        id: inventory
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AGENCY_FIELDS_30_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.agency_field_inventory
+          echo "ready=yes" >> "$GITHUB_OUTPUT"
+      - name: Export field names and aggregate coverage only
+        if: steps.inventory.outputs.ready == 'yes'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gdelt-inventario-180
+          path: ${{ runner.temp }}/gdelt-inventario/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Recover paired input from the original completed inventory job
+        id: desc
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "AGENCY_DESC_NLI_180_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.agency_desc_pilot prepare
+          echo "active=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: steps.desc.outputs.active == 'yes'
+        with:
+          ref: ff0ecb1645097b89820fe96b916b2395f1a22369
+          path: paired-classifier
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.desc.outputs.active == 'yes'
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned CPU model
+        if: steps.desc.outputs.active == 'yes'
+        working-directory: paired-classifier
+        run: |
+          python -m venv "$RUNNER_TEMP/paired-env"
+          p="$RUNNER_TEMP/paired-env/bin/python"
+          "$p" -m pip install torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          "$p" -m pip install transformers==4.49.0 sentencepiece==0.2.0 protobuf==5.29.3 huggingface_hub==0.29.3 safetensors==0.5.3 boto3==1.40.0
+          "$p" -B -m hub.market.semantic_market_r2 --download --model-dir "$RUNNER_TEMP/paired-model"
+      - name: Recalculate the two paired conditions
+        if: steps.desc.outputs.active == 'yes'
+        working-directory: paired-classifier
+        run: |
+          export PYTHONPATH="$PWD"
+          for mode in title combined report; do
+            "$RUNNER_TEMP/paired-env/bin/python" -B "$GITHUB_WORKSPACE/hub/market/agency_desc_pilot.py" "$mode"
+          done
+      - name: Export aggregate paired results
+        if: steps.desc.outputs.active == 'yes'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gdelt-classificacao-descricao-180
+          path: ${{ runner.temp }}/paired-report.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: IPTC mmBERT pilot cohort preflight (no new data collection)
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_IPTC_MMBERT_180_PREFLIGHT_V1" ]; then exit 0; fi
+          python3 -B -m hub.market.agency_desc_pilot prepare
+          python3 - <<'PY'
+          import hashlib, json, os
+          from collections import Counter
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "paired-input.json"
+          rows = json.loads(p.read_text())
+          assert len(rows) == len({r["id"] for r in rows}) == 180
+          assert len(Counter(r["agency"] for r in rows)) == 6
+          assert all(n == 30 for n in Counter(r["agency"] for r in rows).values())
+          assert all(r["title"].strip() and r["desc"].strip() for r in rows)
+          print("IPTC_COHORT_PREFLIGHT_OK", len(rows), hashlib.sha256(p.read_bytes()).hexdigest())
+          p.unlink()
+          PY
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Validate pinned mmBERT checkpoint on synthetic multilingual news
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_MMBERT_CHECKPOINT_V1" ]; then exit 0; fi
+          python -m venv "$RUNNER_TEMP/mmbert"
+          p="$RUNNER_TEMP/mmbert/bin/python"
+          "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 transformers==4.57.3 safetensors==0.7.0
+          "$p" - <<'PY'
+          import json, math, os, time
+          from huggingface_hub import HfApi, snapshot_download
+          model = "Horizon-Labs/multilingual-zeroshot-small"
+          revision = "28655c812783e97b1221970d037aea1d1addd980"
+          info = HfApi().model_info(model, revision=revision)
+          assert info.sha == revision
+          assert info.card_data.license == "apache-2.0"
+          path = snapshot_download(model, revision=revision, allow_patterns=["*.json","*.safetensors","*.model","*.txt"], ignore_patterns=["onnx/*","*.bin"])
+          os.environ["HF_HUB_OFFLINE"]="1"
+          from transformers import AutoModelForSequenceClassification, AutoTokenizer
+          import torch
+          torch.set_num_threads(2)
+          tok=AutoTokenizer.from_pretrained(path,local_files_only=True,trust_remote_code=False)
+          net=AutoModelForSequenceClassification.from_pretrained(path,local_files_only=True,trust_remote_code=False,use_safetensors=True).eval()
+          assert net.config.model_type == "modernbert"
+          labels={str(k).lower():v for k,v in net.config.label2id.items()}
+          assert set(labels)=={"not_entailment","entailment"}
+          cases=[("O banco central elevou a taxa de juros.","economy and finance"),("La selección ganó el campeonato de fútbol.","sport"),("Le vaccin réduit le risque de maladie.","health"),("Das Parlament verabschiedet ein neues Wahlgesetz.","politics"),("Scientists discovered a new planet.","science and technology")]
+          cats=[x[1] for x in cases]
+          start=time.monotonic()
+          correct=0
+          with torch.inference_mode():
+              for premise,expected in cases:
+                  batch=tok([premise]*len(cats),["This news article is about "+c+"." for c in cats],padding=True,truncation=True,max_length=512,return_tensors="pt")
+                  scores=net(**batch).logits.softmax(-1)[:,labels["entailment"]].tolist()
+                  assert all(math.isfinite(x) and 0<=x<=1 for x in scores)
+                  correct+=int(cats[max(range(len(cats)),key=scores.__getitem__)]==expected)
+          print("MMBERT_CHECKPOINT_SMOKE",json.dumps(dict(model=model,revision=revision,architecture=net.config.model_type,labels=labels,examples=len(cases),correct=correct,seconds=round(time.monotonic()-start,2))))
+          assert correct>=4, "synthetic smoke quality gate failed"
+          PY
+
+      - name: Recover original cohort for IPTC benchmark
+        id: iptc
+        if: ${{ github.run_attempt == 1 }}
+        run: |
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in MARKET_IPTC_BENCHMARK_180_V1|MARKET_MMBERT_CALIBRATION_180_V1|MARKET_IPTC_GOLD_180_V1) ;; *) exit 0 ;; esac
+          "$RUNNER_TEMP/bq-venv/bin/python" -B -m hub.market.agency_desc_pilot prepare
+          echo "active=yes" >> "$GITHUB_OUTPUT"
+      - name: Cache pinned public model weights and Python packages
+        if: steps.iptc.outputs.active == 'yes'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            ~/.cache/pip
+          key: iptc-cpu-v1-${{ runner.os }}-py312-28655c8-e81df37
+      - name: Run paired IPTC root benchmark on CPU
+        if: steps.iptc.outputs.active == 'yes'
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+        run: |
+          nproc
+          free -h
+          python -m venv "$RUNNER_TEMP/iptc-env"
+          p="$RUNNER_TEMP/iptc-env/bin/python"
+          "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          "$p" -m pip install --disable-pip-version-check --timeout 30 --retries 1 transformers==4.57.3 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3
+          "$p" -B -c 'from hub.market.iptc_benchmark import choose, TOPICS; assert choose([.95]+[.1]*16)==TOPICS[0]; assert choose([.5]*17)=="unclassified"'
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in MARKET_MMBERT_CALIBRATION_180_V1|MARKET_IPTC_GOLD_180_V1) export IPTC_CALIBRATION=1 ;; esac
+          "$p" -B -m hub.market.iptc_benchmark
+      - name: Export aggregate IPTC benchmark only
+        if: steps.iptc.outputs.active == 'yes'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: iptc-benchmark-180-v1
+          path: ${{ runner.temp }}/iptc-benchmark.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Persist and verify private IPTC gold
+        if: steps.iptc.outputs.active == 'yes'
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_IPTC_GOLD_180_V1" ]; then exit 0; fi
+          p="$RUNNER_TEMP/iptc-env/bin/python"
+          "$p" -m pip install --disable-pip-version-check boto3==1.40.0
+          "$p" - <<'PY'
+          import os, hashlib
+          from pathlib import Path
+          from hub.market.r2_market_cutover import build_store, create_verified
+          data=(Path(os.environ["RUNNER_TEMP"])/"iptc-gold.json").read_bytes()
+          key="gold/market/iptc/pilot-180-v1.json"
+          create_verified(build_store(),key,data)
+          print("IPTC_GOLD_R2_VERIFIED",key,len(data),hashlib.sha256(data).hexdigest())
+          PY
+      - name: Export verified IPTC gold aggregate
+        if: steps.iptc.outputs.active == 'yes'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: iptc-gold-180-v1
+          path: ${{ runner.temp }}/iptc-gold.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Remove private cohort
+        if: always()
+        run: rm -f "$RUNNER_TEMP/paired-input.json"
+
+      - name: Collect seven daily private Silver partitions
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$(tail -n 1 .github/market-bigquery-wif-check.txt)" != "MARKET_WEEK_SILVER_20261101_V1" ]; then exit 0; fi
+          p="$RUNNER_TEMP/bq-venv/bin/python"
+          "$p" -m pip install --disable-pip-version-check boto3==1.40.0
+          "$p" -B -m hub.market.agency_week_silver
+
+  week-gold-preflight:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1_RESUME') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Offline checkpoint and reconciliation tests
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_WEEK_GOLD_20261101_V1_RESUME
+          python -B -m unittest hub.market.test_agency_week_gold -v
+      - name: Verify Silver and preserve previous Gold
+        env:
+          WEEK_PREFLIGHT: 'yes'
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          python -m pip install --disable-pip-version-check boto3==1.40.0
+          python -B -m hub.market.agency_week_gold
+
+  week-gold:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1_RESUME') }}
+    needs: week-gold-preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 48
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - day: 2
+            block: 0
+          - day: 2
+            block: 1
+          - day: 2
+            block: 2
+          - day: 2
+            block: 3
+          - day: 2
+            block: 4
+          - day: 3
+            block: 0
+          - day: 3
+            block: 1
+          - day: 3
+            block: 2
+          - day: 3
+            block: 3
+          - day: 3
+            block: 4
+          - day: 4
+            block: 0
+          - day: 4
+            block: 1
+          - day: 4
+            block: 2
+          - day: 4
+            block: 3
+          - day: 4
+            block: 4
+          - day: 4
+            block: 5
+          - day: 5
+            block: 0
+          - day: 5
+            block: 1
+          - day: 5
+            block: 2
+          - day: 5
+            block: 3
+          - day: 5
+            block: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            ~/.cache/pip
+          key: iptc-cpu-v1-${{ runner.os }}-py312-28655c8-e81df37
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install --disable-pip-version-check torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check transformers==4.57.3 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3 boto3==1.40.0
+      - name: Classify private block with verified 250-row checkpoints
+        env:
+          WEEK_SHARD: ${{ matrix.day }}
+          WEEK_BLOCK: ${{ matrix.block }}
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_WEEK_GOLD_20261101_V1_RESUME
+          python -B -m hub.market.agency_week_gold
+
+  week-gold-consolidate:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_WEEK_GOLD_20261101_V1_RESUME') }}
+    needs: week-gold
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify all 7 days, consolidate and audit strategic scores
+        env:
+          WEEK_CONSOLIDATE: 'yes'
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_WEEK_GOLD_20261101_V1_RESUME
+          python -m pip install --disable-pip-version-check boto3==1.40.0
+          python -B -m hub.market.agency_week_gold
+
+  week-residual-projection:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && (contains(github.event.head_commit.message, 'MARKET_WEEK_RESIDUAL_20261101_V1') || contains(github.event.head_commit.message, 'MARKET_WEEK_CUBE_20261101_V1') || contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Offline residual contract tests
+        run: |
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in
+            MARKET_WEEK_RESIDUAL_20261101_V1) python -B -m unittest hub.market.test_agency_week_residual -v ;;
+            MARKET_WEEK_REGIONS_20261101_V3) python -m pip install --disable-pip-version-check pycountry==24.6.1 && python -B -m unittest hub.market.test_agency_week_cube hub.market.test_agency_week_residual hub.market.test_publisher_regions -v ;;
+            MARKET_WEEK_CUBE_20261101_V1) python -B -m unittest hub.market.test_agency_week_cube hub.market.test_agency_week_residual -v ;;
+            *) exit 1 ;;
+          esac
+      - name: Load bounded public publisher metadata before private access
+        if: ${{ contains(github.event.head_commit.message, 'MARKET_WEEK_REGIONS_20261101_V3') }}
+        run: python -B -m hub.market.public_publisher_index
+      - name: Reconcile existing private Gold and persist minimal residual references
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          python -m pip install --disable-pip-version-check boto3==1.40.0
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in
+            MARKET_WEEK_RESIDUAL_20261101_V1) python -B -m hub.market.agency_week_residual ;;
+            MARKET_WEEK_REGIONS_20261101_V3) python -B -m hub.market.publisher_regions ;;
+            MARKET_WEEK_CUBE_20261101_V1) python -B -m hub.market.agency_week_cube ;;
+            *) exit 1 ;;
+          esac
+
+  open-model-benchmark:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_OPEN_MODELS_180_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check the requested command and test benchmark contracts
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_OPEN_MODELS_180_V1
+          python -B -m unittest hub.market.test_open_model_benchmark -v
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            ~/.cache/pip
+          key: market-open-models-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('hub/market/open_model_benchmark.py') }}
+      - name: Install pinned CPU environments
+        run: |
+          python -m venv "$RUNNER_TEMP/open-cpu"
+          python -m venv "$RUNNER_TEMP/open-gli"
+          for env_name in open-cpu open-gli; do
+            "$RUNNER_TEMP/$env_name/bin/python" -m pip install --timeout 60 --retries 2 torch==2.9.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          done
+          "$RUNNER_TEMP/open-cpu/bin/python" -m pip install transformers==4.57.3 safetensors==0.7.0 boto3==1.40.0 'google-cloud-bigquery>=3.30,<4'
+          "$RUNNER_TEMP/open-gli/bin/python" -m pip install transformers==5.0.0 gliclass==0.1.22 safetensors==0.7.0 sentencepiece==0.2.0 protobuf==5.29.3
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        id: open-bq-auth
+        with:
+          project_id: im-knowledge-hub
+          workload_identity_provider: projects/374309601076/locations/global/workloadIdentityPools/im-github/providers/github-actions
+          service_account: im-bigquery-reader@im-knowledge-hub.iam.gserviceaccount.com
+          export_environment_variables: false
+      - name: Recover the existing inventory job results
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.open-bq-auth.outputs.credentials_file_path }}
+        run: |
+          trap 'rm -f -- "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          "$RUNNER_TEMP/open-cpu/bin/python" -B -m hub.market.agency_desc_pilot prepare
+      - name: Compare four local model stages on the same news
+        run: |
+          p="$RUNNER_TEMP/open-cpu/bin/python"
+          "$p" -B -m hub.market.open_model_benchmark mmbert
+          "$RUNNER_TEMP/open-gli/bin/python" -B -m hub.market.open_model_benchmark gliclass
+          "$p" -B -m hub.market.open_model_benchmark embedding
+          "$p" -B -m hub.market.open_model_benchmark reranker
+          "$p" -B -m hub.market.open_model_benchmark report
+      - name: Persist only the experimental aggregate in private R2
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          "$RUNNER_TEMP/open-cpu/bin/python" -B - <<'PY'
+          import os
+          from pathlib import Path
+          from hub.market.r2_market_cutover import assert_ready, build_store, create_verified, sha
+
+          store = build_store()
+          assert_ready(store)
+          report = (Path(os.environ["RUNNER_TEMP"]) / "open-model-report.json").read_bytes()
+          key = f'gold/market/benchmarks/open-models-180-v1/run-{os.environ["GITHUB_RUN_ID"]}-{os.environ["GITHUB_RUN_ATTEMPT"]}.json'
+          create_verified(store, key, report)
+          print("OPEN_MODEL_REPORT_R2_VERIFIED", key, sha(report))
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-open-models-180-aggregate
+          path: ${{ runner.temp }}/open-model-report.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Clean private inputs and predictions
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/paired-input.json" "$RUNNER_TEMP/im-open-model-benchmark"
+
+
+  editorial-origin-investigation:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_EDITORIAL_ORIGIN_202611_V3') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Validate command and offline contracts
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_EDITORIAL_ORIGIN_202611_V3
+          python -m pip install --disable-pip-version-check pycountry==24.6.1 boto3==1.40.0
+          python -B -m unittest hub.market.test_publisher_origin_investigation hub.market.test_publisher_regions -v
+      - name: Load public publisher index without private credentials
+        run: python -B -m hub.market.public_publisher_index
+      - name: Investigate unknown origins and reconcile private checkpoints
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.publisher_origin_investigation
+
+  region-drilldown:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Validate explicit preview projection
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_REGION_DRILLDOWN_20261101_V1
+          python -m pip install --disable-pip-version-check pycountry==24.6.1 boto3==1.40.0
+          python -B -m unittest hub.market.test_market_region_drilldown hub.market.test_publisher_regions hub.market.test_agency_week_cube -v
+      - name: Load existing public publisher directory
+        run: python -B -m hub.market.public_publisher_index
+      - name: Reconcile minimum public-link metadata with the original private edition
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.market_region_drilldown
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-region-drilldown-public-links
+          path: ${{ runner.temp }}/market-region-drilldown/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  integrate-region-drilldown-preview:
+    needs: region-drilldown
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_REGION_DRILLDOWN_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: market-region-drilldown-public-links
+          path: public/observatorio/market/weekly-202611
+      - name: Check the projection against the actual preview source and publish only the ten metadata files
+        run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          from collections import Counter
+          d=Path("public/observatorio/market/weekly-202611")
+          src=Path("src/features/observatorio")
+          m=json.loads((d/"manifest.json").read_text())
+          cube=json.loads((src/"market-weekly-cube.json").read_text())
+          geo=json.loads((src/"market-weekly-origins.json").read_text())
+          assert m["total"]==cube["total"]==14203 and m["cubeSha256"]==cube["sourceSha256"]==geo["cubeSha256"]
+          assert set(p.name for p in d.iterdir())=={"manifest.json",*(r+".json" for r in geo["codes"])}
+          for j,code in enumerate(geo["codes"]):
+              raw=(d/(code+".json")).read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==m["regions"][code]["sha256"]
+              p=json.loads(raw)
+              assert p["region"]==code and p["cubeSha256"]==m["cubeSha256"]
+              counts=Counter(r[0] for r in p["records"])
+              assert all(counts[i]==row[j] for i,row in enumerate(geo["rows"]))
+          print("PREVIEW_DRILLDOWN_MATRIX_APPROVED",m["total"])
+          PY
+          git add -- public/observatorio/market/weekly-202611/*.json
+          if git diff --cached --quiet; then echo "Projection already integrated"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate reconciled public-news link metadata for preview"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
+
+  subject-geography:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Offline geography contract and regression
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_SUBJECT_GEOGRAPHY_20261101_V1
+          python -m pip install --disable-pip-version-check pycountry==24.6.1 boto3==1.40.0
+          python -B -m unittest hub.market.test_subject_geography hub.market.test_market_region_drilldown hub.market.test_agency_week_cube -v
+      - name: Reclassify all weekly headlines and summaries without a new collection
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.market_subject_geography
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-subject-geography
+          path: ${{ runner.temp }}/market-subject-geography/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  integrate-subject-geography-preview:
+    needs: subject-geography
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_SUBJECT_GEOGRAPHY_20261101_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: market-subject-geography
+          path: public/observatorio/market/weekly-202611-subject
+      - name: Verify both geography dimensions and publish only reconciled metadata
+        run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          from collections import Counter
+          src=Path("src/features/observatorio")
+          root=Path("public/observatorio/market")
+          d=root/"weekly-202611-subject"
+          old=root/"weekly-202611"
+          g=json.loads((d/"subject-origins.json").read_text())
+          m=json.loads((d/"manifest.json").read_text())
+          cube=json.loads((src/"market-weekly-cube.json").read_text())
+          assert g["cubeSha256"]==cube["sourceSha256"]==m["cubeSha256"]
+          assert m["total"]==cube["total"]==14203 and g["schema"]==m["schema"]==2
+          assert g["refinement"]["previousAmbiguous"]==1240 and g["refinement"]["remaining"]+g["refinement"]["resolved"]==1240
+          assert hashlib.sha256(json.dumps(g["rows"],separators=(",",":")).encode()).hexdigest()==m["regionsSha256"]==g["regionsSha256"]
+          assert all(sum(row)==cube["cells"][i][4] for i,row in enumerate(g["rows"]))
+          before={};after={};principal={};withheld_before=withheld_after=0
+          for j,code in enumerate(g["codes"]):
+              raw=(d/(code+".json")).read_bytes();p=json.loads(raw)
+              assert hashlib.sha256(raw).hexdigest()==m["regions"][code]["sha256"]
+              assert p["region"]==code and p["basis"]=="subject" and p["schema"]==2
+              assert len(p["records"])==m["regions"][code]["count"]
+              counts=Counter(r[0] for r in p["records"])
+              assert all(counts[i]==row[j] for i,row in enumerate(g["rows"]))
+              for cell,url,title in json.loads((old/(code+".json")).read_text())["records"]:
+                  if url:before[url]=(cell,title,code)
+                  else:withheld_before+=1
+              for cell,url,title,countries,method,secondary in p["records"]:
+                  if url:
+                      after[url]=(cell,title,code)
+                      principal[url]=(countries,method,secondary)
+                  else:withheld_after+=1
+          assert len(before)==len(after)==14166 and withheld_before==withheld_after==37
+          assert {k:v[:2] for k,v in before.items()}=={k:v[:2] for k,v in after.items()}
+          sample="https://www.ewn.co.za/2026/11/06/dolly-partons-manager-drops-lawsuit-against-nephew-us-media"
+          assert before[sample][2]=="AF" and after[sample][2]=="NA"
+          india="https://www.thehindubusinessline.com/markets/commodities/indias-top-gas-importer-sets-eyes-on-us-lng-under-long-term-deal-with-qatar/article71660152.ece"
+          australia="https://hot96.com/2026/11/04/australia-to-join-indonesias-wildfire-waterbombing-operations-disaster-agency-says/"
+          assert after[india][2]=="AS" and principal[india][0]==["IN"] and principal[india][1]=="primary_subject" and {"QA","US"}<=set(principal[india][2])
+          assert after[australia][2]=="AS" and principal[australia][0]==["ID"] and principal[australia][1]=="event_location" and "AU" in principal[australia][2]
+          print("PRIMARY_SUBJECT_EXAMPLES_APPROVED",g["refinement"])
+          moved=sum(before[k][2]!=after[k][2] for k in before)
+          print("GEOGRAPHY_DIMENSIONS_RECONCILED",len(after),moved,"DOLLY_AF_TO_NA_APPROVED")
+          (d/"subject-origins.json").replace(src/"market-weekly-subject-origins.json")
+          PY
+          git add -- src/features/observatorio/market-weekly-subject-origins.json public/observatorio/market/weekly-202611-subject/*.json
+          if git diff --cached --quiet; then echo "Already integrated"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate location of news subject separately from publisher geography"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
+
+  public-metadata:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && (contains(github.event.head_commit.message, 'MARKET_PUBLIC_METADATA_V1') || contains(github.event.head_commit.message, 'MARKET_AGENCY_CANDIDATES_V1')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Validate public metadata parsers and persistence
+        run: |
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in MARKET_PUBLIC_METADATA_V1|MARKET_AGENCY_CANDIDATES_V1) ;; *) exit 1 ;; esac
+          python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1
+          python -B -m unittest hub.market.test_public_metadata hub.market.test_news_contract hub.market.test_news_ingest hub.market.test_agency_candidate_pilot -v
+      - name: Collect bounded public metadata and verify private R2 persistence
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: |
+          case "$(tail -n 1 .github/market-bigquery-wif-check.txt)" in
+            MARKET_PUBLIC_METADATA_V1) python -B -m hub.market.public_metadata ;;
+            MARKET_AGENCY_CANDIDATES_V1) python -B -m hub.market.agency_candidate_pilot ;;
+            *) exit 1 ;;
+          esac
+
+  calendar-geography:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_BUILD_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Validate annual geographic rules and URL ownership
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_CALENDAR_VIEW_BUILD_V1
+          python -m pip install --disable-pip-version-check pycountry==24.6.1 boto3==1.40.0
+          python -B -m unittest hub.market.test_calendar_geography hub.market.test_subject_geography -v
+      - name: Build reconciled public metadata from private annual checkpoints
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.calendar_geography
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-calendar-geographic-view
+          path: ${{ runner.temp }}/market-calendar-view/*
+          retention-days: 7
+          if-no-files-found: error
+
+  publish-calendar-view:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_CALENDAR_VIEW_PUBLISH_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate the selected artifact provenance
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_CALENDAR_VIEW_PUBLISH_V1
+          python - <<'PY'
+          import json, os, re, urllib.request
+          from pathlib import Path
+          source=json.loads(Path(".github/market-calendar-view-source.json").read_text())
+          run_id=source["runId"]
+          assert type(run_id) is int and run_id>0
+          assert re.fullmatch("[a-f0-9]{40}", source["sha"])
+          request=urllib.request.Request(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(request,timeout=30) as response:
+              run=json.load(response)
+          assert run["conclusion"]=="success" and run["head_sha"]==source["sha"]
+          with open(os.environ["GITHUB_OUTPUT"],"a") as output:
+              output.write(f"run={run_id}\n")
+          PY
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: market-calendar-geographic-view
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          path: public/observatorio/market/calendar-2026
+      - name: Reconcile every public metadata page and build the existing preview
+        run: |
+          node scripts/validate-calendar-market.mjs
+          npm ci
+          npm run lint
+          npm run build
+      - name: Integrate the verified annual view into the existing preview branch
+        run: |
+          git add -- public/observatorio/market/calendar-2026
+          if git diff --cached --quiet; then echo "Annual view already integrated"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate reconciled 2026 geographic metadata in Observatorio preview"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
+
+  candidate-validation-preflight:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_CANDIDATE_VALIDATION_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Prepare bounded validation dependencies
+        run: python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+      - name: Validate attribution, geography, dates, robots and duplicate contracts
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_CANDIDATE_VALIDATION_V1
+          python -B -m unittest hub.market.test_candidate_validation hub.market.test_agency_candidate_pilot hub.market.test_subject_geography -v
+      - name: Verify the immutable source pilot before live metadata validation
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.candidate_validation preflight
+
+  candidate-validation:
+    needs: candidate-validation-preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        agency: [xinhua, kyodo, pti, yonhap, bernama, antara, apa, nan, gna, map, aap, pina, cmc, prensa_latina]
+    env:
+      R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+      R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+      R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+      R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Prepare bounded validation dependencies
+        run: python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+      - name: Verify agency headlines and public metadata with private daily checkpoints
+        run: python -B -m hub.market.candidate_validation agency --agency "${{ matrix.agency }}"
+
+  candidate-validation-report:
+    needs: candidate-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    env:
+      R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+      R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+      R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+      R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Prepare bounded validation dependencies
+        run: python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+      - name: Reconcile all validation records and compare with the existing annual universe
+        run: python -B -m hub.market.candidate_validation consolidate
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: agency-candidate-validation-summary
+          path: ${{ runner.temp }}/candidate-validation/candidate-validation-summary.json
+          retention-days: 7
+          if-no-files-found: error
+
+  integrate-candidate-agencies:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_CANDIDATE_INTEGRATE_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Validate approved-only projection and agency membership expansion
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_CANDIDATE_INTEGRATE_V1
+          python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+          python -B -m unittest hub.market.test_candidate_preview_integration hub.market.test_subject_geography -v
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+          path: site
+      - name: Extend existing geographic metadata using the verified candidate report
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.candidate_preview_integration --site "$GITHUB_WORKSPACE/site"
+      - name: Validate every metadata page and the updated application
+        working-directory: site
+        run: |
+          node scripts/validate-calendar-market.mjs
+          npm ci
+          npm run lint
+          npm run build
+      - name: Integrate only reconciled geographic metadata into the existing preview branch
+        working-directory: site
+        run: |
+          git add -- public/observatorio/market/calendar-2026
+          if git diff --cached --quiet; then echo "Candidate metadata already integrated"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate 227 validated pilot references from 11 new agencies"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
+
+ 
+  multilingual-recalibration:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_MULTILINGUAL_RECALIBRATION_AUDIT_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify multilingual regressions
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_MULTILINGUAL_RECALIBRATION_AUDIT_V1
+          python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+          python -B -m unittest hub.market.test_multilingual_recalibration hub.market.test_subject_geography -v
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+          path: site
+          persist-credentials: false
+      - name: Recalibrate all existing annual references and reconcile agency totals
+        run: python -B -m hub.market.multilingual_recalibration --site "$GITHUB_WORKSPACE/site" --output "$RUNNER_TEMP/multilingual-recalibration"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-multilingual-recalibration
+          path: ${{ runner.temp }}/multilingual-recalibration/*.json
+          retention-days: 7
+          if-no-files-found: error
+
+
+  integrate-multilingual-recalibration:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_MULTILINGUAL_RECALIBRATION_APPLY_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify multilingual regressions
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_MULTILINGUAL_RECALIBRATION_APPLY_V1
+          python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+          python -B -m unittest hub.market.test_multilingual_recalibration hub.market.test_subject_geography -v
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+          path: site
+      - name: Apply the reconciled audit to the preview only
+        run: python -B -m hub.market.multilingual_recalibration --site "$GITHUB_WORKSPACE/site" --output "$RUNNER_TEMP/multilingual-recalibration" --apply
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: market-multilingual-recalibration-applied
+          path: ${{ runner.temp }}/multilingual-recalibration/*.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Validate every changed reference and application build
+        working-directory: site
+        run: |
+          node scripts/validate-calendar-market.mjs
+          npm ci
+          npm run lint
+          npm run build
+      - name: Commit validated data only to the existing preview branch
+        working-directory: site
+        run: |
+          git add -- public/observatorio/market/calendar-2026
+          test -n "$(git diff --cached --name-only)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate audited multilingual geography and IA candidates into preview"
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados
+
+  contextual-review:
+    if: ${{ github.repository_id == '1179230267' && github.event_name == 'push' && contains(github.event.head_commit.message, 'MARKET_SEMANTIC_REVIEW_V1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Validate review isolation, evidence and metrics
+        run: |
+          test "$(tail -n 1 .github/market-bigquery-wif-check.txt)" = MARKET_SEMANTIC_REVIEW_V1
+          python -m pip install --disable-pip-version-check boto3==1.40.0 defusedxml==0.7.1 pycountry==24.6.1
+          python -B -m unittest hub.market.test_contextual_review hub.market.test_contextual_review_round2 -v
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: feature/observatorio-qualidade-dados
+          path: site
+      - name: Prepare or evaluate bounded contextual review from existing private snapshots
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: python -B -m hub.market.contextual_review_round2 --site "$GITHUB_WORKSPACE/site"
+      - name: Validate existing preview
+        working-directory: site
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+      - name: Publish only authorized headline review metadata to existing preview
+        working-directory: site
+        run: |
+          git add -- public/observatorio/market/review-v1/review.json public/observatorio/market/review-v1/round2.json
+          if git diff --cached --quiet; then echo "Review unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Integrate bounded contextual review evidence in Observatorio preview"
+          git pull --rebase origin feature/observatorio-qualidade-dados
+          git push origin HEAD:refs/heads/feature/observatorio-qualidade-dados

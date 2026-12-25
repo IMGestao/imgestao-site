@@ -1,0 +1,2 @@
+collection-collect
+2026-12-17: run 50195530366 confirmed duplicate IDs in global active offset pagination; no V3 write. Use every nonempty public national geography collection returned in the provider catalogue, verify each in a single complete page, deduplicate collection memberships by ID, preserve all 6995 candidates. Stop before source requests if >250 calls or any collection exceeds the page envelope. Directory requests cost 2 quota hits each; maximum 500 hits (5% of user-confirmed 10000 weekly). No candidate domains sent, no publication, no source activation.

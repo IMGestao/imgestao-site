@@ -1,0 +1,26 @@
+name: AFP Observatory display aggregates
+on:
+  push:
+    branches: [feature/market-bigquery-hf-poc]
+    paths: ['hub/market/afp_display.py']
+permissions:
+  contents: read
+jobs:
+  project:
+    if: github.repository_id == '1179230267'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/afp"
+          "$RUNNER_TEMP/afp/bin/python" -m pip install boto3==1.40.0
+      - name: Reconcile and verify display aggregates
+        env:
+          R2_MARKET_PRIVATE_CONFIRMED: ${{ vars.R2_MARKET_PRIVATE_CONFIRMED }}
+          R2_MARKET_ACCOUNT_ID: ${{ secrets.R2_MARKET_ACCOUNT_ID }}
+          R2_MARKET_ACCESS_KEY_ID: ${{ secrets.R2_MARKET_ACCESS_KEY_ID }}
+          R2_MARKET_SECRET_ACCESS_KEY: ${{ secrets.R2_MARKET_SECRET_ACCESS_KEY }}
+        run: '"$RUNNER_TEMP/afp/bin/python" -B -m hub.market.afp_display'
