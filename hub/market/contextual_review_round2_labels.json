@@ -1,0 +1,1024 @@
+{
+  "schema": 1,
+  "sampleSha256": "a212bddefa5252338431370c6c9420b12a7de794fb1ce501a6c00c89b8c5396d",
+  "reviewerType": "ai_assisted_preliminary",
+  "evidenceScope": "published_headlines_only",
+  "humanValidated": false,
+  "reviewDate": "2026-12-24",
+  "decisions": [
+    {
+      "case": "R2-001",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A reabertura do estreito e as condições entre países são negociações diplomáticas, sem planejamento empresarial demonstrado.",
+      "evidence": "reabertura de Ormuz"
+    },
+    {
+      "case": "R2-002",
+      "iptc": "education",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "As dicas para participantes de exame são conteúdo educacional, sem prática de gestão organizacional descrita.",
+      "evidence": "dicas aos participantes"
+    },
+    {
+      "case": "R2-003",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O plano é diplomático e nuclear, sem execução de estratégia organizacional demonstrada.",
+      "evidence": "resume nuclear talks"
+    },
+    {
+      "case": "R2-004",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A votação sobre restrições a motores pode afetar empresas, mas o título não descreve obrigações ou controles de compliance.",
+      "evidence": "Lockerung beim Verbrenner-Aus"
+    },
+    {
+      "case": "R2-005",
+      "iptc": "labour",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A definição oficial de postos que devem funcionar durante a greve estabelece uma obrigação de prestação de serviço.",
+      "evidence": "deben estar operativas"
+    },
+    {
+      "case": "R2-006",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A revisão de previsões após vendas de medicamento não demonstra planejamento estratégico ou eficiência de recursos.",
+      "evidence": "mejorar sus previsiones"
+    },
+    {
+      "case": "R2-007",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O aumento de gastos públicos explicitamente destinado à IA constitui apoio ao desenvolvimento dessa tecnologia.",
+      "evidence": "spending on AI"
+    },
+    {
+      "case": "R2-008",
+      "iptc": "labour",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A previsão de decreto que altera a escala de trabalho indica uma mudança normativa diretamente aplicável à organização das jornadas.",
+      "evidence": "decreto do fim da escala 6x1"
+    },
+    {
+      "case": "R2-009",
+      "iptc": "health",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O foco está nos custos e na cobertura de saúde para idosos, sem práticas de gestão organizacional descritas.",
+      "evidence": "health costs and coverage changes"
+    },
+    {
+      "case": "R2-010",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A chamada do governo para acelerar a competição em IA trata explicitamente do desenvolvimento dessa tecnologia.",
+      "evidence": "KI-Wettlauf"
+    },
+    {
+      "case": "R2-011",
+      "iptc": "education",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A destinação de recursos para formação profissional de pessoas com deficiência não descreve gestão de portfólio ou prática gerencial.",
+      "evidence": "Escuela de Oficios"
+    },
+    {
+      "case": "R2-012",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A compra governamental de sistemas de mísseis é assunto de defesa, sem estratégia empresarial demonstrada.",
+      "evidence": "BrahMos systems"
+    },
+    {
+      "case": "R2-013",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O plano nacional de armazenamento de energia não comprova planejamento estratégico de uma organização.",
+      "evidence": "energy storage plan"
+    },
+    {
+      "case": "R2-014",
+      "iptc": "health",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título menciona um modelo de resposta climática do SUS, mas não detalha processos, controles de riscos ou inovação.",
+      "evidence": "Modelo do SUS"
+    },
+    {
+      "case": "R2-015",
+      "iptc": "religion",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A visita do papa é assunto religioso e não demonstra tema organizacional.",
+      "evidence": "Pope Leo XIV"
+    },
+    {
+      "case": "R2-016",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O acordo sindical e a paz trabalhista não evidenciam práticas de liderança ou gestão da mudança no título.",
+      "evidence": "Tariffrieden"
+    },
+    {
+      "case": "R2-017",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O acordo coletivo e as melhorias salariais são relações trabalhistas, sem prática de gestão de pessoas demonstrada.",
+      "evidence": "mejoras salariales"
+    },
+    {
+      "case": "R2-018",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O título descreve mudanças de política dos Estados Unidos após eleição, sem contexto empresarial.",
+      "evidence": "політиці США"
+    },
+    {
+      "case": "R2-019",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "As medidas de realocação em plano de demissões podem envolver gestão, mas não demonstram adoção de novas formas de trabalho.",
+      "evidence": "mesures de reclassement"
+    },
+    {
+      "case": "R2-020",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A variação da taxa de câmbio é um indicador financeiro, sem prática de gestão organizacional descrita.",
+      "evidence": "Dólar"
+    },
+    {
+      "case": "R2-021",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A escolha de palavra do ano é conteúdo cultural e linguístico, sem prática dos temas organizacionais.",
+      "evidence": "word of the year"
+    },
+    {
+      "case": "R2-022",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O ministro pede aceleração no desenvolvimento de IA, tecnologia explicitamente identificada no título.",
+      "evidence": "mehr Tempo bei KI"
+    },
+    {
+      "case": "R2-023",
+      "iptc": "society",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A ampliação de benefício para cuidado de menores é proteção social; não demonstra controles ou gestão empresarial.",
+      "evidence": "prestación por cuidado de menores"
+    },
+    {
+      "case": "R2-024",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "As metas de produção de petróleo não demonstram relação entre recursos e entregas nem processo de planejamento empresarial.",
+      "evidence": "oil output targets"
+    },
+    {
+      "case": "R2-025",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O acordo legislativo sobre direitos da imprensa não explicita as obrigações ou controles das organizações atingidas.",
+      "evidence": "droits voisins de la presse"
+    },
+    {
+      "case": "R2-026",
+      "iptc": "education",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Regras de redação e dicas para candidatos de exame não demonstram gestão organizacional.",
+      "evidence": "regras da redação"
+    },
+    {
+      "case": "R2-027",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A agenda de uma maioria legislativa é política pública, sem execução estratégica empresarial demonstrada.",
+      "evidence": "House Dems"
+    },
+    {
+      "case": "R2-028",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A previsão de aumento de juros é política monetária, sem gestão de riscos organizacionais estruturada.",
+      "evidence": "Zinserhöhung"
+    },
+    {
+      "case": "R2-029",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-009"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "As novas instruções impedem operação normal diante de falha de sistema, evidenciando medida de mitigação de risco operacional.",
+      "evidence": "impidan ir a marcha normal cuando cae el sistema LZB"
+    },
+    {
+      "case": "R2-030",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O plano nacional de eletrificação é política energética, sem estratégia empresarial ou eficiência organizacional demonstrada.",
+      "evidence": "Energieplan"
+    },
+    {
+      "case": "R2-031",
+      "iptc": "society",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "As proteções para relações poliamorosas são direitos sociais, sem compliance corporativo demonstrado.",
+      "evidence": "Polyamorous Relationships"
+    },
+    {
+      "case": "R2-032",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Uma estratégia nacional de mobilidade é política setorial, sem escolhas estratégicas de uma organização demonstradas.",
+      "evidence": "estratégia nacional de eletromobilidade"
+    },
+    {
+      "case": "R2-033",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A análise regulatória de uma união empresarial descreve a supervisão legal aplicável à operação.",
+      "evidence": "Regulators To Scrutinize Proposed Tie-Up"
+    },
+    {
+      "case": "R2-034",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A proposta de prazo europeu para planejamento de infraestrutura é política legislativa, sem planejamento empresarial descrito.",
+      "evidence": "EU-Stichtag"
+    },
+    {
+      "case": "R2-035",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Os desafios regionais de conferência climática não demonstram gestão de portfólio ou execução estratégica empresarial.",
+      "evidence": "COP31"
+    },
+    {
+      "case": "R2-036",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-001"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O reposicionamento do negócio de café dentro de um plano de recuperação explicita escolhas sobre a configuração da atividade empresarial.",
+      "evidence": "Kraft Heinz’s Turnaround Plan"
+    },
+    {
+      "case": "R2-037",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A nomeação de um dirigente e sua experiência não demonstram práticas de liderança ou gestão de equipes.",
+      "evidence": "à la tête du Château de Versailles"
+    },
+    {
+      "case": "R2-038",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A obrigatoriedade de atendimento humano nos SACs é uma exigência regulatória diretamente aplicável às empresas.",
+      "evidence": "obrigatório nos SACs das empresas"
+    },
+    {
+      "case": "R2-039",
+      "iptc": "sport",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O relatório de atletas inativos da liga é conteúdo esportivo, sem liderança empresarial ou produtividade organizacional.",
+      "evidence": "NFL Inactive Report"
+    },
+    {
+      "case": "R2-040",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-003"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A redução de postos com objetivo explícito de economizar recursos caracteriza iniciativa de redução de custos organizacionais.",
+      "evidence": "Millionen Pfund einsparen"
+    },
+    {
+      "case": "R2-041",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O orçamento público para responder à migração não demonstra gestão de portfólio de uma organização.",
+      "evidence": "crisis migratoria"
+    },
+    {
+      "case": "R2-042",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O nome OpenAI e a campanha sobre centros de dados não comprovam, por si, aplicações de IA ou gestão da mudança organizacional.",
+      "evidence": "percepción de los votantes"
+    },
+    {
+      "case": "R2-043",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A intenção de ampliar o uso de IA pela companhia aérea é uma aplicação empresarial explicitamente citada.",
+      "evidence": "davantage d’IA"
+    },
+    {
+      "case": "R2-044",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A meta global de emissões é política ambiental, sem execução estratégica empresarial descrita.",
+      "evidence": "emissões precisam cair"
+    },
+    {
+      "case": "R2-045",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A vitória eleitoral e a composição do Congresso são fatos políticos, sem liderança empresarial demonstrada.",
+      "evidence": "cámaras del Congreso"
+    },
+    {
+      "case": "R2-046",
+      "iptc": "weather",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A preparação para o inverno descreve estoque de sal, mas não gestão estruturada de riscos ou eficiência organizacional.",
+      "evidence": "Streusalz"
+    },
+    {
+      "case": "R2-047",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-009"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "As novas instruções de segurança ferroviária após acidente indicam reforço de medidas preventivas de risco operacional.",
+      "evidence": "medidas de seguridad reforzadas"
+    },
+    {
+      "case": "R2-048",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-003"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O novo programa de redução de gastos do grupo caracteriza busca de eficiência no uso de recursos empresariais.",
+      "evidence": "neues Sparprogramm"
+    },
+    {
+      "case": "R2-049",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-001"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A combinação de preços menores e lojas em centros urbanos explicita escolhas de posicionamento comercial.",
+      "evidence": "price cuts, more city center stores"
+    },
+    {
+      "case": "R2-050",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título anuncia novas regras para benefícios, mas não informa quais obrigações ou processos devem mudar.",
+      "evidence": "novas regras"
+    },
+    {
+      "case": "R2-051",
+      "iptc": null,
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A sigla PBR e a palavra resultados não permitem identificar com segurança o assunto nem a aderência estratégica.",
+      "evidence": "PBR Results"
+    },
+    {
+      "case": "R2-052",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A participação acionária pretendida pelo governo não explica estratégia empresarial ou mecanismos de governança corporativa.",
+      "evidence": "Regierung strebt 50 Prozent an"
+    },
+    {
+      "case": "R2-053",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O pedido de pacto de segurança ferroviária não descreve controles ou gestão estruturada de riscos organizacionais.",
+      "evidence": "seguridad ferroviaria"
+    },
+    {
+      "case": "R2-054",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O crescimento do lucro associado ao segmento empresarial não demonstra mudança estratégica ou eficiência de recursos.",
+      "evidence": "treibt den Gewinn"
+    },
+    {
+      "case": "R2-055",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A negociação sobre retorno de migrantes é assunto de relações internacionais, sem prática empresarial.",
+      "evidence": "returning migrants"
+    },
+    {
+      "case": "R2-056",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Os roteiros de conferência climática não constituem evidência de planejamento estratégico empresarial.",
+      "evidence": "COP30"
+    },
+    {
+      "case": "R2-057",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A audiência de transmissões esportivas não mede produtividade de trabalho ou prática de gestão no título.",
+      "evidence": "TV ratings"
+    },
+    {
+      "case": "R2-058",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A possível alta de juros é política monetária, sem gestão de riscos de uma organização demonstrada.",
+      "evidence": "Zinserhöhung"
+    },
+    {
+      "case": "R2-059",
+      "iptc": "arts, culture, entertainment and media",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O agendamento de uma obra teatral é conteúdo cultural, sem gestão de portfólio ou execução estratégica demonstrada.",
+      "evidence": "obra de Lorca"
+    },
+    {
+      "case": "R2-060",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A fabricação local de máquinas é mencionada sem evidenciar novidade tecnológica, tarefas automatizadas ou práticas gerenciais.",
+      "evidence": "tunnel boring machines"
+    },
+    {
+      "case": "R2-061",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O aumento de demissões diante de dificuldades não demonstra manutenção de entregas, otimização de recursos ou estratégia concreta.",
+      "evidence": "step up job cuts"
+    },
+    {
+      "case": "R2-062",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A maior aceitação de benefícios em máquinas não explicita transformação das operações ou obrigações regulatórias.",
+      "evidence": "mais maquininhas"
+    },
+    {
+      "case": "R2-063",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A reunião de líderes de países é contexto diplomático, sem liderança empresarial demonstrada.",
+      "evidence": "Commonwealth leaders"
+    },
+    {
+      "case": "R2-064",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O aumento previsto de juros é política monetária, sem gestão de riscos empresariais descrita.",
+      "evidence": "Zinserhöhung"
+    },
+    {
+      "case": "R2-065",
+      "iptc": "labour",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A fixação de serviços mínimos ferroviários durante a greve descreve uma obrigação de continuidade operacional.",
+      "evidence": "servicios mínimos"
+    },
+    {
+      "case": "R2-066",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A redução de prejuízo é resultado financeiro e não comprova eficiência operacional sem informação sobre os recursos utilizados.",
+      "evidence": "reduz prejuízo ajustado"
+    },
+    {
+      "case": "R2-067",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-001"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A proposta de aquisição parcial explicita uma escolha sobre o escopo e a continuidade de um negócio.",
+      "evidence": "projet de reprise partielle"
+    },
+    {
+      "case": "R2-068",
+      "iptc": "education",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Orientações para redação de exame não demonstram planejamento estratégico de uma organização.",
+      "evidence": "regras da redação"
+    },
+    {
+      "case": "R2-069",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A oscilação de ações de empresas de tecnologia não comprova conteúdo sobre IA ou gestão empresarial.",
+      "evidence": "stocks lift Wall Street"
+    },
+    {
+      "case": "R2-070",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-001"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A venda da atividade de fabricação contratada é uma escolha explícita sobre a configuração do negócio.",
+      "evidence": "verkauft US-Auftragsfertigung"
+    },
+    {
+      "case": "R2-071",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A palavra estratégico integra o nome de um centro e a proposta é diplomática, sem estratégia empresarial demonstrada.",
+      "evidence": "Cumbre Iberoamericana"
+    },
+    {
+      "case": "R2-072",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A reunião de autoridades militares é assunto de defesa e relações internacionais, sem prática gerencial empresarial.",
+      "evidence": "military vice chair"
+    },
+    {
+      "case": "R2-073",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "As negociações de paz são diplomáticas, sem planejamento estratégico empresarial.",
+      "evidence": "Ukraine peace deal"
+    },
+    {
+      "case": "R2-074",
+      "iptc": "health",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A certificação regulatória de insumos farmacêuticos estabelece um controle de conformidade para a atividade produtiva.",
+      "evidence": "certificar insumos farmacêuticos"
+    },
+    {
+      "case": "R2-075",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O impacto eleitoral sobre centros de dados explicitamente associados à IA é um efeito social e político dessa tecnologia.",
+      "evidence": "AI data centers"
+    },
+    {
+      "case": "R2-076",
+      "iptc": "society",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O auxílio a familiares de vítimas é proteção social, sem gestão organizacional ou de riscos demonstrada.",
+      "evidence": "Hilfspaket für Angehörige"
+    },
+    {
+      "case": "R2-077",
+      "iptc": "labour",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A expectativa de adesão a greve é relações trabalhistas, sem liderança empresarial descrita.",
+      "evidence": "Huelga general"
+    },
+    {
+      "case": "R2-078",
+      "iptc": "science and technology",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A possibilidade de produzir chips avançados não detalha sua novidade nem aplicações de IA ou automação.",
+      "evidence": "advanced chips"
+    },
+    {
+      "case": "R2-079",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O investimento em centro de dados não comprova IA pelo nome da empresa nem descreve transformação de operações.",
+      "evidence": "data center investment"
+    },
+    {
+      "case": "R2-080",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A ampliação da aceitação de benefícios não explicita as práticas ou exigências organizacionais que a sustentam.",
+      "evidence": "aceitos em mais maquininhas"
+    },
+    {
+      "case": "R2-081",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A possível saída de um produto do mercado não explica a decisão estratégica ou uma inovação substituta.",
+      "evidence": "heads for an exit"
+    },
+    {
+      "case": "R2-082",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A redistribuição de fluxos turísticos é mencionada sem processos ou critérios de eficiência de uma organização.",
+      "evidence": "Touristenströme besser verteilen"
+    },
+    {
+      "case": "R2-083",
+      "iptc": "education",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A comparação de cursos por emprego e salários não demonstra produtividade ou liderança organizacional.",
+      "evidence": "carreras universitarias"
+    },
+    {
+      "case": "R2-084",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A primeira divulgação de resultados de um executivo não demonstra práticas de liderança ou gestão de riscos.",
+      "evidence": "First Earnings Test"
+    },
+    {
+      "case": "R2-085",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "As consequências políticas de apoio eleitoral não demonstram gestão estruturada de riscos ou escolhas empresariais específicas.",
+      "evidence": "Democratic reckoning"
+    },
+    {
+      "case": "R2-086",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A maior aceitação de vales não comprova por si transformação digital ou controles regulatórios empresariais.",
+      "evidence": "mais maquininhas"
+    },
+    {
+      "case": "R2-087",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A agenda de maioria parlamentar é política pública, sem gestão empresarial demonstrada.",
+      "evidence": "House Democrats"
+    },
+    {
+      "case": "R2-088",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-003"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O programa de redução de gastos da BMW é uma iniciativa explícita de eficiência de recursos empresariais.",
+      "evidence": "Sparprogramm"
+    },
+    {
+      "case": "R2-089",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A proposta de tributos e desonerações não detalha obrigações empresariais ou controles de conformidade.",
+      "evidence": "revisar las desgravaciones a la banca"
+    },
+    {
+      "case": "R2-090",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O combate regional à poluição atmosférica é política ambiental, sem gestão organizacional de riscos explicitada.",
+      "evidence": "transboundary haze"
+    },
+    {
+      "case": "R2-091",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A discussão de regras nacionais para centros de dados não explicita obrigações de compliance nem aplicações de IA.",
+      "evidence": "Aturan Nasional Pusat Data"
+    },
+    {
+      "case": "R2-092",
+      "iptc": "education",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "Os recursos de preparação para exame são conteúdo educacional, sem prática de gestão organizacional.",
+      "evidence": "recursos gratuitos"
+    },
+    {
+      "case": "R2-093",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A possível retirada de um produto não explica escolhas estratégicas concretas ou inovação substituta.",
+      "evidence": "heads for an exit"
+    },
+    {
+      "case": "R2-094",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "Os efeitos de uma política de construção não descrevem processos empresariais ou ganhos de eficiência organizacional.",
+      "evidence": "Bau-Turbo"
+    },
+    {
+      "case": "R2-095",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A avaliação política de resultados de um país não demonstra execução de estratégia empresarial.",
+      "evidence": "Cumbre Iberoamericana"
+    },
+    {
+      "case": "R2-096",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "Variações de receita, lucro e margem são resultados financeiros, sem eficiência ou práticas estratégicas explicitadas.",
+      "evidence": "Umsatz und Gewinn"
+    },
+    {
+      "case": "R2-097",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A desativação de ferramentas de IA para estudantes descreve uma decisão concreta sobre uso dessa tecnologia.",
+      "evidence": "AI Tools"
+    },
+    {
+      "case": "R2-098",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O título anuncia mudança no recebimento de benefícios, mas não esclarece obrigações ou alterações de processos.",
+      "evidence": "Recebimento de vales-alimentação"
+    },
+    {
+      "case": "R2-099",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A votação de questões políticas estaduais não demonstra governança corporativa ou liderança empresarial.",
+      "evidence": "states vote"
+    },
+    {
+      "case": "R2-100",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-001"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A reorganização do negócio da Elli explicita mudança da configuração da atividade empresarial.",
+      "evidence": "stellt Geschäft neu auf"
+    },
+    {
+      "case": "R2-101",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A mediação entre países em guerra é diplomacia, sem planejamento estratégico empresarial.",
+      "evidence": "Ucrania y Rusia"
+    },
+    {
+      "case": "R2-102",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "O financiamento explicitamente destinado à expansão da IA diz respeito ao desenvolvimento dessa tecnologia.",
+      "evidence": "KI-Ausbau"
+    },
+    {
+      "case": "R2-103",
+      "iptc": "education",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A certificação de alfabetização em IA aborda competências para compreender e utilizar essa tecnologia.",
+      "evidence": "alfabetização em IA"
+    },
+    {
+      "case": "R2-104",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A interdição de terminal pela autoridade não informa a causa, a obrigação descumprida ou os controles organizacionais.",
+      "evidence": "interdita parte de terminal"
+    },
+    {
+      "case": "R2-105",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O volume de vagas é indicador agregado de emprego; não demonstra produtividade de uma organização.",
+      "evidence": "job postings"
+    },
+    {
+      "case": "R2-106",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "Lucro recorde e uma possível operação societária não esclarecem estratégia ou mecanismos de governança.",
+      "evidence": "Rekordgewinn"
+    },
+    {
+      "case": "R2-107",
+      "iptc": "science and technology",
+      "themes": [
+        "TOP-013"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A previsão quantifica o impacto da IA no tráfego de dados, efeito explícito da tecnologia.",
+      "evidence": "la IA supondrá el 44 %"
+    },
+    {
+      "case": "R2-108",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A pesquisa de opinião sobre transição energética não demonstra estratégia de uma organização.",
+      "evidence": "greener fuel"
+    },
+    {
+      "case": "R2-109",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-001"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A substituição da aposta em um produto por outro explicita uma escolha de posicionamento do negócio.",
+      "evidence": "abandonne le Cybertruck pour miser sur le Cybercab"
+    },
+    {
+      "case": "R2-110",
+      "iptc": "economy, business and finance",
+      "themes": [
+        "TOP-012"
+      ],
+      "strategicDecision": "confirmed",
+      "reason": "A entrada em vigor de regras de atendimento ao consumidor trata de exigências de conformidade para os prestadores.",
+      "evidence": "Novas regras de atendimento ao consumidor"
+    },
+    {
+      "case": "R2-111",
+      "iptc": "conflict, war and peace",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O plano para reabrir o estreito é diplomático e nuclear, sem estratégia empresarial.",
+      "evidence": "resume nuclear talks"
+    },
+    {
+      "case": "R2-112",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O plano de teto de preços não descreve as obrigações ou controles aplicáveis às empresas.",
+      "evidence": "Spritpreisdeckel"
+    },
+    {
+      "case": "R2-113",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A proposta de imposto sobre pessoas muito ricas não demonstra compliance ou governança de uma organização.",
+      "evidence": "impuesto a los ultrarricos"
+    },
+    {
+      "case": "R2-114",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A estratégia da Casa Branca para governar sem Congresso é política, sem governança corporativa demonstrada.",
+      "evidence": "govern without Congress"
+    },
+    {
+      "case": "R2-115",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O endurecimento de penas ambientais não explicita controles ou programa de compliance empresarial.",
+      "evidence": "haze law"
+    },
+    {
+      "case": "R2-116",
+      "iptc": "environment",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "O volume de exploração madeireira é um dado ambiental, sem prática de gestão organizacional demonstrada.",
+      "evidence": "exploração madeireira"
+    },
+    {
+      "case": "R2-117",
+      "iptc": "politics",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "As disputas eleitorais estaduais são política, sem liderança empresarial ou governança corporativa.",
+      "evidence": "states vote"
+    },
+    {
+      "case": "R2-118",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "O anúncio genérico de medidas de segurança ferroviária não detalha controles de riscos de uma organização.",
+      "evidence": "neue Sicherheitsmaßnahmen"
+    },
+    {
+      "case": "R2-119",
+      "iptc": "crime, law and justice",
+      "themes": [],
+      "strategicDecision": "rejected",
+      "reason": "A ordem judicial sobre equipes no local de acidente é um procedimento de investigação, sem prática gerencial demonstrada.",
+      "evidence": "La jueza del accidente"
+    },
+    {
+      "case": "R2-120",
+      "iptc": "economy, business and finance",
+      "themes": [],
+      "strategicDecision": "inconclusive",
+      "reason": "A emissão potencial de dívida não explica alocação entre projetos nem escolhas estratégicas da organização.",
+      "evidence": "potential bond offerings"
+    }
+  ]
+}

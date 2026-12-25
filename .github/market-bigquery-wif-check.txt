@@ -72,5 +72,5 @@ MARKET_SEMANTIC_REVIEW_V1
 # Correct dated test fixture before evaluating the next-queue contract.
 MARKET_SEMANTIC_REVIEW_V1
 
-# Review the exact persisted 120-record queue and freeze shadow policy before reference review.
+# Evaluate 120 frozen assisted decisions against the pre-review shadow policy; preserve indicators.
 MARKET_SEMANTIC_REVIEW_V1
