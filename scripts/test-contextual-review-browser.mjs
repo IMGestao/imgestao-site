@@ -19,8 +19,18 @@ try{
     assert.equal(Object.keys(data.metrics.byAgency).length,6);
     assert.equal(Object.keys(data.metrics.byTheme).length,19);
     assert.equal(await page.locator("#review-total").innerText(),data.cases.length.toLocaleString("pt-BR"));
-    assert.ok(data.cases.length>0&&data.cases.length<=140);
+    assert.ok(data.cases.length>0&&data.cases.length<=300);
     assert.equal(Object.values(data.counts).reduce((a,b)=>a+b,0),data.cases.length);
+    if(data.rounds){
+      assert.equal(data.rounds.length,2);
+      assert.equal(data.cases.length,236);
+      await page.locator("#review-round").selectOption("2");
+      assert.equal(await page.locator("#review-selected").innerText(),"120 notícias neste recorte");
+      assert.ok((await page.locator("[data-review-case]").evaluateAll(items=>items.map(x=>x.dataset.reviewCase))).every(id=>id.startsWith("R2-")));
+      await page.locator("#review-round").selectOption("all");
+      assert.equal(data.shadowExperiment.status,"experimental_not_adopted");
+      assert.equal(data.shadowExperiment.populationAccuracyAvailable,false);
+    }
     await page.locator("#review-decision").selectOption("confirmed");
     const count=data.cases.filter(c=>c.review.strategicDecision==="confirmed").length;
     assert.equal(await page.locator("#review-selected").innerText(),count.toLocaleString("pt-BR")+" notícias neste recorte");

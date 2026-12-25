@@ -15,7 +15,7 @@ const fmt=n=>n.toLocaleString("pt-BR");
 export default function ContextualReview(){
   const [resource,setResource]=useState({status:"loading",data:null});
   const [attempt,setAttempt]=useState(0);
-  const [decision,setDecision]=useState("all"),[agency,setAgency]=useState("all"),[page,setPage]=useState(0);
+  const [decision,setDecision]=useState("all"),[agency,setAgency]=useState("all"),[round,setRound]=useState("all"),[page,setPage]=useState(0);
   useEffect(()=>{
     const controller=new AbortController();
     Promise.all([
@@ -24,7 +24,7 @@ export default function ContextualReview(){
     ]).then(([review,catalog])=>{
         const data={...review,agencyNames:Object.fromEntries(catalog.agencies.map(a=>[a.id,a.name]))};
         if(data.version!=="contextual-review-v1"||data.humanValidated!==false||data.indicatorsChanged!==false||
-          !Array.isArray(data.cases)||data.cases.length>140||new Set(data.cases.map(c=>c.case)).size!==data.cases.length)throw Error("Revisão incompatível");
+          !Array.isArray(data.cases)||data.cases.length>300||new Set(data.cases.map(c=>c.case)).size!==data.cases.length)throw Error("Revisão incompatível");
         if(!controller.signal.aborted)setResource({status:"ready",data});
       }).catch(()=>{if(!controller.signal.aborted)setResource({status:"error",data:null})});
     return ()=>controller.abort();
@@ -34,7 +34,7 @@ export default function ContextualReview(){
   const data=resource.data;
   const agencies=[...new Set(data.cases.flatMap(c=>c.agencies))].sort();
   const agencyName=id=>data.agencyNames?.[id]||edition.agencies.find(a=>a.id===id)?.name||id;
-  const rows=data.cases.filter(c=>(decision==="all"||c.review?.strategicDecision===decision)&&(agency==="all"||c.agencies.includes(agency)));
+  const rows=data.cases.filter(c=>(decision==="all"||c.review?.strategicDecision===decision)&&(agency==="all"||c.agencies.includes(agency))&&(round==="all"||String(c.round||1)===round));
   const visible=rows.slice(page*15,(page+1)*15);
   const totalPages=Math.max(1,Math.ceil(rows.length/15));
   return <div className="contextual-review" id="contextual-review">
@@ -48,8 +48,14 @@ export default function ContextualReview(){
         {Object.entries(statusNames).map(([key,name])=><article key={key}><span>{name}</span><strong data-review-count={key}>{fmt(data.counts?.[key]||0)}</strong></article>)}
       </div>
       <p className="beta04-muted">A amostra combina candidatos, casos duvidosos e notícias fora dos candidatos, com diferentes agências e assuntos. Inclui sondas de possíveis omissões e exemplos das novas agências. A seleção não permite estimar a precisão de toda a base. Idiomas ausentes na origem permanecem sem identificação.</p>
+      {data.rounds&&<div className="review-rounds">{data.rounds.map(r=><p key={r.round}><strong>Rodada {r.round}:</strong> {r.total} notícias, {r.counts.confirmed||0} com tema identificado, {r.counts.rejected||0} sem aderência identificada e {r.counts.inconclusive||0} inconclusivas.</p>)}</div>}
       {data.nextQueue&&<p>Próxima rodada preparada: {data.nextQueue.records} notícias aguardam revisão, sem repetir os títulos já analisados.</p>}
       {data.previousCandidates&&<p>Dos {data.previousCandidates.total} candidatos anteriores, {data.previousCandidates.decisions.confirmed||0} têm algum tema identificado nesta revisão, {data.previousCandidates.decisions.rejected||0} ficaram sem aderência e {data.previousCandidates.decisions.inconclusive||0} permanecem inconclusivos. O tema identificado pode diferir da sugestão anterior; {data.previousCandidates.exactThemeAgreement} preservaram exatamente os temas sugeridos.</p>}
+      {data.shadowExperiment&&<details id="review-shadow"><summary>Teste das regras contextuais na segunda rodada</summary>
+        <p>Regras fixadas antes da revisão dos 120 títulos. São sugestões experimentais, comparadas à revisão assistida. Os indicadores do Observatório permanecem preservados.</p>
+        <p>Sugestões de tema na amostra: {data.shadowExperiment.baseline.candidateAssignments} na classificação anterior e {data.shadowExperiment.contextual.candidateAssignments} nas regras em teste. Esses números contam associações a temas, não notícias únicas.</p>
+        <p>O teste utilizou {fmt(data.shadowExperiment.processedExistingMetadata)} registros existentes com metadados públicos elegíveis. A avaliação contextual cobre somente a amostra revisada.</p>
+      </details>}
       <details><summary>Critérios e avaliação</summary>
         <p>O assunto IPTC é avaliado separadamente da aderência aos 19 temas da IM. Cada decisão registra justificativa e um trecho do título. Localização geográfica e origem da agência não determinam a aderência estratégica.</p>
         <p>Desenvolvimento e avaliação reservada foram separados antes da revisão. O mesmo evento pode aparecer em ambas as partições quando publicado em URLs diferentes. Os números abaixo medem concordância com esta revisão assistida, sem equivaler a validação humana ou acurácia da população.</p>
@@ -62,18 +68,20 @@ export default function ContextualReview(){
     <section className="beta04-panel" aria-labelledby="review-cases-title">
       <h2 id="review-cases-title">Notícias analisadas</h2>
       <div className="review-filters">
+        {data.rounds&&<label>Rodada<select id="review-round" value={round} onChange={e=>{setRound(e.target.value);setPage(0)}}><option value="all">Todas</option>{data.rounds.map(r=><option key={r.round} value={String(r.round)}>Rodada {r.round}</option>)}</select></label>}
         <label>Decisão<select id="review-decision" value={decision} onChange={e=>{setDecision(e.target.value);setPage(0)}}><option value="all">Todas</option>{Object.entries(statusNames).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
         <label>Agência<select id="review-agency" value={agency} onChange={e=>{setAgency(e.target.value);setPage(0)}}><option value="all">Todas</option>{agencies.map(id=><option key={id} value={id}>{agencyName(id)}</option>)}</select></label>
       </div>
       <p role="status" id="review-selected">{fmt(rows.length)} notícias neste recorte</p>
       {visible.map(c=><article className="review-case" key={c.case} data-review-case={c.case}>
         <h3><a href={c.url} target="_blank" rel="noopener noreferrer">{c.title}</a></h3>
-        <p className="beta04-muted">{c.case} · {c.agencies.map(agencyName).join(", ")} · {c.date} · {c.cohort==="weekly"?"Edição semanal":"Nova agência"}</p>
+        <p className="beta04-muted">{c.case} · Rodada {c.round||1} · {c.agencies.map(agencyName).join(", ")} · {c.date} · {c.cohort==="weekly"?"Edição semanal":"Nova agência"}</p>
         {c.review?<><p><strong>{statusNames[c.review.strategicDecision]}</strong></p>
           <dl>
             <dt>Assunto sugerido anteriormente</dt><dd>{categoryName(c.proposedIptc)}</dd>
             <dt>Assunto após revisão assistida</dt><dd>{categoryName(c.review.iptc)}</dd>
             <dt>Temas sugeridos anteriormente</dt><dd>{listNames(c.proposedThemes)} · {modelNames[c.modelStatus]}</dd>
+            {c.experimentalThemes&&<><dt>Temas nas regras em teste</dt><dd>{listNames(c.experimentalThemes)}</dd></>}
             <dt>Temas na revisão assistida</dt><dd>{listNames(c.review.themes)}</dd>
           </dl>
           <p>{c.review.reason}</p><p>Evidência no título: <q>{c.review.evidence}</q></p>
