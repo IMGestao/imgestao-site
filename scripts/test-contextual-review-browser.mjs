@@ -48,6 +48,15 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
     await page.screenshot({path:process.env.RUNNER_TEMP+"/qa/evidencias/contextual-review-"+width+".png",fullPage:true});
+    if(data.rounds){
+      await page.locator("#review-agency").selectOption("all");
+      await page.locator("#review-round").selectOption("2");
+      await page.locator("#review-shadow summary").click();
+      await page.locator("#review-shadow").scrollIntoViewIfNeeded();
+      assert.match(await page.locator("#review-shadow").innerText(),/12 associações concordantes/);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.screenshot({path:process.env.RUNNER_TEMP+"/qa/evidencias/contextual-review-round2-"+width+".png"});
+    }
     console.log("CONTEXTUAL_REVIEW_BROWSER_APPROVED",width,data.cases.length);
     await page.close();
   }

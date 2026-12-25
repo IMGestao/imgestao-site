@@ -32,6 +32,10 @@ export default function ContextualReview(){
   if(resource.status==="loading")return <p role="status">Carregando revisão contextual…</p>;
   if(resource.status==="error")return <section className="beta04-panel" role="alert"><p>A revisão está temporariamente indisponível.</p><button type="button" onClick={()=>{setResource({status:"loading",data:null});setAttempt(n=>n+1)}}>Tentar novamente</button></section>;
   const data=resource.data;
+  const experimentalCounts=data.shadowExperiment?["development","holdout"].reduce((sum,key)=>{
+    const m=data.shadowExperiment.contextualMetrics[key].confusion;
+    return {tp:sum.tp+(m.tp||0),fp:sum.fp+(m.fp||0),fn:sum.fn+(m.fn||0)};
+  },{tp:0,fp:0,fn:0}):null;
   const agencies=[...new Set(data.cases.flatMap(c=>c.agencies))].sort();
   const agencyName=id=>data.agencyNames?.[id]||edition.agencies.find(a=>a.id===id)?.name||id;
   const rows=data.cases.filter(c=>(decision==="all"||c.review?.strategicDecision===decision)&&(agency==="all"||c.agencies.includes(agency))&&(round==="all"||String(c.round||1)===round));
@@ -49,11 +53,12 @@ export default function ContextualReview(){
       </div>
       <p className="beta04-muted">A amostra combina candidatos, casos duvidosos e notícias fora dos candidatos, com diferentes agências e assuntos. Inclui sondas de possíveis omissões e exemplos das novas agências. A seleção não permite estimar a precisão de toda a base. Idiomas ausentes na origem permanecem sem identificação.</p>
       {data.rounds&&<div className="review-rounds">{data.rounds.map(r=><p key={r.round}><strong>Rodada {r.round}:</strong> {r.total} notícias, {r.counts.confirmed||0} com tema identificado, {r.counts.rejected||0} sem aderência identificada e {r.counts.inconclusive||0} inconclusivas.</p>)}</div>}
-      {data.nextQueue&&<p>Próxima rodada preparada: {data.nextQueue.records} notícias aguardam revisão, sem repetir os títulos já analisados.</p>}
+      {data.nextQueue&&<p>Próxima rodada preparada: {data.nextQueue.records} notícias aguardam revisão, sem repetir URLs ou títulos normalizados idênticos já analisados.</p>}
       {data.previousCandidates&&<p>Dos {data.previousCandidates.total} candidatos anteriores, {data.previousCandidates.decisions.confirmed||0} têm algum tema identificado nesta revisão, {data.previousCandidates.decisions.rejected||0} ficaram sem aderência e {data.previousCandidates.decisions.inconclusive||0} permanecem inconclusivos. O tema identificado pode diferir da sugestão anterior; {data.previousCandidates.exactThemeAgreement} preservaram exatamente os temas sugeridos.</p>}
       {data.shadowExperiment&&<details id="review-shadow"><summary>Teste das regras contextuais na segunda rodada</summary>
         <p>Regras fixadas antes da revisão dos 120 títulos. São sugestões experimentais, comparadas à revisão assistida. Os indicadores do Observatório permanecem preservados.</p>
         <p>Sugestões de tema na amostra: {data.shadowExperiment.baseline.candidateAssignments} na classificação anterior e {data.shadowExperiment.contextual.candidateAssignments} nas regras em teste. Esses números contam associações a temas, não notícias únicas.</p>
+        <p>Na comparação com a revisão assistida, as regras sugeriram {experimentalCounts.tp} associações concordantes e {experimentalCounts.fp} discordantes. Outras {experimentalCounts.fn} associações identificadas na revisão não foram sugeridas.</p>
         <p>O teste utilizou {fmt(data.shadowExperiment.processedExistingMetadata)} registros existentes com metadados públicos elegíveis. A avaliação contextual cobre somente a amostra revisada.</p>
       </details>}
       <details><summary>Critérios e avaliação</summary>
